@@ -3,6 +3,7 @@ import type { PrimeVueConfiguration } from "primevue/config";
 import { PizzeriaPreset } from "./pizzeria-preset";
 
 export const primeVueOptions: PrimeVueConfiguration = {
+  license: import.meta.env.VITE_PRIMEUI_LICENSE,
   theme: {
     preset: PizzeriaPreset,
     options: {
