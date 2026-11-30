@@ -1,85 +1,73 @@
+---
+name: code-review
+description: Review a file, diff or branch in the PizzaHot backend (backend/src, NestJS microservices over RabbitMQ) for bugs and project conventions — ESM imports, contracts, thin gateway, service-layer errors and logging, events, repositories, Zod validation, pagination, uploads, auth permissions, Swagger, typing. Use when asked to review backend code or a PR touching backend/, or before committing backend changes. For tests, see the `unit-testing` and `integration-testing` skills; for building endpoints and events, `rpc-endpoint` and `domain-event`.
+---
+
 # Code Review Skill
 
-## Purpose
-Perform a thorough code review of a file or a set of changes in the PizzaHot NestJS microservices monorepo, checking for correctness, architecture adherence, and project-specific conventions.
+Paths are relative to `backend/src`. Work through the checklist top to bottom and report only real findings. Follow the no-unnecessary-comments rule in `CLAUDE.md` and flag comments that restate the code.
 
----
+## Imports & contracts
 
-## Review Checklist
+- Relative imports end in `.ts` (`import { X } from "./x.ts"`); no path aliases, no `require()`.
+- RPC patterns come from `RPC.<service>.<action>` and event names from `EVENTS.*` in `libs/contracts/patterns.constant.ts` — **never** string literals.
+- New event payloads are typed in `libs/contracts/events.types.ts`, not inline.
 
-### 1. ESM Imports
-- [ ] Every import ends with the `.ts` extension — e.g. `import { Foo } from './foo.ts'`
-- [ ] No `require()` calls anywhere — only ESM `import`/`export`
-- [ ] Path aliases are used correctly (relative paths starting with `../../libs/...`)
+## Gateway (`apps/api-gateway/`)
 
-### 2. Contracts Library
-- [ ] RPC message patterns are referenced from `RPC` constant in `libs/contracts/patterns.constant.ts` — **no hardcoded strings**
-- [ ] Event names are referenced from `EVENTS` constant — **no hardcoded strings**
-- [ ] New event payload shapes are added to `libs/contracts/events.types.ts`, not defined inline
+- Controllers are thin: validate input, call a `clients/<service>.client.ts` method, return. **No domain logic.**
+- Clients call `rpc<T>(client, RPC.x.y, data)` from `libs/messaging/rpc.util.ts` (applies `RPC_TIMEOUT_MS` and maps RPC errors to HTTP) — no raw `client.send()` / `firstValueFrom` in controllers.
+- Guards stay global in `gateway.module.ts`, order `ThrottlerGuard → JwtAuthGuard → PermissionsGuard`.
+- Every route has docs in the neighbouring `*.api-docs.ts`; responses are `*-response.dto.ts` classes, never entities.
 
-### 3. Service Layer (microservices under `backend/src/apps/`)
-- [ ] Domain logic lives in the service, **not** in the controller or repository
-- [ ] The service throws the appropriate NestJS HTTP exception (`NotFoundException`, `ConflictException`, `BadRequestException`, `UnauthorizedException`, `InternalServerErrorException`) — never raw `Error`
-- [ ] `Logger` is instantiated as `private readonly logger = new Logger(ServiceName.name)` — never uses `console.log`
-- [ ] Event emission is wrapped in `try/catch` so a broken RabbitMQ connection doesn't kill the main operation
-- [ ] `CriticalErrorEvent` is emitted via `EVENTS.criticalError` for unrecoverable anomalies (e.g. missing files, broken invariants)
-- [ ] Image/file cleanup happens **before** the DB change when entity is not found (to avoid orphaned uploads)
+## Auth & permissions
 
-### 4. Gateway Layer (`backend/src/apps/api-gateway/`)
-- [ ] Controllers are thin proxies — they only validate input and delegate to `*.client.ts`
-- [ ] Client files (`clients/*.client.ts`) contain all RabbitMQ `send()` / `emit()` logic
-- [ ] No domain logic lives in the gateway
-- [ ] Guards are applied via module-level providers, not per-controller decorators (unless intentionally overriding)
-- [ ] Guard order is preserved: `ThrottlerGuard` → `JwtAuthGuard` → `PermissionsGuard`
+- Routes are protected by default; public ones use `@Public()`.
+- Restricted routes use `@Can(Permission.X)` (`libs/auth/permission.constant.ts`); new permissions are added to `ROLE_PERMISSIONS`.
+- The acting user comes from `@CurrentUser()` (JWT payload) — **never** from the body or query.
 
-### 5. Messaging
-- [ ] RPC calls use `send()` and return an `Observable` / are piped with `firstValueFrom`
-- [ ] Fire-and-forget events use `emit()` (no return value expected)
-- [ ] The `RPC_TIMEOUT_MS` environment variable is respected for RPC timeout configuration
+## Services (`apps/<service>/`)
 
-### 6. Database
-- [ ] PostgreSQL services use TypeORM entities and the repository pattern (interface `I*Repository`)
-- [ ] The repository interface (`*.types.ts`) is what the service depends on — not the concrete class
-- [ ] MongoDB is used **only** in `log-service` via Mongoose schemas
-- [ ] Migrations are added for any schema change in PostgreSQL services
+- Domain logic lives in the service, not in the `@MessagePattern` controller or the repository.
+- Throw NestJS exceptions (`NotFoundException`, `ConflictException`, `BadRequestException`, `UnauthorizedException`, …) — never a bare `Error`. `RpcExceptionFilter` carries them to the gateway.
+- `private readonly logger = new Logger(XService.name)`; no `console.*`.
+- `events.emit(...)` is fire-and-forget and wrapped in `try/catch` + `logger.error`, so a broken broker never fails the main operation.
+- Unrecoverable anomalies (missing image, broken invariant) emit `EVENTS.criticalError`.
+- New services bootstrap with `bootstrapService(Module, QUEUE.x)`; clients via `MessagingModule.register([...])`.
 
-### 7. Validation
-- [ ] Request DTOs are validated with `ZodValidationPipe` from `libs/validation`
-- [ ] Zod schemas are defined in `dto/` alongside the DTO class
-- [ ] No manual `if` checks for input shape inside services — validation is the pipe's job
+## Persistence
 
-### 8. Pagination
-- [ ] List endpoints return `PaginatedResult<T>` from `libs/pagination/pagination.types.ts`
-- [ ] Page/limit parameters are forwarded to `findPaginated()` on the repository
+- Services depend on the `I<Name>Repository` interface from `<feature>.types.ts`, injected by token — not the TypeORM class.
+- PostgreSQL via TypeORM everywhere; MongoDB only in `log-service`.
+- Schema changes in `identity-service` need a migration in `migrations/`; other services rely on `synchronize` (off in production) — check the change is safe.
+- Numeric columns that may come back as strings are coerced (`Number(pizza.price)`); prices go through `libs/price-calculation`.
 
-### 9. File Uploads
-- [ ] Multer config is imported from `libs/upload` — not configured inline
-- [ ] Uploaded files are served from the `./uploads/` directory via the gateway's static middleware
-- [ ] Old files are cleaned up when replaced (`images.remove(existingPath)`)
-- [ ] A `CriticalErrorEvent` is emitted if the old file was already missing when it was supposed to be replaced or deleted
+## Validation & pagination
 
-### 10. Auth & Permissions
-- [ ] Public endpoints are decorated with `@Public()` from `libs/auth`
-- [ ] Role-restricted endpoints use `@Permissions(Role.ADMIN)` (or the appropriate role)
-- [ ] `actingUserId` is extracted from the JWT payload via the request context — never trusted from the request body
+- Input is validated by a Zod 4 schema + `ZodValidationPipe` (`libs/validation`); schemas live in `apps/<service>/<feature>.schema.ts`, DTO classes in `apps/<service>/dto/`, and the gateway imports both from the owning service.
+- No manual shape checks in services — that's the pipe's job.
+- List endpoints accept `paginationSchema` and return `PaginatedResult<T>` / `PaginatedResponseDto<T>` from `libs/pagination`.
 
-### 11. Swagger
-- [ ] All gateway controller methods have `@ApiOperation`, `@ApiResponse` (or equivalent) decorators
-- [ ] Response DTOs are used (not raw entities) so Swagger reflects what clients actually receive
-- [ ] Bearer auth is declared on secured endpoints
+## Uploads
 
-### 12. General TypeScript
-- [ ] No `any` — use proper types or `unknown` with narrowing
-- [ ] `as unknown as X` casts are acceptable only in tests, not in production code
-- [ ] `Number()` coercion is used when a DB value may come back as a string (e.g. `Number(pizza.price)`)
+- Multer config, `ImageValidationPipe` and the `IImageStorage` service come from `libs/upload` — nothing configured inline.
+- Replaced or deleted images are removed; if the old file was already missing, emit `EVENTS.criticalError`.
+- Clean up the uploaded file when the DB write fails or the entity isn't found, so no orphans remain.
 
----
+## TypeScript & tests
 
-## How to Use This Skill
+- No `any`; use `unknown` and narrow. `as unknown as X` only in tests.
+- Explicit return types on public methods; no floating promises.
+- Changed behaviour has unit tests in the sibling `tests/` folder; coverage thresholds (90/90/85/73) still pass.
 
-When asked to review code, work through the checklist top-to-bottom. For each failed item, cite the exact file + line and explain:
-1. What the problem is
-2. Why it matters in this project
-3. The correct fix
+## Report format
 
-Group findings by severity: **🔴 Critical** (bugs, data loss risk), **🟡 Warning** (convention violations, maintainability), **🟢 Suggestion** (style, optional improvements).
+For each finding give `path:line`, what is wrong, why it matters here, and the fix. Group by severity:
+
+- **🔴 Critical** — bugs, security holes, data loss, broken contracts between services.
+- **🟡 Warning** — convention violations, missing tests or docs, maintainability.
+- **🟢 Suggestion** — optional style or readability improvements.
+
+If nothing is wrong in a section, skip it — don't pad the report.
+
+**Done when:** every finding is cited and `npm run lint`, `npx tsc --noEmit` and `npm test` pass in `backend/`.

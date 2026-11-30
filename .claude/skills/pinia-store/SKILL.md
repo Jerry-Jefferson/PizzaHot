@@ -7,7 +7,7 @@ description: Create or change a Pinia store in the PizzaHot frontend (frontend/s
 
 Paths are relative to `frontend/`. Follow the no-unnecessary-comments rule in `CLAUDE.md`. For components, see the `vue-component` skill.
 
-## 1. Does it belong in Pinia?
+## Does it belong in Pinia?
 
 | State | Where |
 |---|---|
@@ -16,11 +16,11 @@ Paths are relative to `frontend/`. Follow the no-unnecessary-comments rule in `C
 | Reusable logic without global scope (pagination, search, form rules) | Composable `use<Name>()` |
 | One component's UI state | Local `ref` |
 
-## 2. Location & naming
+## Location & naming
 
 - File `src/stores/<domain>.ts` (`cart.ts`), export `use<Domain>Store`, id = domain (`"cart"`). One domain per store; types in `src/types/<domain>.types.ts`.
 
-## 3. Setup-store skeleton
+## Setup-store skeleton
 
 ```ts
 import { acceptHMRUpdate, defineStore } from "pinia";
@@ -57,7 +57,7 @@ if (import.meta.hot) {
 - Mutate state only through intent-named actions (`add`, `applyPromocode`). Other stores may be used inside actions; avoid cycles.
 - No server-data fetching in stores; API calls only for client-owned flows (e.g. sign-in storing the user).
 
-## 4. Using a store
+## Using a store
 
 ```ts
 const cart = useCartStore();

@@ -9,7 +9,7 @@ Paths are relative to `frontend/`. Follow the no-unnecessary-comments rule in `C
 
 **Banned:** Options API — `export default {}`, `defineComponent({...})`, `data()`, `methods`, `computed: {}`, `watch: {}`, lifecycle options, `this`, options-style Pinia stores. Use `ref`, `computed()`, `watch()`, `onMounted()` from `vue` inside `<script setup lang="ts">`.
 
-## 1. Location & naming
+## Location & naming
 
 | Kind | Path | Example |
 |---|---|---|
@@ -22,7 +22,7 @@ Paths are relative to `frontend/`. Follow the no-unnecessary-comments rule in `C
 - PascalCase, always multi-word. Import via `@/`. Register views in `src/router/index.ts` with a `name`.
 - Only views touch the router, stores, composables and APIs; everything below receives props.
 
-## 2. `<script setup>` skeleton
+## `<script setup>` skeleton
 
 ```vue
 <script setup lang="ts">
@@ -58,7 +58,7 @@ const formattedPrice = computed(() => `$${pizza.price.toFixed(2)}`);
 - Named functions need explicit return types; type imports are inline (`import { type Ref, ref } from "vue"`).
 - Import PrimeVue components per file. `npm run lint:fix` sorts imports and removes unused ones.
 
-## 3. Logic: composables, Pinia, vue-query
+## Logic: composables, Pinia, vue-query
 
 | State | Where |
 |---|---|
@@ -72,7 +72,7 @@ const formattedPrice = computed(() => `$${pizza.price.toFixed(2)}`);
 - Stores: read state with `storeToRefs()`, call actions directly; use them in views, not in dumb components.
 - Routing: `useRoute()` / `useRouter()` only; navigate by name (`router.push({ name: "pizza-details", params: { id } })`) and `void`/`await` the promise. Keep filters/search/page in `route.query`.
 
-## 4. Template & styling
+## Template & styling
 
 - Compose view → feature → base/PrimeVue. Duplicated markup means a missing component; vary layout with slots, not boolean-prop piles.
 - Use PrimeVue for controls and configure them via props (`severity`, `size`, `text`, `invalid`) or `pt`.
