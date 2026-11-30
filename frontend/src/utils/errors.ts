@@ -1,4 +1,5 @@
-import { ApiError, type FieldErrors } from "@/services/errors";
+import { ApiError } from "@/services/errors";
+import type { FieldErrors } from "@/types/form.types";
 import { FALLBACK_ERROR_MESSAGE } from "@/utils/constants/errors.constants";
 
 export function getFieldErrors(error: unknown): FieldErrors {

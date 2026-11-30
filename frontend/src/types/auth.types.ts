@@ -41,3 +41,9 @@ export interface AuthResponse {
   accessToken: string;
   user: User;
 }
+
+export interface PasswordRule {
+  id: string;
+  message: string;
+  test: (password: string) => boolean;
+}

@@ -1,11 +1,7 @@
 import type { ValidationRuleCollection } from "@vuelidate/core";
 import { helpers, maxLength } from "@vuelidate/validators";
 
-export interface PasswordRule {
-  id: string;
-  message: string;
-  test: (password: string) => boolean;
-}
+import type { PasswordRule } from "@/types/auth.types";
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 72;

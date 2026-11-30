@@ -1,6 +1,6 @@
 import type { LocationQueryValue } from "vue-router";
 
-export type RouteQueryValue = LocationQueryValue | LocationQueryValue[] | undefined;
+type RouteQueryValue = LocationQueryValue | LocationQueryValue[] | undefined;
 
 export function firstQueryValue(value: RouteQueryValue): string {
   const first = Array.isArray(value) ? value[0] : value;

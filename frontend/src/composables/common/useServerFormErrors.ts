@@ -1,6 +1,6 @@
-import { type Ref, ref, type ShallowRef, shallowRef, watch } from "vue";
+import { ref, type ShallowRef, shallowRef, watch } from "vue";
 
-import type { FormErrors } from "@/types/form.types";
+import type { FormErrors, ServerFormErrors } from "@/types/form.types";
 import { getErrorMessage, getErrorStatus, getFirstFieldErrors } from "@/utils/errors";
 
 function withMessage<TField extends string>(
@@ -11,14 +11,6 @@ function withMessage<TField extends string>(
   const next: FormErrors<TField> = { ...messages };
   next[field] = message;
   return next;
-}
-
-export interface ServerFormErrors<TField extends string> {
-  fieldErrors: ShallowRef<FormErrors<TField>>;
-  formError: Ref<string | null>;
-  clear: () => void;
-  setFieldError: (field: TField, message: string) => void;
-  apply: (error: unknown, statusMessages?: Partial<Record<number, string>>) => void;
 }
 
 export function useServerFormErrors<TField extends string>(

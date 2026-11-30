@@ -1,12 +1,11 @@
 import { isAxiosError } from "axios";
 
+import type { FieldErrors } from "@/types/form.types";
 import {
   FALLBACK_ERROR_MESSAGE,
   NETWORK_ERROR_MESSAGE,
   VALIDATION_ERROR_MESSAGE,
 } from "@/utils/constants/errors.constants";
-
-export type FieldErrors = Record<string, string[]>;
 
 interface ApiErrorDetails {
   status: number | undefined;
