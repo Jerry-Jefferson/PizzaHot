@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { defineComponent, nextTick } from "vue";
 
 import { EMAIL_TAKEN_MESSAGE, useSignUpForm } from "@/composables/auth/useSignUpForm";
-import { ApiError, type FieldErrors } from "@/services/errors";
+import { ApiError } from "@/services/errors";
 import type { SignUpFormValues } from "@/types/auth.types";
+import type { FieldErrors } from "@/types/form.types";
 import { TOO_MANY_ATTEMPTS_MESSAGE } from "@/utils/constants/auth.constants";
 
 const VALID: SignUpFormValues = {

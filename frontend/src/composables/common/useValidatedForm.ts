@@ -1,9 +1,9 @@
 import { type BaseValidation, useVuelidate, type ValidationArgs } from "@vuelidate/core";
 import { computed, type ComputedRef, type Ref, toValue } from "vue";
 
-import type { FormErrors } from "@/types/form.types";
+import type { FormErrors, ServerFormErrors } from "@/types/form.types";
 
-import { type ServerFormErrors, useServerFormErrors } from "./useServerFormErrors";
+import { useServerFormErrors } from "./useServerFormErrors";
 
 type Vuelidate = ReturnType<typeof useVuelidate>;
 
