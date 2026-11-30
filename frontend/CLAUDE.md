@@ -1,0 +1,41 @@
+# Frontend — CLAUDE.md
+
+Vue 3 + Vite SPA. Run every command from `frontend/`. The Vite dev server proxies `/api` and `/uploads` to `http://localhost:3000` (the gateway), so the backend must be running for `npm run dev`.
+
+## Commands
+
+```bash
+npm run dev                      # Vite dev server
+npm run build                    # vue-tsc --build (type-check) + vite build, in parallel
+npm run lint                     # eslint . --max-warnings=0
+npm run lint:fix                 # also sorts imports and deletes unused imports
+npm test                         # vitest run
+npx vitest run tests/unit/views/HomeView.spec.ts     # single file
+npx vitest run -t "accepts a valid email"             # single test by name
+npm run test:cov
+npm run format / format:check
+```
+
+## CI
+
+`.github/workflows/frontend-ci.yml` (triggers on `frontend/**`): lint, type-check, unit tests, build.
+
+## Stack
+
+Vue 3 `<script setup lang="ts">` (enforced by ESLint), Vue Router, Pinia, `@tanstack/vue-query` (client in `src/plugins/vue-query.ts`), Vuelidate, PrimeVue 5 (Aura) + Tailwind CSS v4 + `tailwindcss-primeui`, Vitest + `@vue/test-utils` (jsdom).
+
+## Structure
+
+- `@/` aliases `src/`. Tests live in `frontend/tests/unit/`, mirroring `src/` (`src/stores/cart.ts` → `tests/unit/stores/cart.spec.ts`); see the `unit-testing` and `integration-testing` skills.
+- `views/` (routed pages) rendered inside role layouts (`layouts/CustomerLayout`, `AdminLayout`, `AuthLayout`); `components/base/` holds reusable `Base*` UI, other `components/<feature>/` folders are feature components; `composables/<domain>/` wrap vue-query; HTTP goes only through `services/api/<resource>.ts` (shared interceptors and error mapping in `services/interceptors.ts` / `services/errors.ts`).
+- CSS layer order is declared in `src/assets/styles/main.css` (`theme, base, primevue, components, utilities`) and must match `cssLayer` in `src/plugins/primevue.ts` — this is what lets Tailwind utilities override PrimeVue styles.
+
+## Tooling gotchas
+
+- ESLint (`eslint.config.ts`) uses `typescript-eslint` `strictTypeChecked` with the project service. Plain TypeScript can't read `.vue` files, so `env.d.ts` declares a `*.vue` module fallback; removing it makes every `.vue` import an "unsafe error-typed value".
+- Type-checking uses TypeScript 6 via `vue-tsc --build` across `tsconfig.app.json` / `tsconfig.node.json` / `tsconfig.vitest.json`.
+- npm 11.4.x crashes (`Cannot read properties of null (reading 'edgesOut')`) when adding packages here; use npm ≥ 12 (`npx -p npm@12 npm install <pkg>`). `allowScripts` in `package.json` whitelists `vue-demi`'s postinstall.
+
+## Skills
+
+`vue-component` (components, composables), `pinia-store` (global client state), `unit-testing`, `integration-testing`.

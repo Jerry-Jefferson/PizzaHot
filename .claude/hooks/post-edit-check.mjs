@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // .claude/hooks/post-edit-check.mjs
 //
-// PostToolUse hook for Write/Edit/MultiEdit. Runs lint + tests only for the app
-// the edited file belongs to (backend/ or frontend/); other paths are skipped.
+// PostToolUse hook for Write/Edit/MultiEdit. Runs lint for the app the edited file
+// belongs to (backend/ or frontend/) and only the tests that depend on that file
+// (jest --findRelatedTests / vitest related); other paths are skipped.
 // On failure it exits 2 and writes the output tail to stderr so Claude sees it.
 
 import { spawnSync } from "node:child_process";
@@ -11,14 +12,26 @@ import path from "node:path";
 
 const OUTPUT_TAIL_LINES = 40;
 
+const SOURCE_FILE = /\.(ts|mts|js|mjs|vue)$/;
+
+const TEST_RUNNER = { backend: "jest", frontend: "vitest" };
+
 const CHECKS = {
   backend: [
-    { name: "lint", command: "npm run lint" },
-    { name: "tests", command: "npm test -- --passWithNoTests" },
+    { name: "lint", command: () => "npm run lint" },
+    {
+      name: "related tests",
+      command: (file) => `npm test -- --findRelatedTests "${file}" --passWithNoTests`,
+      sourceOnly: true,
+    },
   ],
   frontend: [
-    { name: "lint", command: "npm run lint:fix" },
-    { name: "tests", command: "npm test -- --passWithNoTests" },
+    { name: "lint", command: () => "npm run lint:fix" },
+    {
+      name: "related tests",
+      command: (file) => `npx vitest related "${file}" --run --passWithNoTests`,
+      sourceOnly: true,
+    },
   ],
 };
 
@@ -54,15 +67,24 @@ async function main() {
   }
 
   const projectDir = process.env.CLAUDE_PROJECT_DIR ?? payload?.cwd ?? process.cwd();
-  const app = detectApp(projectDir, payload?.tool_input?.file_path);
+  const filePath = payload?.tool_input?.file_path;
+  const app = detectApp(projectDir, filePath);
   const appDir = app && path.join(projectDir, app);
 
-  if (!app || !existsSync(path.join(appDir, "node_modules"))) {
+  if (!app || !existsSync(path.join(appDir, "node_modules", TEST_RUNNER[app]))) {
     process.exit(0);
   }
 
+  const absoluteFile = path.resolve(projectDir, filePath);
+  const isSource = SOURCE_FILE.test(absoluteFile) && existsSync(absoluteFile);
+
   for (const check of CHECKS[app]) {
-    const result = spawnSync(check.command, {
+    if (check.sourceOnly && !isSource) {
+      continue;
+    }
+
+    const command = check.command(absoluteFile);
+    const result = spawnSync(command, {
       cwd: appDir,
       shell: true,
       encoding: "utf8",
@@ -72,7 +94,7 @@ async function main() {
     if (result.status !== 0) {
       const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
       process.stderr.write(
-        `[post-edit-check] ${app} ${check.name} failed (${check.command}):\n` +
+        `[post-edit-check] ${app} ${check.name} failed (${command}):\n` +
           `${tail(output, OUTPUT_TAIL_LINES)}\n`
       );
       process.exit(2);
