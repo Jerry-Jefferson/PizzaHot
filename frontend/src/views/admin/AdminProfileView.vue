@@ -5,38 +5,43 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
 import AdminProfileHeader from "@/components/admin/AdminProfileHeader.vue";
 import ChangePasswordForm from "@/components/profile/ChangePasswordForm.vue";
 import PersonalInfoForm from "@/components/profile/PersonalInfoForm.vue";
+import { useAction } from "@/composables/common/useAction";
+import { useAppToast } from "@/composables/common/useAppToast";
 import { useChangePasswordForm } from "@/composables/profile/useChangePasswordForm";
 import { usePersonalInfoForm } from "@/composables/profile/usePersonalInfoForm";
-import { useChangePassword, useUpdateMe } from "@/composables/profile/useProfileMutations";
 import { useAuthStore } from "@/stores/auth";
 import { ADMIN_EMAIL_HINT } from "@/utils/constants/user.constants";
 
-const { user } = storeToRefs(useAuthStore());
+const auth = useAuthStore();
+const { user } = storeToRefs(auth);
+const { showSuccess } = useAppToast();
 
 const personalInfo = usePersonalInfoForm(user);
-const updateMe = useUpdateMe();
+const { run: updateProfile, isRunning: isSavingPersonalInfo } = useAction(auth.updateProfile);
 
 const passwordForm = useChangePasswordForm();
-const changePassword = useChangePassword();
+const { run: changePassword, isRunning: isChangingPassword } = useAction(auth.changePassword);
 
 async function savePersonalInfo(): Promise<void> {
-  if (updateMe.isPending.value || !(await personalInfo.validate())) {
+  if (isSavingPersonalInfo.value || !(await personalInfo.validate())) {
     return;
   }
   try {
-    await updateMe.mutateAsync(personalInfo.toPayload());
+    await updateProfile(personalInfo.toPayload());
+    showSuccess("Profile updated");
   } catch (error) {
     personalInfo.applyServerError(error);
   }
 }
 
 async function updatePassword(): Promise<void> {
-  if (changePassword.isPending.value || !(await passwordForm.validate())) {
+  if (isChangingPassword.value || !(await passwordForm.validate())) {
     return;
   }
   try {
-    await changePassword.mutateAsync(passwordForm.toPayload());
+    await changePassword(passwordForm.toPayload());
     passwordForm.reset();
+    showSuccess("Password updated");
   } catch (error) {
     passwordForm.applyServerError(error);
   }
@@ -58,7 +63,7 @@ async function updatePassword(): Promise<void> {
         :email-hint="ADMIN_EMAIL_HINT"
         :errors="personalInfo.errors.value"
         :form-error="personalInfo.formError.value"
-        :loading="updateMe.isPending.value"
+        :loading="isSavingPersonalInfo"
         @blur="personalInfo.touch"
         @submit="savePersonalInfo"
       />
@@ -69,7 +74,7 @@ async function updatePassword(): Promise<void> {
         v-model:confirm-password="passwordForm.form.confirmPassword"
         :errors="passwordForm.errors.value"
         :form-error="passwordForm.formError.value"
-        :loading="changePassword.isPending.value"
+        :loading="isChangingPassword"
         @blur="passwordForm.touch"
         @submit="updatePassword"
       />

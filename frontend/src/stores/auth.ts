@@ -2,8 +2,14 @@ import { acceptHMRUpdate, defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import * as authApi from "@/services/api/auth";
+import * as usersApi from "@/services/api/users";
 import type { AuthStatus, SignInPayload, SignUpPayload } from "@/types/auth.types";
-import { Role, type User } from "@/types/user.types";
+import {
+  type ChangePasswordPayload,
+  Role,
+  type UpdateMePayload,
+  type User,
+} from "@/types/user.types";
 import { getErrorStatus } from "@/utils/errors";
 import { getInitials } from "@/utils/initials";
 import { logError } from "@/utils/logger";
@@ -70,6 +76,21 @@ export const useAuthStore = defineStore("auth", () => {
     }
   }
 
+  async function updateProfile(payload: UpdateMePayload): Promise<User> {
+    const updatedUser = await usersApi.updateMe(payload);
+    setAuthenticatedUser(updatedUser);
+    return updatedUser;
+  }
+
+  async function changePassword(payload: ChangePasswordPayload): Promise<void> {
+    await usersApi.changePassword(payload);
+  }
+
+  async function deleteAccount(): Promise<void> {
+    await usersApi.deleteMe();
+    reset();
+  }
+
   function setUser(nextUser: User): void {
     setAuthenticatedUser(nextUser);
   }
@@ -91,6 +112,9 @@ export const useAuthStore = defineStore("auth", () => {
     signIn,
     signUp,
     signOut,
+    updateProfile,
+    changePassword,
+    deleteAccount,
     setUser,
     reset,
   };
