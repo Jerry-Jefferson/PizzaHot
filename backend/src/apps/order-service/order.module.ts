@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { typeOrmConfig } from "../../libs/database/typeorm.config.ts";
+import { SERVICE_SCHEMA } from "../../libs/database/schemas.constant.ts";
 import { ORDERS_REPOSITORY, ORDER_ITEMS_REPOSITORY } from "../../libs/database/tokens.ts";
 import { MessagingModule } from "../../libs/messaging/messaging.module.ts";
 import {
@@ -22,7 +23,7 @@ const ENTITIES = [Order, OrderItem];
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRoot(typeOrmConfig("order_db", ENTITIES)),
+    TypeOrmModule.forRoot(typeOrmConfig(SERVICE_SCHEMA.ordering, ENTITIES)),
     TypeOrmModule.forFeature(ENTITIES),
     MessagingModule.register([CART_CLIENT, CATALOG_CLIENT, PROMOCODE_CLIENT]),
   ],

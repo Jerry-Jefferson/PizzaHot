@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { typeOrmConfig } from "../../libs/database/typeorm.config.ts";
+import { SERVICE_SCHEMA } from "../../libs/database/schemas.constant.ts";
 import { ANALYTICS_REPOSITORY } from "../../libs/database/tokens.ts";
 import { MessagingModule } from "../../libs/messaging/messaging.module.ts";
 import { RmqLoggerService } from "../../libs/logging/rmq-logger.service.ts";
@@ -17,7 +18,7 @@ const ENTITIES = [OrderFact, OrderItemFact, UserFact];
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRoot(typeOrmConfig("analytics_db", ENTITIES)),
+    TypeOrmModule.forRoot(typeOrmConfig(SERVICE_SCHEMA.analytics, ENTITIES)),
     TypeOrmModule.forFeature(ENTITIES),
     MessagingModule.register([]),
   ],

@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { typeOrmConfig } from "../../libs/database/typeorm.config.ts";
+import { SERVICE_SCHEMA } from "../../libs/database/schemas.constant.ts";
 import { CART_ITEMS_REPOSITORY, CART_REPOSITORY } from "../../libs/database/tokens.ts";
 import { MessagingModule } from "../../libs/messaging/messaging.module.ts";
 import { PROMOCODE_CLIENT } from "../../libs/messaging/tokens.constant.ts";
@@ -18,7 +19,7 @@ import { CartMessagesController } from "./cart.controller.ts";
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRoot(typeOrmConfig("cart_db", [Cart, CartItem, PizzaSnapshot])),
+    TypeOrmModule.forRoot(typeOrmConfig(SERVICE_SCHEMA.cart, [Cart, CartItem, PizzaSnapshot])),
     TypeOrmModule.forFeature([Cart, CartItem]),
     MessagingModule.register([PROMOCODE_CLIENT]),
     SnapshotsModule,

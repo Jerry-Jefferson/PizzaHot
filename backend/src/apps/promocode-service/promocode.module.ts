@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { ScheduleModule } from "@nestjs/schedule";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { typeOrmConfig } from "../../libs/database/typeorm.config.ts";
+import { SERVICE_SCHEMA } from "../../libs/database/schemas.constant.ts";
 import { PROMOCODES_REPOSITORY } from "../../libs/database/tokens.ts";
 import { MessagingModule } from "../../libs/messaging/messaging.module.ts";
 import { RmqLoggerService } from "../../libs/logging/rmq-logger.service.ts";
@@ -17,7 +18,9 @@ import { PromocodeMessagesController } from "./promocode.controller.ts";
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ScheduleModule.forRoot(),
-    TypeOrmModule.forRoot(typeOrmConfig("promo_db", [Promocode, PromocodeRedemption])),
+    TypeOrmModule.forRoot(
+      typeOrmConfig(SERVICE_SCHEMA.promocode, [Promocode, PromocodeRedemption])
+    ),
     TypeOrmModule.forFeature([Promocode]),
     MessagingModule.register([]),
     RedemptionsModule,

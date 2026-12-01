@@ -84,7 +84,7 @@ Ensure you have the following installed on your local machine:
    ADMIN_EMAIL=admin@example.com
    ADMIN_PASSWORD=password
 
-   # Postgres Database
+   # Postgres Database (one shared database; each service uses its own schema)
    POSTGRES_HOST=localhost
    POSTGRES_PORT=5432
    POSTGRES_USER=user_name
@@ -136,6 +136,12 @@ Run the Identity Service migrations (creates the admin account from `ADMIN_EMAIL
 ```bash
 docker-compose exec identity-service node dist/apps/identity-service/migrate.js            # apply
 docker-compose exec identity-service node dist/apps/identity-service/migrate.js --revert   # revert the last one
+```
+
+A fresh `pg_data` volume gets the per-service schemas automatically (`scripts/postgres/init-schemas.sh`). For a volume created before the switch to a single database, create the schemas manually (idempotent):
+
+```bash
+docker-compose exec -T pgdb sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /scripts/postgres/create-schemas.sql'
 ```
 
 To stop all services:
