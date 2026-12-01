@@ -31,6 +31,8 @@ const user = (role: User["role"]): User => ({
 const httpError = (status: number, message = "Failed", fieldErrors: FieldErrors = {}) =>
   new ApiError(message, { status, fieldErrors });
 
+const ROUTE_CHUNK_TIMEOUT = { timeout: 5_000 };
+
 async function setup(path = "/sign-in") {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -90,7 +92,7 @@ describe("SignInView", () => {
     expect(useAuthStore().user?.email).toBe("mario@x.io");
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe("menu");
-    });
+    }, ROUTE_CHUNK_TIMEOUT);
   });
 
   it("sends an admin to the dashboard", async () => {
@@ -101,7 +103,7 @@ describe("SignInView", () => {
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe("admin-dashboard");
-    });
+    }, ROUTE_CHUNK_TIMEOUT);
   });
 
   it("returns to a safe redirect query", async () => {
@@ -112,7 +114,7 @@ describe("SignInView", () => {
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.fullPath).toBe("/my-orders/abc");
-    });
+    }, ROUTE_CHUNK_TIMEOUT);
   });
 
   it("ignores an external redirect query", async () => {
@@ -123,7 +125,7 @@ describe("SignInView", () => {
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe("menu");
-    });
+    }, ROUTE_CHUNK_TIMEOUT);
   });
 
   it.each([401, 403])("shows a generic credentials alert on %i", async (status) => {

@@ -1,5 +1,7 @@
 import { QueryClient, type VueQueryPluginOptions } from "@tanstack/vue-query";
 
+import { registerStoreReset } from "@/stores/reset-stores";
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -11,3 +13,7 @@ export const queryClient = new QueryClient({
 });
 
 export const vueQueryOptions: VueQueryPluginOptions = { queryClient };
+
+registerStoreReset("vue-query", () => {
+  queryClient.clear();
+});

@@ -1,10 +1,10 @@
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
-import { queryClient } from "@/plugins/vue-query";
 import * as authApi from "@/services/api/auth";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
+import { registerStoreReset } from "@/stores/reset-stores";
 import type { User } from "@/types/user.types";
 
 vi.mock("@/services/api/auth", () => ({
@@ -31,6 +31,12 @@ const user = (overrides: Partial<User> = {}): User => ({
 const httpError = (status: number): ApiError => new ApiError("Failed", { status });
 
 const CREDENTIALS = { email: "mario@x.io", password: "Secret1!" };
+
+function registeredStoreReset(): Mock<() => void> {
+  const resetStore = vi.fn<() => void>();
+  registerStoreReset("test-store", resetStore);
+  return resetStore;
+}
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -76,15 +82,15 @@ describe("auth store", () => {
       expect(auth.status).toBe("ready");
     });
 
-    it("clears the query cache when the previous user's session has expired", async () => {
+    it("resets the stores when the previous user's session has expired", async () => {
       vi.mocked(authApi.me).mockRejectedValue(httpError(401));
       const auth = useAuthStore();
       auth.setUser(user());
-      const clear = vi.spyOn(queryClient, "clear");
+      const resetStore = registeredStoreReset();
 
       await auth.restoreSession();
 
-      expect(clear).toHaveBeenCalledOnce();
+      expect(resetStore).toHaveBeenCalledOnce();
     });
 
     it("keeps the current user and re-throws other errors", async () => {
@@ -152,65 +158,65 @@ describe("auth store", () => {
     expect(auth.user).toEqual(user());
   });
 
-  describe("query cache scoping", () => {
-    it("clears the cache when a different user signs in", async () => {
+  describe("store reset scoping", () => {
+    it("resets the stores when a different user signs in", async () => {
       vi.mocked(authApi.signIn).mockResolvedValue({
         accessToken: "t",
         user: user({ id: "u2" }),
       });
       const auth = useAuthStore();
       auth.setUser(user());
-      const clear = vi.spyOn(queryClient, "clear");
+      const resetStore = registeredStoreReset();
 
       await auth.signIn(CREDENTIALS);
 
-      expect(clear).toHaveBeenCalledOnce();
+      expect(resetStore).toHaveBeenCalledOnce();
     });
 
-    it("keeps the cache when the same user is refreshed", () => {
+    it("keeps the stores when the same user is refreshed", () => {
       const auth = useAuthStore();
       auth.setUser(user());
-      const clear = vi.spyOn(queryClient, "clear");
+      const resetStore = registeredStoreReset();
 
       auth.setUser(user({ isEmailVerified: false }));
 
-      expect(clear).not.toHaveBeenCalled();
+      expect(resetStore).not.toHaveBeenCalled();
     });
 
-    it("keeps the cache when a guest signs in", async () => {
+    it("keeps the stores when a guest signs in", async () => {
       vi.mocked(authApi.signIn).mockResolvedValue({ accessToken: "t", user: user() });
       const auth = useAuthStore();
-      const clear = vi.spyOn(queryClient, "clear");
+      const resetStore = registeredStoreReset();
 
       await auth.signIn(CREDENTIALS);
 
-      expect(clear).not.toHaveBeenCalled();
+      expect(resetStore).not.toHaveBeenCalled();
     });
   });
 
   describe("signOut", () => {
-    it("clears the user and the query cache", async () => {
+    it("clears the user and resets the stores", async () => {
       vi.mocked(authApi.signOut).mockResolvedValue();
-      const clear = vi.spyOn(queryClient, "clear");
+      const resetStore = registeredStoreReset();
       const auth = useAuthStore();
       auth.setUser(user());
 
       await auth.signOut();
 
       expect(auth.user).toBeNull();
-      expect(clear).toHaveBeenCalledOnce();
+      expect(resetStore).toHaveBeenCalledOnce();
     });
 
     it("still clears local state when the request fails", async () => {
       const error = httpError(500);
       vi.mocked(authApi.signOut).mockRejectedValue(error);
-      const clear = vi.spyOn(queryClient, "clear");
+      const resetStore = registeredStoreReset();
       const auth = useAuthStore();
       auth.setUser(user());
 
       await expect(auth.signOut()).rejects.toBe(error);
       expect(auth.user).toBeNull();
-      expect(clear).toHaveBeenCalledOnce();
+      expect(resetStore).toHaveBeenCalledOnce();
     });
   });
 

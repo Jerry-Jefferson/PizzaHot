@@ -21,6 +21,8 @@ const USER = { id: "u1", role: "user", email: "mario@x.io", isEmailVerified: fal
 const httpError = (status: number) =>
   new ApiError("User with this email already exists", { status });
 
+const ROUTE_CHUNK_TIMEOUT = { timeout: 5_000 };
+
 let wrapper: Awaited<ReturnType<typeof setup>>["wrapper"] | undefined;
 
 async function setup() {
@@ -125,7 +127,7 @@ describe("SignUpView", () => {
     );
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe("menu");
-    });
+    }, ROUTE_CHUNK_TIMEOUT);
   });
 
   it("maps a taken email onto the email field and focuses it", async () => {

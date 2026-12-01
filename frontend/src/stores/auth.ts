@@ -1,7 +1,6 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { queryClient } from "@/plugins/vue-query";
 import * as authApi from "@/services/api/auth";
 import type { AuthStatus, SignInPayload, SignUpPayload } from "@/types/auth.types";
 import { Role, type User } from "@/types/user.types";
@@ -9,6 +8,8 @@ import { getErrorStatus } from "@/utils/errors";
 import { getInitials } from "@/utils/initials";
 import { logError } from "@/utils/logger";
 import { getUserDisplayName } from "@/utils/user";
+
+import { resetAllStores } from "./reset-stores";
 
 export const useAuthStore = defineStore("auth", () => {
   const user = ref<User | null>(null);
@@ -24,7 +25,7 @@ export const useAuthStore = defineStore("auth", () => {
     const previousId = user.value?.id;
     user.value = nextUser;
     if (previousId !== undefined && previousId !== nextUser?.id) {
-      queryClient.clear();
+      resetAllStores();
     }
   }
 
