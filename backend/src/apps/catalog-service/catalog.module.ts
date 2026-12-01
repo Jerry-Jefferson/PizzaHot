@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { ScheduleModule } from "@nestjs/schedule";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { typeOrmConfig } from "../../libs/database/typeorm.config.ts";
+import { SERVICE_SCHEMA } from "../../libs/database/schemas.constant.ts";
 import { MessagingModule } from "../../libs/messaging/messaging.module.ts";
 import { RmqLoggerService } from "../../libs/logging/rmq-logger.service.ts";
 import { Pizza } from "./pizzas/pizza.entity.ts";
@@ -17,7 +18,9 @@ import { SeedService } from "./seed/seed.service.ts";
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ScheduleModule.forRoot(),
-    TypeOrmModule.forRoot(typeOrmConfig("catalog_db", [Pizza, PizzaIngredient, Ingredient])),
+    TypeOrmModule.forRoot(
+      typeOrmConfig(SERVICE_SCHEMA.catalog, [Pizza, PizzaIngredient, Ingredient])
+    ),
     MessagingModule.register([]),
     PizzasModule,
     IngredientsModule,
