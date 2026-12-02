@@ -1,32 +1,38 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import { computed } from "vue";
 
 import AdminKpiCard from "@/components/admin/AdminKpiCard.vue";
 import RecentOrdersCard from "@/components/admin/RecentOrdersCard.vue";
-import { usePopularPizza } from "@/composables/analytics/useAnalytics";
 import { useOrderSearch, usePendingOrdersCount } from "@/composables/orders/useAdminOrders";
 import { useCustomersCount, useUsersByIds } from "@/composables/profile/useUsers";
+import { useAnalyticsStore } from "@/stores/analytics";
 import { RECENT_ORDERS_LIMIT } from "@/utils/constants/order.constants";
+import { logError } from "@/utils/logger";
 
 const today = new Date();
 
 const customersCount = useCustomersCount();
 const pendingCount = usePendingOrdersCount();
-const popularPizza = usePopularPizza(today.getMonth() + 1, today.getFullYear());
+const analytics = useAnalyticsStore();
+const { popularPizza, isPopularPizzaLoading, popularPizzaError } = storeToRefs(analytics);
+analytics
+  .fetchPopularPizza(today.getMonth() + 1, today.getFullYear())
+  .catch(logError("Popular pizza load"));
 const recentOrders = useOrderSearch({ limit: RECENT_ORDERS_LIMIT });
 
 const orders = computed(() => recentOrders.data.value?.data ?? []);
 const customers = useUsersByIds(() => orders.value.map((order) => order.userId));
 
 const popularPizzaName = computed(() => {
-  if (popularPizza.isError.value) {
+  if (popularPizzaError.value !== null) {
     return null;
   }
-  return popularPizza.data.value?.pizzaName ?? "No orders yet";
+  return popularPizza.value?.pizzaName ?? "No orders yet";
 });
 
 const popularPizzaCaption = computed(() => {
-  const orderCount = popularPizza.data.value?.orderCount;
+  const orderCount = popularPizza.value?.orderCount;
   if (orderCount === undefined) {
     return undefined;
   }
@@ -59,7 +65,7 @@ const popularPizzaCaption = computed(() => {
         tone="success"
         :value="popularPizzaName"
         :caption="popularPizzaCaption"
-        :loading="popularPizza.isPending.value && !popularPizza.isError.value"
+        :loading="isPopularPizzaLoading"
         data-test="kpi-popular"
       />
     </div>

@@ -1,22 +1,41 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import DatePicker from "primevue/datepicker";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 
 import AboveAverageCustomersCard from "@/components/admin/AboveAverageCustomersCard.vue";
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
 import MostPopularPizzaCard from "@/components/admin/MostPopularPizzaCard.vue";
-import { useHighestChecks, usePopularPizza } from "@/composables/analytics/useAnalytics";
 import { useAnalyticsMonth } from "@/composables/analytics/useAnalyticsMonth";
+import { useAnalyticsStore } from "@/stores/analytics";
 import { formatMonthYear } from "@/utils/format";
+import { logError } from "@/utils/logger";
 import { startOfMonth } from "@/utils/route-query";
 
 const { month, monthNumber, year, latestMonth } = useAnalyticsMonth();
 
-const popularPizza = usePopularPizza(monthNumber, year);
-const highestChecks = useHighestChecks();
+const analytics = useAnalyticsStore();
+const {
+  popularPizza,
+  isPopularPizzaLoading,
+  popularPizzaError,
+  highestChecks,
+  isHighestChecksLoading,
+  highestChecksError,
+} = storeToRefs(analytics);
 
 const periodLabel = computed(() => formatMonthYear(month.value));
-const customers = computed(() => highestChecks.data.value ?? []);
+const customers = computed(() => highestChecks.value ?? []);
+const isHighestChecksPending = computed(
+  () => isHighestChecksLoading.value && highestChecks.value === null
+);
+
+function loadPopularPizza(): Promise<void> {
+  return analytics.fetchPopularPizza(monthNumber.value, year.value);
+}
+
+watch([monthNumber, year], loadPopularPizza, { immediate: true });
+analytics.fetchHighestChecks().catch(logError("Highest checks load"));
 
 function selectMonth(value: Date | Date[] | (Date | null)[] | null | undefined): void {
   if (value instanceof Date) {
@@ -47,17 +66,17 @@ function selectMonth(value: Date | Date[] | (Date | null)[] | null | undefined):
 
     <div class="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
       <MostPopularPizzaCard
-        :pizza="popularPizza.data.value"
+        :pizza="popularPizza"
         :period-label="periodLabel"
-        :loading="popularPizza.isPending.value && !popularPizza.isError.value"
-        :error="popularPizza.isError.value"
-        @retry="popularPizza.refetch()"
+        :loading="isPopularPizzaLoading"
+        :error="popularPizzaError !== null"
+        @retry="loadPopularPizza"
       />
       <AboveAverageCustomersCard
         :customers="customers"
-        :loading="highestChecks.isPending.value && !highestChecks.isError.value"
-        :error="highestChecks.isError.value"
-        @retry="highestChecks.refetch()"
+        :loading="isHighestChecksPending"
+        :error="highestChecksError !== null"
+        @retry="analytics.fetchHighestChecks"
       />
     </div>
   </section>

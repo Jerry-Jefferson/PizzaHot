@@ -39,13 +39,15 @@ describe("useAction", () => {
       expect(isRunning.value).toBe(false);
     });
 
-    it("is true while the action is in flight", () => {
+    it("is true while the action is in flight", async () => {
       const request = deferred<undefined>();
       const { run, isRunning } = useAction(() => request.promise);
 
-      void run();
+      const pendingRun = run();
 
       expect(isRunning.value).toBe(true);
+      request.resolve(undefined);
+      await pendingRun;
     });
 
     it("is false after the action resolves", async () => {
@@ -70,12 +72,14 @@ describe("useAction", () => {
       const requests = [first.promise, second.promise];
       const { run, isRunning } = useAction(() => requests.shift() ?? Promise.resolve(undefined));
       const firstRun = run();
-      void run();
+      const secondRun = run();
 
       first.resolve(undefined);
       await firstRun;
 
       expect(isRunning.value).toBe(true);
+      second.resolve(undefined);
+      await secondRun;
     });
   });
 });

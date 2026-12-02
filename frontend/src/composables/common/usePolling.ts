@@ -18,7 +18,7 @@ export function usePolling(poll: () => Promise<void>, interval: () => number | f
       return;
     }
     timer = setTimeout(() => {
-      void tick();
+      tick().catch(logError("Polling"));
     }, delay);
   }
 

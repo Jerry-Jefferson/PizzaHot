@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
 import { computed, ref } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
@@ -11,7 +12,6 @@ import BaseBackLink from "@/components/base/BaseBackLink.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BaseFormAlert from "@/components/base/BaseFormAlert.vue";
-import { useCreateIngredient, useIngredients } from "@/composables/catalog/useIngredients";
 import { usePizzaForm } from "@/composables/catalog/usePizzaForm";
 import {
   useCreatePizza,
@@ -19,11 +19,14 @@ import {
   useUpdatePizza,
   useUploadPizzaImage,
 } from "@/composables/catalog/usePizzas";
+import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
+import { useIngredientsStore } from "@/stores/ingredients";
 import type { Ingredient, Pizza } from "@/types/pizza.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage } from "@/utils/errors";
+import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
 
 const route = useRoute();
@@ -51,8 +54,12 @@ const {
   applyServerError,
 } = usePizzaForm(editedPizza);
 
-const ingredientsQuery = useIngredients();
-const createIngredient = useCreateIngredient();
+const ingredientsStore = useIngredientsStore();
+const { items: ingredients, isLoading: isLoadingIngredients } = storeToRefs(ingredientsStore);
+ingredientsStore.ensureLoaded().catch(logError("Ingredients load"));
+const { run: createIngredient, isRunning: isCreatingIngredient } = useAction(
+  ingredientsStore.createIngredient
+);
 const createPizza = useCreatePizza();
 const updatePizza = useUpdatePizza();
 const uploadImage = useUploadPizzaImage();
@@ -63,7 +70,6 @@ const ingredientError = ref<string | null>(null);
 const isSaving = ref(false);
 const skipLeaveGuard = ref(false);
 
-const ingredients = computed(() => ingredientsQuery.data.value ?? []);
 const hasUnsavedChanges = computed(() => isDirty.value || imageFile.value !== null);
 const isLoadingPizza = computed(() => isEditing.value && pizzaQuery.isPending.value);
 const isPizzaMissing = computed(
@@ -102,7 +108,7 @@ async function addIngredient(name: string): Promise<void> {
     return;
   }
   try {
-    const created = await createIngredient.mutateAsync(name);
+    const created = await createIngredient(name);
     selectIngredient(created.id);
     newIngredientName.value = "";
   } catch (error) {
@@ -227,8 +233,8 @@ onBeforeRouteLeave(() => {
             v-model:selected-ids="ingredientIds"
             v-model:new-ingredient-name="newIngredientName"
             :ingredients="ingredients"
-            :loading="ingredientsQuery.isPending.value"
-            :adding="createIngredient.isPending.value"
+            :loading="isLoadingIngredients"
+            :adding="isCreatingIngredient"
             :add-error="ingredientError"
             :disabled="isSaving"
             @add="addIngredient"
