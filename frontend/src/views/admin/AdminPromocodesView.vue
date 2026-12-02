@@ -21,7 +21,7 @@ import {
   ADMIN_PROMOCODES_PAGE_SIZE,
   PROMOCODE_STATE_META,
 } from "@/utils/constants/promocode.constants";
-import { formatDate } from "@/utils/format";
+import { formatDate, pluralize } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { formatDiscount, getPromocodeState } from "@/utils/promocode";
 
@@ -61,7 +61,7 @@ const subtitle = computed(() => {
   const activeCount = promocodes.value.filter(
     (promocode) => getPromocodeState(promocode) === "active"
   ).length;
-  return `${String(activeCount)} active ${activeCount === 1 ? "code" : "codes"}`;
+  return `${String(activeCount)} active ${pluralize(activeCount, "code")}`;
 });
 
 const formMode = ref<PromocodeFormMode>("create");

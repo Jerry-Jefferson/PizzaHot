@@ -12,7 +12,7 @@ import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
 import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import { CUSTOMER_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";
-import { formatDate, formatMonthYear, formatPrice, shortId } from "@/utils/format";
+import { formatCount, formatDate, formatMonthYear, formatPrice, shortId } from "@/utils/format";
 import { toMediaUrl } from "@/utils/media";
 import { countOrderItems } from "@/utils/order";
 import { getUserDisplayName } from "@/utils/user";
@@ -41,11 +41,6 @@ const visible = defineModel<boolean>("visible", { required: true });
 
 const displayName = computed(() => getUserDisplayName(user));
 const avatarSrc = computed(() => (user.image ? toMediaUrl(user.image) : null));
-
-function itemCountLabel(order: Order): string {
-  const count = countOrderItems(order.orderItems);
-  return `${String(count)} ${count === 1 ? "item" : "items"}`;
-}
 </script>
 
 <template>
@@ -121,7 +116,7 @@ function itemCountLabel(order: Order): string {
                 <div class="flex min-w-0 flex-1 flex-col">
                   <span class="font-mono text-sm">{{ shortId(order.id) }}</span>
                   <span class="text-caption">
-                    {{ formatDate(order.createdAt) }} · {{ itemCountLabel(order) }}
+                    {{ formatDate(order.createdAt) }} · {{ formatCount(countOrderItems(order.orderItems), "item") }}
                   </span>
                 </div>
                 <span class="text-sm font-semibold whitespace-nowrap">

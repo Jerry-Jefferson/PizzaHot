@@ -17,12 +17,13 @@ import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
 import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
+import { usePagedList } from "@/composables/common/usePagedList";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
 import { useAdminOrdersStore } from "@/stores/admin-orders";
 import { useUsersStore } from "@/stores/users";
 import type { User } from "@/types/user.types";
 import { ADMIN_USERS_PAGE_SIZE, ROLE_META } from "@/utils/constants/user.constants";
-import { formatDate } from "@/utils/format";
+import { formatDate, pluralize } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
 import { getUserDisplayName } from "@/utils/user";
@@ -44,17 +45,19 @@ function loadUsers(): Promise<void> {
 watch([page, search], loadUsers, { immediate: true });
 usersStore.fetchCustomersCount().catch(logError("Customers count load"));
 
-const users = computed(() => usersPage.value?.data ?? []);
-const totalPages = computed(() => usersPage.value?.totalPages ?? 0);
-const isPending = computed(() => isListLoading.value && usersPage.value === null);
-const hasLoadError = computed(() => listError.value !== null && usersPage.value === null);
+const {
+  rows: users,
+  totalPages,
+  isPending,
+  hasLoadError,
+} = usePagedList({ page: usersPage, isLoading: isListLoading, error: listError });
 
 const subtitle = computed(() => {
   const total = customersCount.value;
   if (total === null) {
     return undefined;
   }
-  return `${String(total)} registered ${total === 1 ? "customer" : "customers"}`;
+  return `${String(total)} registered ${pluralize(total, "customer")}`;
 });
 
 const selectedUser = ref<User | null>(null);

@@ -9,20 +9,19 @@ import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import IconCircle from "@/components/icon/IconCircle.vue";
 import OrderListCard from "@/components/order/OrderListCard.vue";
+import { usePagedList } from "@/composables/common/usePagedList";
 import { usePolling } from "@/composables/common/usePolling";
 import { useMyOrdersStore } from "@/stores/my-orders";
 import { MY_ORDERS_PAGE_SIZE, ORDER_POLL_INTERVAL_MS } from "@/utils/constants/order.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { logError } from "@/utils/logger";
+import { parsePageQuery } from "@/utils/route-query";
 
 const route = useRoute();
 const router = useRouter();
 
 const page = computed({
-  get: () => {
-    const value = Number(route.query.page);
-    return Number.isInteger(value) && value > 1 ? value : 1;
-  },
+  get: () => parsePageQuery(route.query.page),
   set: (value: number) => {
     router
       .push({ query: { ...route.query, page: value > 1 ? String(value) : undefined } })
@@ -40,13 +39,13 @@ function loadOrders(): Promise<void> {
 watch(page, loadOrders, { immediate: true });
 usePolling(loadOrders, () => (hasActiveOrders.value ? ORDER_POLL_INTERVAL_MS : false));
 
-const orders = computed(() => ordersPage.value?.data ?? []);
-const totalPages = computed(() => ordersPage.value?.totalPages ?? 0);
-const isPending = computed(() => isListLoading.value && ordersPage.value === null);
-const hasLoadError = computed(() => listError.value !== null && ordersPage.value === null);
-const isEmpty = computed(
-  () => ordersPage.value !== null && listError.value === null && orders.value.length === 0
-);
+const {
+  rows: orders,
+  totalPages,
+  isPending,
+  hasLoadError,
+  isEmpty,
+} = usePagedList({ page: ordersPage, isLoading: isListLoading, error: listError });
 </script>
 
 <template>

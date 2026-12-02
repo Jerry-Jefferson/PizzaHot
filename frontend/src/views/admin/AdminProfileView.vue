@@ -5,47 +5,20 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
 import AdminProfileHeader from "@/components/admin/AdminProfileHeader.vue";
 import ChangePasswordForm from "@/components/profile/ChangePasswordForm.vue";
 import PersonalInfoForm from "@/components/profile/PersonalInfoForm.vue";
-import { useAction } from "@/composables/common/useAction";
-import { useAppToast } from "@/composables/common/useAppToast";
-import { useChangePasswordForm } from "@/composables/profile/useChangePasswordForm";
-import { usePersonalInfoForm } from "@/composables/profile/usePersonalInfoForm";
+import { useProfileSettings } from "@/composables/profile/useProfileSettings";
 import { useAuthStore } from "@/stores/auth";
 import { ADMIN_EMAIL_HINT } from "@/utils/constants/user.constants";
 
-const auth = useAuthStore();
-const { user } = storeToRefs(auth);
-const { showSuccess } = useAppToast();
+const { user } = storeToRefs(useAuthStore());
 
-const personalInfo = usePersonalInfoForm(user);
-const { run: updateProfile, isRunning: isSavingPersonalInfo } = useAction(auth.updateProfile);
-
-const passwordForm = useChangePasswordForm();
-const { run: changePassword, isRunning: isChangingPassword } = useAction(auth.changePassword);
-
-async function savePersonalInfo(): Promise<void> {
-  if (isSavingPersonalInfo.value || !(await personalInfo.validate())) {
-    return;
-  }
-  try {
-    await updateProfile(personalInfo.toPayload());
-    showSuccess("Profile updated");
-  } catch (error) {
-    personalInfo.applyServerError(error);
-  }
-}
-
-async function updatePassword(): Promise<void> {
-  if (isChangingPassword.value || !(await passwordForm.validate())) {
-    return;
-  }
-  try {
-    await changePassword(passwordForm.toPayload());
-    passwordForm.reset();
-    showSuccess("Password updated");
-  } catch (error) {
-    passwordForm.applyServerError(error);
-  }
-}
+const {
+  personalInfo,
+  passwordForm,
+  isSavingPersonalInfo,
+  isChangingPassword,
+  savePersonalInfo,
+  updatePassword,
+} = useProfileSettings();
 </script>
 
 <template>

@@ -8,6 +8,8 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
 import MostPopularPizzaCard from "@/components/admin/MostPopularPizzaCard.vue";
 import { useAnalyticsMonth } from "@/composables/analytics/useAnalyticsMonth";
 import { useAnalyticsStore } from "@/stores/analytics";
+import type { DatePickerValue } from "@/types/ui.types";
+import { toSingleDate } from "@/utils/date";
 import { formatMonthYear } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { startOfMonth } from "@/utils/route-query";
@@ -37,9 +39,10 @@ function loadPopularPizza(): Promise<void> {
 watch([monthNumber, year], loadPopularPizza, { immediate: true });
 analytics.fetchHighestChecks().catch(logError("Highest checks load"));
 
-function selectMonth(value: Date | Date[] | (Date | null)[] | null | undefined): void {
-  if (value instanceof Date) {
-    month.value = startOfMonth(value);
+function selectMonth(value: DatePickerValue): void {
+  const date = toSingleDate(value);
+  if (date) {
+    month.value = startOfMonth(date);
   }
 }
 </script>

@@ -7,11 +7,9 @@ import ChangePasswordForm from "@/components/profile/ChangePasswordForm.vue";
 import DangerZoneCard from "@/components/profile/DangerZoneCard.vue";
 import PersonalInfoForm from "@/components/profile/PersonalInfoForm.vue";
 import ProfileHeaderCard from "@/components/profile/ProfileHeaderCard.vue";
-import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
-import { useChangePasswordForm } from "@/composables/profile/useChangePasswordForm";
-import { usePersonalInfoForm } from "@/composables/profile/usePersonalInfoForm";
+import { useProfileSettings } from "@/composables/profile/useProfileSettings";
 import { useAuthStore } from "@/stores/auth";
 import { useMyOrdersStore } from "@/stores/my-orders";
 import { ROUTES } from "@/utils/constants/routes.constants";
@@ -23,40 +21,18 @@ const router = useRouter();
 const { showSuccess } = useAppToast();
 const confirmDanger = useConfirmDanger();
 
-const personalInfo = usePersonalInfoForm(user);
-const { run: updateProfile, isRunning: isSavingPersonalInfo } = useAction(auth.updateProfile);
-
-const passwordForm = useChangePasswordForm();
-const { run: changePassword, isRunning: isChangingPassword } = useAction(auth.changePassword);
+const {
+  personalInfo,
+  passwordForm,
+  isSavingPersonalInfo,
+  isChangingPassword,
+  savePersonalInfo,
+  updatePassword,
+} = useProfileSettings();
 
 const myOrders = useMyOrdersStore();
 const { orderCount: totalOrders } = storeToRefs(myOrders);
 myOrders.fetchOrderCount().catch(logError("Profile order count load"));
-
-async function savePersonalInfo(): Promise<void> {
-  if (isSavingPersonalInfo.value || !(await personalInfo.validate())) {
-    return;
-  }
-  try {
-    await updateProfile(personalInfo.toPayload());
-    showSuccess("Profile updated");
-  } catch (error) {
-    personalInfo.applyServerError(error);
-  }
-}
-
-async function updatePassword(): Promise<void> {
-  if (isChangingPassword.value || !(await passwordForm.validate())) {
-    return;
-  }
-  try {
-    await changePassword(passwordForm.toPayload());
-    passwordForm.reset();
-    showSuccess("Password updated");
-  } catch (error) {
-    passwordForm.applyServerError(error);
-  }
-}
 
 async function deleteAccount(): Promise<void> {
   await auth.deleteAccount();

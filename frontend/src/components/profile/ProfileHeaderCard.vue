@@ -5,6 +5,7 @@ import BaseAvatar from "@/components/base/BaseAvatar.vue";
 import BaseCard from "@/components/base/BaseCard.vue";
 import type { UserSummary } from "@/types/user.types";
 import { toMediaUrl } from "@/utils/media";
+import { getFullName } from "@/utils/user";
 
 interface ProfileHeaderCardProps {
   user: UserSummary;
@@ -12,9 +13,7 @@ interface ProfileHeaderCardProps {
 
 const { user } = defineProps<ProfileHeaderCardProps>();
 
-const fullName = computed(
-  () => [user.name, user.surname].filter(Boolean).join(" ") || "Your profile"
-);
+const fullName = computed(() => getFullName(user) || "Your profile");
 </script>
 
 <template>

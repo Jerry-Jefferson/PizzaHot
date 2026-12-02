@@ -19,6 +19,7 @@ import type { CartItem } from "@/types/cart.types";
 import { FALLBACK_ERROR_MESSAGE } from "@/utils/constants/errors.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage } from "@/utils/errors";
+import { formatCount } from "@/utils/format";
 import { logError } from "@/utils/logger";
 
 const INVALID_PROMO_MESSAGE = "Invalid or expired promo code.";
@@ -43,7 +44,7 @@ const items = computed(() => cart.value?.cartItems ?? []);
 const hasLoadError = computed(() => error.value !== null && cart.value === null);
 const isEmpty = computed(() => cart.value !== null && items.value.length === 0);
 const itemCountCaption = computed(
-  () => `(${String(itemCount.value)} ${itemCount.value === 1 ? "item" : "items"})`
+  () => `(${formatCount(itemCount.value, "item")})`
 );
 const isPromoBusy = computed(() => isApplyingPromocode.value || isRemovingPromocode.value);
 

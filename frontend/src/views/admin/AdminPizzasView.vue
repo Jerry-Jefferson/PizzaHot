@@ -14,11 +14,12 @@ import MenuSearchBar from "@/components/pizza/MenuSearchBar.vue";
 import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
+import { usePagedList } from "@/composables/common/usePagedList";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { ADMIN_PIZZAS_PAGE_SIZE } from "@/utils/constants/pizza.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { formatPrice } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
 
@@ -42,17 +43,19 @@ function loadPizzas(): Promise<void> {
 watch([page, search], loadPizzas, { immediate: true });
 pizzasStore.fetchCatalogTotal().catch(logError("Admin catalog total load"));
 
-const pizzas = computed(() => pizzaPage.value?.data ?? []);
-const totalPages = computed(() => pizzaPage.value?.totalPages ?? 0);
-const isPending = computed(() => isListLoading.value && pizzaPage.value === null);
-const hasLoadError = computed(() => listError.value !== null && pizzaPage.value === null);
+const {
+  rows: pizzas,
+  totalPages,
+  isPending,
+  hasLoadError,
+} = usePagedList({ page: pizzaPage, isLoading: isListLoading, error: listError });
 
 const subtitle = computed(() => {
   const total = catalogTotal.value;
   if (total === null) {
     return undefined;
   }
-  return `${String(total)} ${total === 1 ? "pizza" : "pizzas"} on the menu`;
+  return `${formatCount(total, "pizza")} on the menu`;
 });
 
 function ingredientList(pizza: Pizza): string {

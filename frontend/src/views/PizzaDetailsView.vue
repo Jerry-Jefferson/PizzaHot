@@ -11,39 +11,30 @@ import PizzaDetailsImage from "@/components/pizza/PizzaDetailsImage.vue";
 import PizzaDetailsInfo from "@/components/pizza/PizzaDetailsInfo.vue";
 import PizzaDetailsSkeleton from "@/components/pizza/PizzaDetailsSkeleton.vue";
 import PizzaOrderPanel from "@/components/pizza/PizzaOrderPanel.vue";
+import { useAddToCart } from "@/composables/cart/useAddToCart";
 import { useAppToast } from "@/composables/common/useAppToast";
-import { useAuthStore } from "@/stores/auth";
-import { useCartStore } from "@/stores/cart";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { PendingAction } from "@/types/pizza.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { formatDocumentTitle } from "@/utils/document-title";
-import { getErrorStatus } from "@/utils/errors";
-import { logError } from "@/utils/logger";
-
-const NOT_FOUND_STATUSES = new Set([400, 404]);
+import { isNotFoundError } from "@/utils/errors";
 
 const route = useRoute();
 const router = useRouter();
-const { isAuthenticated } = storeToRefs(useAuthStore());
-const { showSuccess, showError } = useAppToast();
+const { showSuccess } = useAppToast();
 
 const pizzaId = computed(() => String(route.params.id));
 const pizzasStore = usePizzasStore();
 const { selected: pizza, isSelectedLoading, selectedError: error } = storeToRefs(pizzasStore);
 watch(pizzaId, pizzasStore.fetchPizza, { immediate: true });
 const isPending = computed(() => isSelectedLoading.value && pizza.value === null);
-const cartStore = useCartStore();
-const { cart } = storeToRefs(cartStore);
-cartStore.ensureLoaded().catch(logError("Pizza details cart load"));
+const { cartQuantities, addToCart } = useAddToCart();
 
 const quantity = ref(1);
 const pendingAction = ref<PendingAction | null>(null);
 
-const isNotFound = computed(() => NOT_FOUND_STATUSES.has(getErrorStatus(error.value) ?? 0));
-const inCart = computed(
-  () => cart.value?.cartItems.find((item) => item.pizza?.id === pizzaId.value)?.quantity ?? 0
-);
+const isNotFound = computed(() => isNotFoundError(error.value));
+const inCart = computed(() => cartQuantities.value[pizzaId.value] ?? 0);
 
 const menuLink = computed<RouteLocationRaw>(() => {
   const back: unknown = router.options.history.state.back;
@@ -70,22 +61,18 @@ async function submit(action: PendingAction): Promise<void> {
   if (!currentPizza || pendingAction.value) {
     return;
   }
-  if (!isAuthenticated.value) {
-    await router.push({ name: ROUTES.SIGN_IN.NAME, query: { redirect: route.fullPath } });
-    return;
-  }
   pendingAction.value = action;
   const addedQuantity = quantity.value;
   try {
-    await cartStore.addItem({ pizzaId: currentPizza.id, quantity: addedQuantity });
+    if (!(await addToCart(currentPizza, addedQuantity))) {
+      return;
+    }
     quantity.value = 1;
     if (action === "order") {
       await router.push({ name: ROUTES.CHECKOUT.NAME });
     } else {
       showSuccess(`${currentPizza.name} ×${String(addedQuantity)} added to cart`);
     }
-  } catch (submitError) {
-    showError(submitError, "Couldn't add to cart");
   } finally {
     pendingAction.value = null;
   }

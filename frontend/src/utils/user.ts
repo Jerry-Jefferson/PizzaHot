@@ -1,12 +1,23 @@
+import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import { DELETED_USER_LABEL, UNKNOWN_USER_LABEL } from "@/utils/constants/user.constants";
 
-export function getUserDisplayName(user: Pick<User, "name" | "surname" | "email">): string {
-  const fullName = [user.name, user.surname]
+export function getFullName(user: Partial<Pick<User, "name" | "surname">>): string {
+  return [user.name, user.surname]
     .map((part) => part?.trim())
     .filter(Boolean)
     .join(" ");
-  return fullName || user.email;
+}
+
+export function getUserDisplayName(user: Pick<User, "name" | "surname" | "email">): string {
+  return getFullName(user) || user.email;
+}
+
+export function findOrderCustomer(
+  customers: ReadonlyMap<string, User | null>,
+  order: Pick<Order, "userId">
+): User | null | undefined {
+  return order.userId === null ? undefined : customers.get(order.userId);
 }
 
 export function getCustomerLabel(

@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed, watch } from "vue";
+import { computed } from "vue";
 
 import AdminKpiCard from "@/components/admin/AdminKpiCard.vue";
 import RecentOrdersCard from "@/components/admin/RecentOrdersCard.vue";
+import { useOrderCustomers } from "@/composables/orders/useOrderCustomers";
 import { useAdminOrdersStore } from "@/stores/admin-orders";
 import { useAnalyticsStore } from "@/stores/analytics";
 import { useUsersStore } from "@/stores/users";
 import { RECENT_ORDERS_LIMIT } from "@/utils/constants/order.constants";
+import { formatCount } from "@/utils/format";
 import { logError } from "@/utils/logger";
 
 const today = new Date();
 
 const usersStore = useUsersStore();
-const { customersCount, isCustomersCountLoading, byId: customers } = storeToRefs(usersStore);
+const { customersCount, isCustomersCountLoading } = storeToRefs(usersStore);
 usersStore.fetchCustomersCount().catch(logError("Customers count load"));
 const adminOrders = useAdminOrdersStore();
 const { pendingCount, isPendingCountLoading, recentOrders, isRecentLoading, recentError } =
@@ -31,8 +33,7 @@ function loadRecentOrders(): Promise<void> {
 loadRecentOrders().catch(logError("Recent orders load"));
 
 const orders = computed(() => recentOrders.value ?? []);
-const customerIds = computed(() => orders.value.map((order) => order.userId));
-watch(customerIds, usersStore.ensureUsers, { immediate: true });
+const { customers } = useOrderCustomers(orders);
 
 const popularPizzaName = computed(() => {
   if (popularPizzaError.value !== null) {
@@ -46,7 +47,7 @@ const popularPizzaCaption = computed(() => {
   if (orderCount === undefined) {
     return undefined;
   }
-  return orderCount === 1 ? "1 order" : `${String(orderCount)} orders`;
+  return formatCount(orderCount, "order");
 });
 </script>
 

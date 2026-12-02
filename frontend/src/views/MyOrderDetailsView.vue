@@ -18,10 +18,8 @@ import { useMyOrdersStore } from "@/stores/my-orders";
 import { OrderStatus } from "@/types/order.types";
 import { ORDER_POLL_INTERVAL_MS } from "@/utils/constants/order.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { getErrorStatus } from "@/utils/errors";
+import { isNotFoundError } from "@/utils/errors";
 import { formatLongDate, shortId } from "@/utils/format";
-
-const NOT_FOUND_STATUSES = new Set([400, 404]);
 
 const route = useRoute();
 const router = useRouter();
@@ -44,7 +42,7 @@ usePolling(loadOrder, () => (isSelectedActive.value ? ORDER_POLL_INTERVAL_MS : f
 const isPending = computed(() => isSelectedLoading.value && order.value === null);
 
 const isJustPlaced = computed(() => route.query.placed === "1");
-const isNotFound = computed(() => NOT_FOUND_STATUSES.has(getErrorStatus(error.value) ?? 0));
+const isNotFound = computed(() => isNotFoundError(error.value));
 const isCancelled = computed(() => order.value?.status === OrderStatus.CANCELLED);
 const isAwaitingConfirmation = computed(() => order.value?.status === OrderStatus.PENDING);
 </script>

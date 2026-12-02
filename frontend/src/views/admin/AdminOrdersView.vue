@@ -14,14 +14,14 @@ import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
+import { usePagedList } from "@/composables/common/usePagedList";
+import { useOrderCustomers } from "@/composables/orders/useOrderCustomers";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
 import { useOrderFilters } from "@/composables/orders/useOrderFilters";
 import { useAdminOrdersStore } from "@/stores/admin-orders";
-import { useUsersStore } from "@/stores/users";
 import type { Order } from "@/types/order.types";
-import type { User } from "@/types/user.types";
 import { DELIVERY_TYPE_LABELS, PAYMENT_METHOD_META } from "@/utils/constants/order.constants";
-import { formatDateTime, formatPrice, shortId } from "@/utils/format";
+import { formatDateTime, formatPrice, pluralize, shortId } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { getCustomerLabel } from "@/utils/user";
 
@@ -39,30 +39,24 @@ watch(searchQuery, loadOrders, { immediate: true });
 adminOrders.fetchTotalCount().catch(logError("Orders total count load"));
 const { selectedOrder, detailsVisible, updating, openOrder, changeStatus } = useOrderDetails();
 
-const orders = computed(() => searchResult.value?.data ?? []);
-const totalPages = computed(() => searchResult.value?.totalPages ?? 0);
-const isPending = computed(() => isSearchLoading.value && searchResult.value === null);
-const hasLoadError = computed(() => searchError.value !== null && searchResult.value === null);
+const {
+  rows: orders,
+  totalPages,
+  isPending,
+  hasLoadError,
+} = usePagedList({ page: searchResult, isLoading: isSearchLoading, error: searchError });
 
-const usersStore = useUsersStore();
-const { byId: customers } = storeToRefs(usersStore);
-const customerIds = computed(() => [
-  ...orders.value.map((order) => order.userId),
-  selectedOrder.value?.userId ?? null,
-]);
-watch(customerIds, usersStore.ensureUsers, { immediate: true });
+const { customerOf } = useOrderCustomers(() =>
+  selectedOrder.value ? [...orders.value, selectedOrder.value] : orders.value
+);
 
 const subtitle = computed(() => {
   const total = totalCount.value;
   if (total === null) {
     return undefined;
   }
-  return `${String(total)} total ${total === 1 ? "order" : "orders"}`;
+  return `${String(total)} total ${pluralize(total, "order")}`;
 });
-
-function customerOf(order: Order): User | null | undefined {
-  return order.userId === null ? undefined : customers.value.get(order.userId);
-}
 </script>
 
 <template>

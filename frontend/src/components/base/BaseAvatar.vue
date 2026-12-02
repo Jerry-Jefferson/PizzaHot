@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 
 import type { ComponentSize } from "@/types/ui.types";
 import { getInitials } from "@/utils/initials";
+import { getFullName } from "@/utils/user";
 
 interface BaseAvatarProps {
   name?: string | null;
@@ -35,10 +36,7 @@ watch(
 );
 
 const initials = computed(() => getInitials({ name, surname, email }));
-const altText = computed(() => {
-  const fullName = [name, surname].filter(Boolean).join(" ");
-  return fullName.length > 0 ? fullName : (email ?? "User");
-});
+const altText = computed(() => getFullName({ name, surname }) || (email ?? "User"));
 </script>
 
 <template>
