@@ -1,10 +1,9 @@
 import { computed, onWatcherCleanup, type Ref, ref, watch, type WritableComputedRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import { logError } from "@/utils/logger";
 import { firstQueryValue, parsePageQuery } from "@/utils/route-query";
-
-export const SEARCH_DEBOUNCE_MS = 300;
 
 interface MenuFilters {
   searchInput: Ref<string>;

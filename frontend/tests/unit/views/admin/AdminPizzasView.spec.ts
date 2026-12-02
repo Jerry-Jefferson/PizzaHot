@@ -7,12 +7,12 @@ import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
-import { SEARCH_DEBOUNCE_MS } from "@/composables/catalog/useMenuFilters";
 import { routes } from "@/router/routes";
 import * as pizzasApi from "@/services/api/pizzas";
 import type { Paginated } from "@/types/pagination.types";
 import type { Ingredient, Pizza, PizzaListQuery } from "@/types/pizza.types";
 import { ADMIN_PIZZAS_PAGE_SIZE } from "@/utils/constants/pizza.constants";
+import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import AdminPizzasView from "@/views/admin/AdminPizzasView.vue";
 
 vi.mock("@/services/api/pizzas", () => ({

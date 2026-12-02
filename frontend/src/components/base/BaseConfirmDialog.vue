@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import ConfirmDialog from "primevue/confirmdialog";
-import { ref } from "vue";
 
 import { useAppToast } from "@/composables/common/useAppToast";
 import type { ConfirmDangerMessage } from "@/composables/common/useConfirmDanger";
@@ -9,22 +8,17 @@ import { CONFIRM_DANGER_GROUP } from "@/utils/constants/ui.constants";
 import BaseButton from "./BaseButton.vue";
 
 const { showError } = useAppToast();
-const isConfirming = ref(false);
 
-async function confirm(message: ConfirmDangerMessage, close: () => void): Promise<void> {
-  isConfirming.value = true;
+async function confirm(message: ConfirmDangerMessage): Promise<void> {
   try {
     await message.onConfirm();
-    close();
   } catch (error) {
     showError(error);
-  } finally {
-    isConfirming.value = false;
   }
 }
 
-function cancel(close: () => void): void {
-  if (!isConfirming.value) {
+function cancel(message: ConfirmDangerMessage, close: () => void): void {
+  if (!message.isConfirming) {
     close();
   }
 }
@@ -42,8 +36,8 @@ function cancel(close: () => void): void {
       },
     }"
   >
-    <template #container="{ message, acceptCallback, rejectCallback }">
-      <div class="flex flex-col" role="alertdialog" aria-modal="true">
+    <template #container="{ message, rejectCallback }">
+      <div v-if="message" class="flex flex-col" role="alertdialog" aria-modal="true">
         <div class="flex gap-4 p-5">
           <span
             class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
@@ -60,14 +54,14 @@ function cancel(close: () => void): void {
             variant="secondary"
             size="sm"
             :label="message.rejectLabel"
-            :disabled="isConfirming"
-            @click="cancel(rejectCallback)"
+            :disabled="message.isConfirming"
+            @click="cancel(message, rejectCallback)"
           />
           <BaseButton
             size="sm"
             :label="message.acceptLabel"
-            :loading="isConfirming"
-            @click="confirm(message, acceptCallback)"
+            :loading="message.isConfirming"
+            @click="confirm(message)"
           />
         </div>
       </div>
