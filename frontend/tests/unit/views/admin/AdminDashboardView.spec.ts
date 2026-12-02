@@ -1,4 +1,3 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import PrimeVue from "primevue/config";
@@ -47,9 +46,8 @@ async function setup() {
     ],
   });
   await router.push("/admin");
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = mount(AdminDashboardView, {
-    global: { plugins: [createPinia(), router, PrimeVue, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [createPinia(), router, PrimeVue] },
   });
   await flushPromises();
   return wrapper;

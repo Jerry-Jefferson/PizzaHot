@@ -15,9 +15,10 @@ import BaseInput from "@/components/base/BaseInput.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
+import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
-import { useCustomerOrders } from "@/composables/orders/useAdminOrders";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
+import { useAdminOrdersStore } from "@/stores/admin-orders";
 import { useUsersStore } from "@/stores/users";
 import type { User } from "@/types/user.types";
 import { ADMIN_USERS_PAGE_SIZE, ROLE_META } from "@/utils/constants/user.constants";
@@ -59,27 +60,45 @@ const subtitle = computed(() => {
 const selectedUser = ref<User | null>(null);
 const profileVisible = ref(false);
 
-const customerOrders = useCustomerOrders(() => selectedUser.value?.id ?? null);
-const customerOrderPages = computed(() => customerOrders.data.value?.pages ?? []);
-const customerOrderList = computed(() => customerOrderPages.value.flatMap((page) => page.data));
-const customerOrdersTotal = computed(() => customerOrderPages.value[0]?.total);
+const adminOrders = useAdminOrdersStore();
+const {
+  customerOrders: customerOrderList,
+  customerTotal,
+  isCustomerLoading,
+  customerError,
+  hasMoreCustomerOrders,
+} = storeToRefs(adminOrders);
+const customerOrdersTotal = computed(() => customerTotal.value ?? undefined);
+const { run: loadMoreCustomerOrders, isRunning: isLoadingMoreOrders } = useAction(
+  adminOrders.loadMoreCustomerOrders
+);
+
+function loadSelectedUserOrders(): Promise<void> {
+  const userId = selectedUser.value?.id;
+  return userId ? adminOrders.loadCustomerOrders(userId) : Promise.resolve();
+}
 
 const { selectedOrder, detailsVisible, updating, openOrder, changeStatus } = useOrderDetails();
 
 function openProfile(user: User): void {
   selectedUser.value = user;
   profileVisible.value = true;
+  loadSelectedUserOrders().catch(logError("Customer orders load"));
 }
 
 async function loadMoreOrders(): Promise<void> {
-  const result = await customerOrders.fetchNextPage();
-  if (result.isError) {
-    showError(result.error, "Couldn't load more orders");
+  if (isLoadingMoreOrders.value) {
+    return;
+  }
+  try {
+    await loadMoreCustomerOrders();
+  } catch (error) {
+    showError(error, "Couldn't load more orders");
   }
 }
 
 async function retryOrders(): Promise<void> {
-  await customerOrders.refetch();
+  await loadSelectedUserOrders();
 }
 </script>
 
@@ -190,10 +209,10 @@ async function retryOrders(): Promise<void> {
       :user="selectedUser"
       :orders="customerOrderList"
       :total-orders="customerOrdersTotal"
-      :loading="customerOrders.isPending.value && !customerOrders.isError.value"
-      :error="customerOrders.isError.value"
-      :has-more="customerOrders.hasNextPage.value"
-      :loading-more="customerOrders.isFetchingNextPage.value"
+      :loading="isCustomerLoading"
+      :error="customerError !== null"
+      :has-more="hasMoreCustomerOrders"
+      :loading-more="isLoadingMoreOrders"
       @open-order="openOrder"
       @load-more="loadMoreOrders"
       @retry="retryOrders"

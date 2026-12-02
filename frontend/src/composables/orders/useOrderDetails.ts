@@ -1,11 +1,11 @@
-import { computed, type ComputedRef, type Ref, ref } from "vue";
+import { type ComputedRef, type Ref, ref } from "vue";
 
+import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
+import { useAdminOrdersStore } from "@/stores/admin-orders";
 import { type NextOrderStatus, type Order, OrderStatus } from "@/types/order.types";
 import { shortId } from "@/utils/format";
-
-import { useUpdateOrderStatus } from "./useAdminOrders";
 
 interface OrderDetails {
   selectedOrder: Ref<Order | null>;
@@ -18,11 +18,11 @@ interface OrderDetails {
 export function useOrderDetails(): OrderDetails {
   const { showSuccess, showError } = useAppToast();
   const confirmDanger = useConfirmDanger();
-  const updateStatus = useUpdateOrderStatus();
+  const adminOrders = useAdminOrdersStore();
+  const { run: updateStatus, isRunning: updating } = useAction(adminOrders.updateStatus);
 
   const selectedOrder = ref<Order | null>(null);
   const detailsVisible = ref(false);
-  const updating = computed(() => updateStatus.isPending.value);
 
   function openOrder(order: Order): void {
     selectedOrder.value = order;
@@ -30,7 +30,7 @@ export function useOrderDetails(): OrderDetails {
   }
 
   async function applyStatus(order: Order, nextStatus: NextOrderStatus): Promise<void> {
-    selectedOrder.value = await updateStatus.mutateAsync({ id: order.id, status: nextStatus });
+    selectedOrder.value = await updateStatus(order.id, nextStatus);
     showSuccess("Order status updated");
   }
 

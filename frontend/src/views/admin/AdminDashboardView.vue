@@ -4,7 +4,7 @@ import { computed, watch } from "vue";
 
 import AdminKpiCard from "@/components/admin/AdminKpiCard.vue";
 import RecentOrdersCard from "@/components/admin/RecentOrdersCard.vue";
-import { useOrderSearch, usePendingOrdersCount } from "@/composables/orders/useAdminOrders";
+import { useAdminOrdersStore } from "@/stores/admin-orders";
 import { useAnalyticsStore } from "@/stores/analytics";
 import { useUsersStore } from "@/stores/users";
 import { RECENT_ORDERS_LIMIT } from "@/utils/constants/order.constants";
@@ -15,15 +15,22 @@ const today = new Date();
 const usersStore = useUsersStore();
 const { customersCount, isCustomersCountLoading, byId: customers } = storeToRefs(usersStore);
 usersStore.fetchCustomersCount().catch(logError("Customers count load"));
-const pendingCount = usePendingOrdersCount();
+const adminOrders = useAdminOrdersStore();
+const { pendingCount, isPendingCountLoading, recentOrders, isRecentLoading, recentError } =
+  storeToRefs(adminOrders);
+adminOrders.fetchPendingCount().catch(logError("Pending orders count load"));
 const analytics = useAnalyticsStore();
 const { popularPizza, isPopularPizzaLoading, popularPizzaError } = storeToRefs(analytics);
 analytics
   .fetchPopularPizza(today.getMonth() + 1, today.getFullYear())
   .catch(logError("Popular pizza load"));
-const recentOrders = useOrderSearch({ limit: RECENT_ORDERS_LIMIT });
+function loadRecentOrders(): Promise<void> {
+  return adminOrders.fetchRecent(RECENT_ORDERS_LIMIT);
+}
 
-const orders = computed(() => recentOrders.data.value?.data ?? []);
+loadRecentOrders().catch(logError("Recent orders load"));
+
+const orders = computed(() => recentOrders.value ?? []);
 const customerIds = computed(() => orders.value.map((order) => order.userId));
 watch(customerIds, usersStore.ensureUsers, { immediate: true });
 
@@ -58,8 +65,8 @@ const popularPizzaCaption = computed(() => {
         label="Pending orders"
         icon="pi pi-clock"
         tone="warning"
-        :value="pendingCount.data.value"
-        :loading="pendingCount.isPending.value && !pendingCount.isError.value"
+        :value="pendingCount"
+        :loading="isPendingCountLoading && pendingCount === null"
         data-test="kpi-pending"
       />
       <AdminKpiCard
@@ -76,9 +83,9 @@ const popularPizzaCaption = computed(() => {
     <RecentOrdersCard
       :orders="orders"
       :customers="customers"
-      :loading="recentOrders.isPending.value && !recentOrders.isError.value"
-      :error="recentOrders.isError.value"
-      @retry="recentOrders.refetch()"
+      :loading="isRecentLoading && recentOrders === null"
+      :error="recentError !== null"
+      @retry="loadRecentOrders"
     />
   </section>
 </template>

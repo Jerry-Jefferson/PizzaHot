@@ -14,26 +14,35 @@ import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
-import { useOrderSearch } from "@/composables/orders/useAdminOrders";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
 import { useOrderFilters } from "@/composables/orders/useOrderFilters";
+import { useAdminOrdersStore } from "@/stores/admin-orders";
 import { useUsersStore } from "@/stores/users";
 import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import { DELIVERY_TYPE_LABELS, PAYMENT_METHOD_META } from "@/utils/constants/order.constants";
 import { formatDateTime, formatPrice, shortId } from "@/utils/format";
+import { logError } from "@/utils/logger";
 import { getCustomerLabel } from "@/utils/user";
 
 const { status, delivery, paymentMethod, page, hasFilters, searchQuery, clearFilters } =
   useOrderFilters();
 
-const ordersQuery = useOrderSearch(searchQuery);
-const allOrdersQuery = useOrderSearch({ limit: 1 });
+const adminOrders = useAdminOrdersStore();
+const { searchResult, isSearchLoading, searchError, totalCount } = storeToRefs(adminOrders);
+
+function loadOrders(): Promise<void> {
+  return adminOrders.search(searchQuery.value);
+}
+
+watch(searchQuery, loadOrders, { immediate: true });
+adminOrders.fetchTotalCount().catch(logError("Orders total count load"));
 const { selectedOrder, detailsVisible, updating, openOrder, changeStatus } = useOrderDetails();
 
-const orders = computed(() => ordersQuery.data.value?.data ?? []);
-const totalPages = computed(() => ordersQuery.data.value?.totalPages ?? 0);
-const hasLoadError = computed(() => ordersQuery.isError.value && !ordersQuery.data.value);
+const orders = computed(() => searchResult.value?.data ?? []);
+const totalPages = computed(() => searchResult.value?.totalPages ?? 0);
+const isPending = computed(() => isSearchLoading.value && searchResult.value === null);
+const hasLoadError = computed(() => searchError.value !== null && searchResult.value === null);
 
 const usersStore = useUsersStore();
 const { byId: customers } = storeToRefs(usersStore);
@@ -44,8 +53,8 @@ const customerIds = computed(() => [
 watch(customerIds, usersStore.ensureUsers, { immediate: true });
 
 const subtitle = computed(() => {
-  const total = allOrdersQuery.data.value?.total;
-  if (total === undefined) {
+  const total = totalCount.value;
+  if (total === null) {
     return undefined;
   }
   return `${String(total)} total ${total === 1 ? "order" : "orders"}`;
@@ -73,12 +82,12 @@ function customerOf(order: Order): User | null | undefined {
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="ordersQuery.refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="loadOrders" />
       </template>
     </BaseEmptyState>
 
     <template v-else>
-      <AdminTable :rows="orders" data-key="id" :loading="ordersQuery.isPending.value">
+      <AdminTable :rows="orders" data-key="id" :loading="isPending">
         <Column header="Order ID">
           <template #body="{ data }: { data: Order }">
             <span class="font-mono text-sm whitespace-nowrap" data-test="order-id">

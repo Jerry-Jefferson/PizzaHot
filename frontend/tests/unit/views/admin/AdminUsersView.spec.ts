@@ -1,4 +1,3 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import PrimeVue from "primevue/config";
@@ -120,7 +119,6 @@ let wrapper: VueWrapper | undefined;
 async function setup(path = "/admin/users") {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const Host = defineComponent({
     setup: () => () => [h(AdminUsersView), h(BaseConfirmDialog)],
   });
@@ -132,7 +130,6 @@ async function setup(path = "/admin/users") {
         router,
         PrimeVue,
         ConfirmationService,
-        [VueQueryPlugin, { queryClient }],
       ],
     },
   });
