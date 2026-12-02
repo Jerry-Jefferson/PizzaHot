@@ -1,4 +1,3 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import PrimeVue from "primevue/config";
@@ -113,10 +112,9 @@ let wrapper: VueWrapper | undefined;
 async function setup() {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/admin/promocodes");
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   wrapper = mount(AdminPromocodesView, {
     attachTo: document.body,
-    global: { plugins: [createPinia(), router, PrimeVue, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [createPinia(), router, PrimeVue] },
   });
   await flushPromises();
   return wrapper;

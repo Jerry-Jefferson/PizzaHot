@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import ToggleSwitch from "primevue/toggleswitch";
 import { computed, ref, watch } from "vue";
@@ -12,30 +13,30 @@ import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import { usePromocodeForm } from "@/composables/catalog/usePromocodeForm";
-import {
-  usePromocodes,
-  useSavePromocode,
-  useSetPromocodeActive,
-} from "@/composables/catalog/usePromocodes";
+import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
+import { usePromocodesStore } from "@/stores/promocodes";
 import type { Promocode, PromocodeFormMode } from "@/types/promocode.types";
 import {
   ADMIN_PROMOCODES_PAGE_SIZE,
   PROMOCODE_STATE_META,
 } from "@/utils/constants/promocode.constants";
 import { formatDate } from "@/utils/format";
+import { logError } from "@/utils/logger";
 import { formatDiscount, getPromocodeState } from "@/utils/promocode";
 
 const { showSuccess, showError } = useAppToast();
 
-const promocodesQuery = usePromocodes();
-const setActive = useSetPromocodeActive();
-const savePromocode = useSavePromocode();
+const promocodesStore = usePromocodesStore();
+const { items, isLoading, error } = storeToRefs(promocodesStore);
+promocodesStore.fetchAll().catch(logError("Promo codes load"));
+const { run: savePromocode, isRunning: isSaving } = useAction(promocodesStore.save);
+const togglingIds = ref(new Set<string>());
 
 const page = ref(1);
 
 const promocodes = computed(() =>
-  [...(promocodesQuery.data.value ?? [])].sort((left, right) =>
+  [...(items.value ?? [])].sort((left, right) =>
     right.createdAt.localeCompare(left.createdAt)
   )
 );
@@ -46,7 +47,8 @@ const visiblePromocodes = computed(() =>
     page.value * ADMIN_PROMOCODES_PAGE_SIZE
   )
 );
-const hasLoadError = computed(() => promocodesQuery.isError.value && !promocodesQuery.data.value);
+const isPending = computed(() => isLoading.value && items.value === null);
+const hasLoadError = computed(() => error.value !== null && items.value === null);
 
 watch(totalPages, (pages) => {
   if (page.value > Math.max(pages, 1)) {
@@ -55,7 +57,7 @@ watch(totalPages, (pages) => {
 });
 
 const subtitle = computed(() => {
-  if (!promocodesQuery.data.value) {
+  if (!items.value) {
     return undefined;
   }
   const activeCount = promocodes.value.filter(
@@ -86,12 +88,12 @@ function openEdit(promocode: Promocode): void {
 }
 
 async function submit(): Promise<void> {
-  if (savePromocode.isPending.value || !(await validate())) {
+  if (isSaving.value || !(await validate())) {
     return;
   }
   const existing = editedPromocode.value;
   try {
-    await savePromocode.mutateAsync({ payload: toPayload(), existing, active: isActive.value });
+    await savePromocode({ payload: toPayload(), existing, active: isActive.value });
     formVisible.value = false;
     showSuccess(existing ? "Promo code updated" : "Promo code created");
   } catch (error) {
@@ -100,15 +102,18 @@ async function submit(): Promise<void> {
 }
 
 function isToggling(promocode: Promocode): boolean {
-  return setActive.isPending.value && setActive.variables.value?.id === promocode.id;
+  return togglingIds.value.has(promocode.id);
 }
 
 async function toggleActive(promocode: Promocode, active: boolean): Promise<void> {
+  togglingIds.value.add(promocode.id);
   try {
-    await setActive.mutateAsync({ id: promocode.id, active });
+    await promocodesStore.setActive(promocode.id, active);
     showSuccess("Promo code updated");
-  } catch (error) {
-    showError(error, "Couldn't update the promo code");
+  } catch (toggleError) {
+    showError(toggleError, "Couldn't update the promo code");
+  } finally {
+    togglingIds.value.delete(promocode.id);
   }
 }
 </script>
@@ -128,7 +133,7 @@ async function toggleActive(promocode: Promocode, active: boolean): Promise<void
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="promocodesQuery.refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="promocodesStore.fetchAll" />
       </template>
     </BaseEmptyState>
 
@@ -136,7 +141,7 @@ async function toggleActive(promocode: Promocode, active: boolean): Promise<void
       <AdminTable
         :rows="visiblePromocodes"
         data-key="id"
-        :loading="promocodesQuery.isPending.value"
+        :loading="isPending"
       >
         <Column header="Code">
           <template #body="{ data }: { data: Promocode }">
@@ -221,7 +226,7 @@ async function toggleActive(promocode: Promocode, active: boolean): Promise<void
       :mode="formMode"
       :errors="errors"
       :form-error="formError"
-      :saving="savePromocode.isPending.value"
+      :saving="isSaving"
       @blur="touch"
       @submit="submit"
     />
