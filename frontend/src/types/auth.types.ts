@@ -1,8 +1,6 @@
 import type { FormErrors } from "./form.types";
 import type { Gender, User } from "./user.types";
 
-export type AuthStatus = "idle" | "loading" | "ready";
-
 export interface SignInPayload {
   email: string;
   password: string;

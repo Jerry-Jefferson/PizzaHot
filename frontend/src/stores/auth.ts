@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 
 import * as authApi from "@/services/api/auth";
 import * as usersApi from "@/services/api/users";
-import type { AuthStatus, SignInPayload, SignUpPayload } from "@/types/auth.types";
+import type { SignInPayload, SignUpPayload } from "@/types/auth.types";
 import {
   type ChangePasswordPayload,
   Role,
@@ -19,7 +19,6 @@ import { resetAllStores } from "./reset-stores";
 
 export const useAuthStore = defineStore("auth", () => {
   const user = ref<User | null>(null);
-  const status = ref<AuthStatus>("idle");
 
   const isAuthenticated = computed(() => user.value !== null);
   const isAdmin = computed(() => user.value?.role === Role.ADMIN);
@@ -36,7 +35,6 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   async function restoreSession(): Promise<void> {
-    status.value = "loading";
     try {
       setAuthenticatedUser(await authApi.me());
     } catch (error) {
@@ -44,8 +42,6 @@ export const useAuthStore = defineStore("auth", () => {
         throw error;
       }
       setAuthenticatedUser(null);
-    } finally {
-      status.value = "ready";
     }
   }
 
@@ -101,7 +97,6 @@ export const useAuthStore = defineStore("auth", () => {
 
   return {
     user,
-    status,
     isAuthenticated,
     isAdmin,
     isEmailVerified,

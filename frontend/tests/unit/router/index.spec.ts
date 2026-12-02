@@ -71,7 +71,7 @@ describe("route guards", () => {
       await router.push("/cart");
 
       expect(router.currentRoute.value.name).toBe("sign-in");
-      expect(useAuthStore().status).toBe("ready");
+      expect(useAuthStore().user).toBeNull();
     });
   });
 

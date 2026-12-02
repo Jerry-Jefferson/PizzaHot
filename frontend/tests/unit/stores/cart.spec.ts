@@ -96,12 +96,9 @@ describe("cart store", () => {
       vi.mocked(cartApi.getCart).mockResolvedValue(cartWith(item("p1", 2)));
       const store = useCartStore();
 
-      const loading = store.ensureLoaded();
+      await store.ensureLoaded();
 
-      expect(store.isLoading).toBe(true);
-      await loading;
       expect(store.cart).toEqual(cartWith(item("p1", 2)));
-      expect(store.isLoading).toBe(false);
     });
 
     it("makes one request for concurrent calls", async () => {
@@ -255,13 +252,11 @@ describe("cart store", () => {
       await first;
 
       expect(cartApi.getCart).not.toHaveBeenCalled();
-      expect(store.pendingQuantityUpdates).toBe(1);
 
       secondUpdate.resolve(item("p1", 3));
       await second;
 
       expect(cartApi.getCart).toHaveBeenCalledOnce();
-      expect(store.pendingQuantityUpdates).toBe(0);
       expect(store.cart?.cartItems).toEqual([item("p1", 3)]);
     });
 
@@ -295,7 +290,6 @@ describe("cart store", () => {
       await refreshing;
 
       expect(store.cart?.cartItems).toEqual([item("p1", 4)]);
-      expect(store.isLoading).toBe(false);
     });
   });
 
@@ -410,7 +404,6 @@ describe("cart store", () => {
 
       expect(store.cart).toBeNull();
       expect(store.itemCount).toBe(0);
-      expect(store.pendingQuantityUpdates).toBe(0);
     });
 
     it("cancels the refresh scheduled after an order", async () => {
@@ -439,7 +432,7 @@ describe("cart store", () => {
       expect(cartApi.getCart).not.toHaveBeenCalled();
     });
 
-    it("keeps the pending-update counter at 0 when an update finishes after the reset", async () => {
+    it("applies fetched carts again when an update finishes after the reset", async () => {
       const store = await loadedCart(cartWith(item("p1", 1)));
       const update = deferred<CartItem | null>();
       vi.mocked(cartApi.updateItemQuantity).mockReturnValue(update.promise);
@@ -449,8 +442,12 @@ describe("cart store", () => {
       update.resolve(item("p1", 2));
       await updating;
 
-      expect(store.pendingQuantityUpdates).toBe(0);
       expect(store.cart).toBeNull();
+
+      vi.mocked(cartApi.getCart).mockResolvedValue(cartWith(item("p2", 1)));
+      await store.refresh();
+
+      expect(store.cart).toEqual(cartWith(item("p2", 1)));
     });
   });
 });

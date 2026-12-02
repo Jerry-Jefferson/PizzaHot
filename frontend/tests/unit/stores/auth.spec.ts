@@ -51,11 +51,10 @@ beforeEach(() => {
 });
 
 describe("auth store", () => {
-  it("starts signed out and idle", () => {
+  it("starts signed out", () => {
     const auth = useAuthStore();
 
     expect(auth.user).toBeNull();
-    expect(auth.status).toBe("idle");
     expect(auth.isAuthenticated).toBe(false);
     expect(auth.isAdmin).toBe(false);
     expect(auth.isEmailVerified).toBe(false);
@@ -68,12 +67,9 @@ describe("auth store", () => {
       vi.mocked(authApi.me).mockResolvedValue(user());
       const auth = useAuthStore();
 
-      const pending = auth.restoreSession();
-      expect(auth.status).toBe("loading");
-      await pending;
+      await auth.restoreSession();
 
       expect(auth.user).toEqual(user());
-      expect(auth.status).toBe("ready");
       expect(auth.isAuthenticated).toBe(true);
     });
 
@@ -85,7 +81,6 @@ describe("auth store", () => {
       await auth.restoreSession();
 
       expect(auth.user).toBeNull();
-      expect(auth.status).toBe("ready");
     });
 
     it("resets the stores when the previous user's session has expired", async () => {
@@ -107,7 +102,6 @@ describe("auth store", () => {
 
       await expect(auth.restoreSession()).rejects.toBe(error);
       expect(auth.user).toEqual(user());
-      expect(auth.status).toBe("ready");
     });
   });
 
@@ -131,7 +125,6 @@ describe("auth store", () => {
       await expect(auth.ensureSession()).resolves.toBeUndefined();
 
       expect(auth.user).toBeNull();
-      expect(auth.status).toBe("ready");
       expect(consoleError).toHaveBeenCalled();
     });
   });

@@ -30,7 +30,6 @@ describe("ingredients store", () => {
       expect(ingredients.isLoading).toBe(true);
       await loading;
       expect(ingredients.items).toEqual([BASIL]);
-      expect(ingredients.isLoaded).toBe(true);
       expect(ingredients.isLoading).toBe(false);
     });
 
@@ -63,7 +62,6 @@ describe("ingredients store", () => {
       await ingredients.ensureLoaded();
 
       expect(ingredients.error).toBe(failure);
-      expect(ingredients.isLoaded).toBe(false);
       expect(ingredients.isLoading).toBe(false);
 
       await ingredients.ensureLoaded();
@@ -108,7 +106,6 @@ describe("ingredients store", () => {
       resetAllStores();
 
       expect(ingredients.items).toEqual([]);
-      expect(ingredients.isLoaded).toBe(false);
 
       await ingredients.ensureLoaded();
 

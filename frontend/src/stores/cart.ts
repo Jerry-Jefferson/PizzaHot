@@ -49,16 +49,15 @@ export const useCartStore = defineStore("cart", () => {
   const auth = useAuthStore();
 
   const cart = ref<Cart | null>(null);
-  const isLoading = ref(false);
   const error = ref<unknown>(null);
-  // Optimistic quantity updates in flight. While above 0, fetched carts are dropped so they
-  // cannot overwrite optimistic quantities; the update that brings it back to 0 refreshes once.
-  const pendingQuantityUpdates = ref(0);
 
   const itemCount = computed(
     () => cart.value?.cartItems.reduce((count, item) => count + item.quantity, 0) ?? 0
   );
 
+  // Optimistic quantity updates in flight. While above 0, fetched carts are dropped so they
+  // cannot overwrite optimistic quantities; the update that brings it back to 0 refreshes once.
+  let pendingQuantityUpdates = 0;
   let session = {};
   let latestFetch: object | null = null;
   let inFlightFetch: Promise<void> | null = null;
@@ -67,11 +66,10 @@ export const useCartStore = defineStore("cart", () => {
   async function load(request: object): Promise<void> {
     // Mutations and remounts overlap; only the latest fetch may write state.
     const isLatest = (): boolean => request === latestFetch;
-    isLoading.value = true;
     error.value = null;
     try {
       const result = await cartApi.getCart();
-      if (isLatest() && pendingQuantityUpdates.value === 0) {
+      if (isLatest() && pendingQuantityUpdates === 0) {
         cart.value = result;
       }
     } catch (fetchError) {
@@ -80,7 +78,6 @@ export const useCartStore = defineStore("cart", () => {
       }
     } finally {
       if (isLatest()) {
-        isLoading.value = false;
         inFlightFetch = null;
       }
     }
@@ -103,7 +100,6 @@ export const useCartStore = defineStore("cart", () => {
   function dropInFlightFetch(): void {
     latestFetch = null;
     inFlightFetch = null;
-    isLoading.value = false;
   }
 
   async function addItem(payload: CartItemPayload): Promise<CartItem> {
@@ -119,7 +115,7 @@ export const useCartStore = defineStore("cart", () => {
   async function updateQuantity(payload: CartItemPayload): Promise<CartItem | null> {
     const startedIn = session;
     const previousCart = cart.value;
-    pendingQuantityUpdates.value += 1;
+    pendingQuantityUpdates += 1;
     dropInFlightFetch();
     cart.value = setItemQuantity(cart.value, payload.pizzaId, payload.quantity);
     try {
@@ -135,8 +131,8 @@ export const useCartStore = defineStore("cart", () => {
       throw updateError;
     } finally {
       if (startedIn === session) {
-        pendingQuantityUpdates.value -= 1;
-        if (pendingQuantityUpdates.value === 0) {
+        pendingQuantityUpdates -= 1;
+        if (pendingQuantityUpdates === 0) {
           await refresh();
         }
       }
@@ -197,16 +193,14 @@ export const useCartStore = defineStore("cart", () => {
     dropInFlightFetch();
     cart.value = null;
     error.value = null;
-    pendingQuantityUpdates.value = 0;
+    pendingQuantityUpdates = 0;
   }
 
   registerStoreReset("cart", $reset);
 
   return {
     cart,
-    isLoading,
     error,
-    pendingQuantityUpdates,
     itemCount,
     ensureLoaded,
     refresh,

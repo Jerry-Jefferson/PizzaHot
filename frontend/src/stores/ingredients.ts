@@ -8,19 +8,20 @@ import { registerStoreReset } from "./reset-stores";
 
 export const useIngredientsStore = defineStore("ingredients", () => {
   const items = ref<Ingredient[]>([]);
-  const isLoaded = ref(false);
   const isLoading = ref(false);
   const error = ref<unknown>(null);
 
+  let isLoaded = false;
+
   async function ensureLoaded(): Promise<void> {
-    if (isLoaded.value || isLoading.value) {
+    if (isLoaded || isLoading.value) {
       return;
     }
     isLoading.value = true;
     error.value = null;
     try {
       items.value = await ingredientsApi.listIngredients();
-      isLoaded.value = true;
+      isLoaded = true;
     } catch (loadError) {
       error.value = loadError;
     } finally {
@@ -35,15 +36,15 @@ export const useIngredientsStore = defineStore("ingredients", () => {
   }
 
   function $reset(): void {
+    isLoaded = false;
     items.value = [];
-    isLoaded.value = false;
     isLoading.value = false;
     error.value = null;
   }
 
   registerStoreReset("ingredients", $reset);
 
-  return { items, isLoaded, isLoading, error, ensureLoaded, createIngredient, $reset };
+  return { items, isLoading, error, ensureLoaded, createIngredient, $reset };
 });
 
 if (import.meta.hot) {
