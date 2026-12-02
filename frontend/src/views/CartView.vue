@@ -30,7 +30,6 @@ const confirmDanger = useConfirmDanger();
 const cartStore = useCartStore();
 const { cart, error, itemCount } = storeToRefs(cartStore);
 cartStore.ensureLoaded().catch(logError("Cart load"));
-const { run: removeItem } = useAction(cartStore.removeItem);
 const { run: clearCart, isRunning: isClearing } = useAction(cartStore.clear);
 const { run: applyPromocode, isRunning: isApplyingPromocode } = useAction(cartStore.applyPromocode);
 const { run: removePromocode, isRunning: isRemovingPromocode } = useAction(
@@ -72,7 +71,7 @@ async function remove(item: CartItem): Promise<void> {
     return;
   }
   try {
-    await removeItem(item.pizza.id);
+    await cartStore.removeItem(item.pizza.id);
   } catch (error) {
     showError(error, "Couldn't remove the pizza");
   }

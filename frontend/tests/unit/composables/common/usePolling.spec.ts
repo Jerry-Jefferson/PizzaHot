@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { effectScope, nextTick, ref } from "vue";
 
 import { usePolling } from "@/composables/common/usePolling";
@@ -11,6 +11,11 @@ function startPolling(poll: () => Promise<void>, interval: () => number | false)
     usePolling(poll, interval);
   });
   return scope;
+}
+
+function setVisibility(hidden: MockInstance<() => boolean>, isHidden: boolean): void {
+  hidden.mockReturnValue(isHidden);
+  document.dispatchEvent(new Event("visibilitychange"));
 }
 
 beforeEach(() => {
@@ -85,16 +90,83 @@ describe("usePolling", () => {
     expect(poll).not.toHaveBeenCalled();
   });
 
-  it("resumes polling when the document becomes visible again", async () => {
+  it("polls immediately when the document becomes visible again", async () => {
     const poll = vi.fn(() => Promise.resolve());
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
     startPolling(poll, () => INTERVAL_MS);
     await vi.advanceTimersByTimeAsync(INTERVAL_MS * 2);
 
-    hidden.mockReturnValue(false);
-    await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+    setVisibility(hidden, false);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(poll).toHaveBeenCalledOnce();
+  });
+
+  it("keeps polling on the interval after becoming visible again", async () => {
+    const poll = vi.fn(() => Promise.resolve());
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    startPolling(poll, () => INTERVAL_MS);
+    setVisibility(hidden, false);
+
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS * 2);
+
+    expect(poll).toHaveBeenCalledTimes(3);
+  });
+
+  it("pauses the timer when the document becomes hidden", async () => {
+    const poll = vi.fn(() => Promise.resolve());
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    startPolling(poll, () => INTERVAL_MS);
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
+    setVisibility(hidden, true);
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS * 3);
+
+    expect(poll).toHaveBeenCalledOnce();
+  });
+
+  it("does not poll on becoming visible while the interval is false", async () => {
+    const poll = vi.fn(() => Promise.resolve());
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    startPolling(poll, () => false);
+
+    setVisibility(hidden, false);
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
+    expect(poll).not.toHaveBeenCalled();
+  });
+
+  it("does not start a second poll on becoming visible while one is in flight", async () => {
+    let finishPoll!: () => void;
+    const poll = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishPoll = resolve;
+        })
+    );
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    startPolling(poll, () => INTERVAL_MS);
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
+    setVisibility(hidden, true);
+    setVisibility(hidden, false);
+
+    expect(poll).toHaveBeenCalledOnce();
+    finishPoll();
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+    expect(poll).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops reacting to visibility changes when its scope is disposed", async () => {
+    const poll = vi.fn(() => Promise.resolve());
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    const scope = startPolling(poll, () => INTERVAL_MS);
+
+    scope.stop();
+    setVisibility(hidden, false);
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
+    expect(poll).not.toHaveBeenCalled();
   });
 
   it("keeps polling and logs the error when poll rejects", async () => {

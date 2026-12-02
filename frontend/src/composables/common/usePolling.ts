@@ -4,6 +4,7 @@ import { logError } from "@/utils/logger";
 
 export function usePolling(poll: () => Promise<void>, interval: () => number | false): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let isPolling = false;
   let isDisposed = false;
 
   function stop(): void {
@@ -14,26 +15,42 @@ export function usePolling(poll: () => Promise<void>, interval: () => number | f
   function schedule(): void {
     stop();
     const delay = interval();
-    if (isDisposed || delay === false) {
+    if (isDisposed || isPolling || document.hidden || delay === false) {
       return;
     }
-    timer = setTimeout(() => {
-      tick().catch(logError("Polling"));
-    }, delay);
+    timer = setTimeout(tick, delay);
   }
 
-  async function tick(): Promise<void> {
-    timer = undefined;
-    if (!document.hidden) {
-      await poll().catch(logError("Polling"));
-    }
+  function finishTick(): void {
+    isPolling = false;
     schedule();
   }
 
+  function tick(): void {
+    stop();
+    isPolling = true;
+    poll().then(finishTick, (error: unknown) => {
+      logError("Polling")(error);
+      finishTick();
+    });
+  }
+
+  function handleVisibilityChange(): void {
+    if (document.hidden) {
+      stop();
+      return;
+    }
+    if (!isPolling && interval() !== false) {
+      tick();
+    }
+  }
+
   watch(interval, schedule, { immediate: true });
+  document.addEventListener("visibilitychange", handleVisibilityChange);
 
   onScopeDispose(() => {
     isDisposed = true;
     stop();
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
   });
 }
