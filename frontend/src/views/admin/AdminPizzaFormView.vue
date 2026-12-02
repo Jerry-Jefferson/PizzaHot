@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -13,16 +13,11 @@ import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BaseFormAlert from "@/components/base/BaseFormAlert.vue";
 import { usePizzaForm } from "@/composables/catalog/usePizzaForm";
-import {
-  useCreatePizza,
-  usePizza,
-  useUpdatePizza,
-  useUploadPizzaImage,
-} from "@/composables/catalog/usePizzas";
 import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
 import { useIngredientsStore } from "@/stores/ingredients";
+import { usePizzasStore } from "@/stores/pizzas";
 import type { Ingredient, Pizza } from "@/types/pizza.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage } from "@/utils/errors";
@@ -37,8 +32,18 @@ const confirmDanger = useConfirmDanger();
 const pizzaId = computed(() => (typeof route.params.id === "string" ? route.params.id : null));
 const isEditing = computed(() => pizzaId.value !== null);
 
-const pizzaQuery = usePizza(() => pizzaId.value ?? "", { enabled: isEditing });
-const editedPizza = computed(() => (isEditing.value ? pizzaQuery.data.value : undefined));
+const pizzasStore = usePizzasStore();
+const { selected, isSelectedLoading, selectedError } = storeToRefs(pizzasStore);
+watch(
+  pizzaId,
+  (id) => {
+    if (id !== null) {
+      pizzasStore.fetchPizza(id).catch(logError("Edited pizza load"));
+    }
+  },
+  { immediate: true }
+);
+const editedPizza = computed(() => (isEditing.value ? (selected.value ?? undefined) : undefined));
 
 const {
   form,
@@ -60,9 +65,6 @@ ingredientsStore.ensureLoaded().catch(logError("Ingredients load"));
 const { run: createIngredient, isRunning: isCreatingIngredient } = useAction(
   ingredientsStore.createIngredient
 );
-const createPizza = useCreatePizza();
-const updatePizza = useUpdatePizza();
-const uploadImage = useUploadPizzaImage();
 
 const imageFile = ref<File | null>(null);
 const newIngredientName = ref("");
@@ -71,9 +73,11 @@ const isSaving = ref(false);
 const skipLeaveGuard = ref(false);
 
 const hasUnsavedChanges = computed(() => isDirty.value || imageFile.value !== null);
-const isLoadingPizza = computed(() => isEditing.value && pizzaQuery.isPending.value);
+const isLoadingPizza = computed(
+  () => isEditing.value && isSelectedLoading.value && selected.value === null
+);
 const isPizzaMissing = computed(
-  () => isEditing.value && pizzaQuery.isError.value && !pizzaQuery.data.value
+  () => isEditing.value && selectedError.value !== null && selected.value === null
 );
 const currentImageUrl = computed(() =>
   editedPizza.value?.image ? toMediaUrl(editedPizza.value.image) : null
@@ -124,7 +128,7 @@ async function leaveTo(location: Parameters<typeof router.push>[0]): Promise<voi
 async function savePizza(): Promise<Pizza> {
   const payload = toPayload();
   const id = pizzaId.value;
-  return id ? updatePizza.mutateAsync({ id, payload }) : createPizza.mutateAsync(payload);
+  return id ? pizzasStore.updatePizza(id, payload) : pizzasStore.createPizza(payload);
 }
 
 async function handleImageFailure(savedPizza: Pizza | null, error: unknown): Promise<void> {
@@ -154,7 +158,7 @@ async function submit(): Promise<void> {
     const targetId = savedPizza?.id ?? pizzaId.value;
     if (imageFile.value && targetId) {
       try {
-        await uploadImage.mutateAsync({ id: targetId, image: imageFile.value });
+        await pizzasStore.uploadImage(targetId, imageFile.value);
       } catch (error) {
         await handleImageFailure(savedPizza, error);
         return;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Column from "primevue/column";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -11,13 +12,14 @@ import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import MenuSearchBar from "@/components/pizza/MenuSearchBar.vue";
 import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
-import { useDeletePizza, usePizzas } from "@/composables/catalog/usePizzas";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
+import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { ADMIN_PIZZAS_PAGE_SIZE } from "@/utils/constants/pizza.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { formatPrice } from "@/utils/format";
+import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
 
 const router = useRouter();
@@ -26,21 +28,28 @@ const confirmDanger = useConfirmDanger();
 
 const { searchInput, search, page, clearSearch } = useMenuFilters();
 
-const pizzasQuery = usePizzas(() => ({
-  page: page.value,
-  limit: ADMIN_PIZZAS_PAGE_SIZE,
-  search: search.value,
-}));
-const catalogQuery = usePizzas({ page: 1, limit: 1 });
-const deletePizza = useDeletePizza();
+const pizzasStore = usePizzasStore();
+const { page: pizzaPage, isListLoading, listError, catalogTotal } = storeToRefs(pizzasStore);
 
-const pizzas = computed(() => pizzasQuery.data.value?.data ?? []);
-const totalPages = computed(() => pizzasQuery.data.value?.totalPages ?? 0);
-const hasLoadError = computed(() => pizzasQuery.isError.value && !pizzasQuery.data.value);
+function loadPizzas(): Promise<void> {
+  return pizzasStore.fetchList({
+    page: page.value,
+    limit: ADMIN_PIZZAS_PAGE_SIZE,
+    search: search.value,
+  });
+}
+
+watch([page, search], loadPizzas, { immediate: true });
+pizzasStore.fetchCatalogTotal().catch(logError("Admin catalog total load"));
+
+const pizzas = computed(() => pizzaPage.value?.data ?? []);
+const totalPages = computed(() => pizzaPage.value?.totalPages ?? 0);
+const isPending = computed(() => isListLoading.value && pizzaPage.value === null);
+const hasLoadError = computed(() => listError.value !== null && pizzaPage.value === null);
 
 const subtitle = computed(() => {
-  const total = catalogQuery.data.value?.total;
-  if (total === undefined) {
+  const total = catalogTotal.value;
+  if (total === null) {
     return undefined;
   }
   return `${String(total)} ${total === 1 ? "pizza" : "pizzas"} on the menu`;
@@ -60,7 +69,7 @@ async function goToEditPizza(pizza: Pizza): Promise<void> {
 
 async function removePizza(pizza: Pizza): Promise<void> {
   const wasLastOnPage = pizzas.value.length === 1 && page.value > 1;
-  await deletePizza.mutateAsync(pizza.id);
+  await pizzasStore.deletePizza(pizza.id);
   if (wasLastOnPage) {
     page.value = page.value - 1;
   }
@@ -97,12 +106,12 @@ function confirmDelete(pizza: Pizza): void {
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="pizzasQuery.refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="loadPizzas" />
       </template>
     </BaseEmptyState>
 
     <template v-else>
-      <AdminTable :rows="pizzas" data-key="id" :loading="pizzasQuery.isPending.value">
+      <AdminTable :rows="pizzas" data-key="id" :loading="isPending">
         <Column header="Pizza">
           <template #body="{ data }: { data: Pizza }">
             <div class="flex items-center gap-3" data-test="pizza-row">

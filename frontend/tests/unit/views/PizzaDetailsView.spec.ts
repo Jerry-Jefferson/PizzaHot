@@ -10,10 +10,11 @@ import * as cartApi from "@/services/api/cart";
 import * as pizzasApi from "@/services/api/pizzas";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
+import { usePizzasStore } from "@/stores/pizzas";
 import type { Cart } from "@/types/cart.types";
+import type { Paginated } from "@/types/pagination.types";
 import type { Pizza } from "@/types/pizza.types";
 import type { User } from "@/types/user.types";
-import { QUERY_KEYS } from "@/utils/constants/query-keys.constants";
 import PizzaDetailsView from "@/views/PizzaDetailsView.vue";
 
 vi.mock("@/services/api/pizzas", () => ({ listPizzas: vi.fn(), getPizza: vi.fn() }));
@@ -69,10 +70,13 @@ async function setup({
   signedIn = true,
   from,
   webHistory = false,
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-}: { signedIn?: boolean; from?: string; webHistory?: boolean; queryClient?: QueryClient } = {}) {
+  menuPage,
+}: { signedIn?: boolean; from?: string; webHistory?: boolean; menuPage?: Paginated<Pizza> } = {}) {
   const pinia = createPinia();
   setActivePinia(pinia);
+  if (menuPage) {
+    usePizzasStore().page = menuPage;
+  }
   if (signedIn) {
     useAuthStore().setUser({ id: "u1", role: "user", email: "a@b.c" } as User);
   }
@@ -84,6 +88,7 @@ async function setup({
     await router.push(from);
   }
   await router.push(`/pizzas/${PIZZA_ID}`);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   wrapper = mount(PizzaDetailsView, {
     global: { plugins: [pinia, router, PrimeVue, [VueQueryPlugin, { queryClient }]] },
   });
@@ -148,17 +153,11 @@ describe("PizzaDetailsView", () => {
     expect(wrapper.find("[data-test='pizza-details-skeleton']").exists()).toBe(true);
   });
 
-  it("uses the pizza from the menu cache without waiting for the request", async () => {
+  it("uses the pizza from the loaded menu page without waiting for the request", async () => {
     vi.mocked(pizzasApi.getPizza).mockReturnValue(new Promise(() => undefined));
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    queryClient.setQueryData(QUERY_KEYS.pizzas.list(1, 9, ""), {
-      data: [PIZZA],
-      page: 1,
-      limit: 9,
-      total: 1,
-      totalPages: 1,
+    const { wrapper } = await setup({
+      menuPage: { data: [PIZZA], page: 1, limit: 9, total: 1, totalPages: 1 },
     });
-    const { wrapper } = await setup({ queryClient });
 
     expect(wrapper.get("h1").text()).toBe("Margherita");
   });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed, reactive } from "vue";
+import { computed, reactive, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -10,12 +10,13 @@ import MenuSearchBar from "@/components/pizza/MenuSearchBar.vue";
 import PizzaGrid from "@/components/pizza/PizzaGrid.vue";
 import { useAddToCart, useCart } from "@/composables/cart/useCart";
 import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
-import { usePizzas } from "@/composables/catalog/usePizzas";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useAuthStore } from "@/stores/auth";
+import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
+import { logError } from "@/utils/logger";
 
 const route = useRoute();
 const router = useRouter();
@@ -24,19 +25,23 @@ const { showSuccess, showError } = useAppToast();
 
 const { searchInput, search, page, clearSearch } = useMenuFilters();
 
-const pizzasQuery = usePizzas(() => ({
-  page: page.value,
-  limit: MENU_PAGE_SIZE,
-  search: search.value,
-}));
-const catalogQuery = usePizzas({ page: 1, limit: 1 });
+const pizzasStore = usePizzasStore();
+const { page: pizzaPage, isListLoading, listError, catalogTotal } = storeToRefs(pizzasStore);
 
-const pizzas = computed(() => pizzasQuery.data.value?.data ?? []);
-const total = computed(() => pizzasQuery.data.value?.total ?? 0);
-const totalPages = computed(() => pizzasQuery.data.value?.totalPages ?? 0);
-const catalogTotal = computed(() => catalogQuery.data.value?.total);
-const isInitialLoading = computed(() => pizzasQuery.isPending.value);
-const isEmpty = computed(() => pizzasQuery.isSuccess.value && pizzas.value.length === 0);
+function loadPizzas(): Promise<void> {
+  return pizzasStore.fetchList({ page: page.value, limit: MENU_PAGE_SIZE, search: search.value });
+}
+
+watch([page, search], loadPizzas, { immediate: true });
+pizzasStore.fetchCatalogTotal().catch(logError("Menu catalog total load"));
+
+const pizzas = computed(() => pizzaPage.value?.data ?? []);
+const total = computed(() => pizzaPage.value?.total ?? 0);
+const totalPages = computed(() => pizzaPage.value?.totalPages ?? 0);
+const isInitialLoading = computed(() => isListLoading.value && pizzaPage.value === null);
+const isListLoaded = computed(() => pizzaPage.value !== null && listError.value === null);
+const hasLoadError = computed(() => listError.value !== null && pizzaPage.value === null);
+const isEmpty = computed(() => isListLoaded.value && pizzas.value.length === 0);
 const resultsCaption = computed(
   () => `${String(total.value)} ${total.value === 1 ? "result" : "results"} for “${search.value}”`
 );
@@ -77,7 +82,7 @@ async function handleAddToCart(pizza: Pizza): Promise<void> {
   <section class="flex flex-col gap-6">
     <header class="flex flex-col gap-2">
       <h1 class="text-page-title">Our Menu</h1>
-      <p v-if="catalogTotal !== undefined" class="text-muted-foreground" data-test="menu-subtitle">
+      <p v-if="catalogTotal !== null" class="text-muted-foreground" data-test="menu-subtitle">
         {{ catalogTotal }} artisan pizzas, handcrafted fresh every day.
       </p>
     </header>
@@ -85,7 +90,7 @@ async function handleAddToCart(pizza: Pizza): Promise<void> {
     <div class="flex flex-col gap-2 sm:max-w-md">
       <MenuSearchBar v-model="searchInput" />
       <p
-        v-if="search && pizzasQuery.isSuccess.value"
+        v-if="search && isListLoaded"
         class="text-caption"
         data-test="search-caption"
       >
@@ -94,13 +99,13 @@ async function handleAddToCart(pizza: Pizza): Promise<void> {
     </div>
 
     <BaseEmptyState
-      v-if="pizzasQuery.isError.value && !pizzasQuery.data.value"
+      v-if="hasLoadError"
       icon="pi pi-exclamation-circle"
       title="Couldn't load the menu"
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="pizzasQuery.refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="loadPizzas" />
       </template>
     </BaseEmptyState>
 
