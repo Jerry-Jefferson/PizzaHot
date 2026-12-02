@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 
 import AdminKpiCard from "@/components/admin/AdminKpiCard.vue";
 import RecentOrdersCard from "@/components/admin/RecentOrdersCard.vue";
 import { useOrderSearch, usePendingOrdersCount } from "@/composables/orders/useAdminOrders";
-import { useCustomersCount, useUsersByIds } from "@/composables/profile/useUsers";
 import { useAnalyticsStore } from "@/stores/analytics";
+import { useUsersStore } from "@/stores/users";
 import { RECENT_ORDERS_LIMIT } from "@/utils/constants/order.constants";
 import { logError } from "@/utils/logger";
 
 const today = new Date();
 
-const customersCount = useCustomersCount();
+const usersStore = useUsersStore();
+const { customersCount, isCustomersCountLoading, byId: customers } = storeToRefs(usersStore);
+usersStore.fetchCustomersCount().catch(logError("Customers count load"));
 const pendingCount = usePendingOrdersCount();
 const analytics = useAnalyticsStore();
 const { popularPizza, isPopularPizzaLoading, popularPizzaError } = storeToRefs(analytics);
@@ -22,7 +24,8 @@ analytics
 const recentOrders = useOrderSearch({ limit: RECENT_ORDERS_LIMIT });
 
 const orders = computed(() => recentOrders.data.value?.data ?? []);
-const customers = useUsersByIds(() => orders.value.map((order) => order.userId));
+const customerIds = computed(() => orders.value.map((order) => order.userId));
+watch(customerIds, usersStore.ensureUsers, { immediate: true });
 
 const popularPizzaName = computed(() => {
   if (popularPizzaError.value !== null) {
@@ -47,8 +50,8 @@ const popularPizzaCaption = computed(() => {
         label="Customers"
         icon="pi pi-users"
         tone="info"
-        :value="customersCount.data.value"
-        :loading="customersCount.isPending.value && !customersCount.isError.value"
+        :value="customersCount"
+        :loading="isCustomersCountLoading && customersCount === null"
         data-test="kpi-customers"
       />
       <AdminKpiCard

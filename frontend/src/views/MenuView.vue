@@ -8,10 +8,10 @@ import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import MenuSearchBar from "@/components/pizza/MenuSearchBar.vue";
 import PizzaGrid from "@/components/pizza/PizzaGrid.vue";
-import { useAddToCart, useCart } from "@/composables/cart/useCart";
 import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useAuthStore } from "@/stores/auth";
+import { useCartStore } from "@/stores/cart";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
@@ -46,8 +46,9 @@ const resultsCaption = computed(
   () => `${String(total.value)} ${total.value === 1 ? "result" : "results"} for “${search.value}”`
 );
 
-const { data: cart } = useCart();
-const addToCart = useAddToCart();
+const cartStore = useCartStore();
+const { cart } = storeToRefs(cartStore);
+cartStore.ensureLoaded().catch(logError("Menu cart load"));
 const addingPizzaIds = reactive(new Set<string>());
 
 const cartQuantities = computed(() =>
@@ -68,7 +69,7 @@ async function handleAddToCart(pizza: Pizza): Promise<void> {
   }
   addingPizzaIds.add(pizza.id);
   try {
-    await addToCart.mutateAsync({ pizzaId: pizza.id, quantity: 1 });
+    await cartStore.addItem({ pizzaId: pizza.id, quantity: 1 });
     showSuccess(`Added ${pizza.name}`);
   } catch (error) {
     showError(error, "Couldn't add to cart");

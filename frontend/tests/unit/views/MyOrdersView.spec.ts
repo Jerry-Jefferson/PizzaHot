@@ -1,16 +1,14 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import PrimeVue from "primevue/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
-import { ORDER_POLL_INTERVAL_MS } from "@/composables/orders/useMyOrders";
 import { routes } from "@/router/routes";
 import * as ordersApi from "@/services/api/orders";
 import type { Order, OrderStatus } from "@/types/order.types";
 import type { Paginated } from "@/types/pagination.types";
-import { MY_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";
+import { MY_ORDERS_PAGE_SIZE, ORDER_POLL_INTERVAL_MS } from "@/utils/constants/order.constants";
 import MyOrdersView from "@/views/MyOrdersView.vue";
 
 vi.mock("@/services/api/orders", () => ({ listMyOrders: vi.fn(), getMyOrder: vi.fn() }));
@@ -41,9 +39,8 @@ async function setup(path = "/my-orders") {
   setActivePinia(pinia);
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   wrapper = mount(MyOrdersView, {
-    global: { plugins: [pinia, router, PrimeVue, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [pinia, router, PrimeVue] },
   });
   await flushPromises();
   return { wrapper, router };

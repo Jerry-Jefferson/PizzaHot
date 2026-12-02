@@ -1,4 +1,3 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import PrimeVue from "primevue/config";
@@ -85,9 +84,8 @@ async function setup(path = "/", { signedIn = true } = {}) {
   }
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   wrapper = mount(MenuView, {
-    global: { plugins: [pinia, router, PrimeVue, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [pinia, router, PrimeVue] },
   });
   await flushPromises();
   return { wrapper, router };

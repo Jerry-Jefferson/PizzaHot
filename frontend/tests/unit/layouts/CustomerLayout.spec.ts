@@ -1,4 +1,3 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import PrimeVue from "primevue/config";
@@ -43,7 +42,6 @@ async function setup(signedIn: User | null) {
         router,
         PrimeVue,
         ToastService,
-        [VueQueryPlugin, { queryClient: new QueryClient() }],
       ],
     },
   });

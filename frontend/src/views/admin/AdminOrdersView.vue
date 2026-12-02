@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import Skeleton from "primevue/skeleton";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 
 import AdminOrderDetailsModal from "@/components/admin/AdminOrderDetailsModal.vue";
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -16,7 +17,7 @@ import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
 import { useOrderSearch } from "@/composables/orders/useAdminOrders";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
 import { useOrderFilters } from "@/composables/orders/useOrderFilters";
-import { useUsersByIds } from "@/composables/profile/useUsers";
+import { useUsersStore } from "@/stores/users";
 import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import { DELIVERY_TYPE_LABELS, PAYMENT_METHOD_META } from "@/utils/constants/order.constants";
@@ -34,10 +35,13 @@ const orders = computed(() => ordersQuery.data.value?.data ?? []);
 const totalPages = computed(() => ordersQuery.data.value?.totalPages ?? 0);
 const hasLoadError = computed(() => ordersQuery.isError.value && !ordersQuery.data.value);
 
-const customers = useUsersByIds(() => [
+const usersStore = useUsersStore();
+const { byId: customers } = storeToRefs(usersStore);
+const customerIds = computed(() => [
   ...orders.value.map((order) => order.userId),
   selectedOrder.value?.userId ?? null,
 ]);
+watch(customerIds, usersStore.ensureUsers, { immediate: true });
 
 const subtitle = computed(() => {
   const total = allOrdersQuery.data.value?.total;

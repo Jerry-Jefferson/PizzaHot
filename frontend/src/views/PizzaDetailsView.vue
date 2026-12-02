@@ -11,14 +11,15 @@ import PizzaDetailsImage from "@/components/pizza/PizzaDetailsImage.vue";
 import PizzaDetailsInfo from "@/components/pizza/PizzaDetailsInfo.vue";
 import PizzaDetailsSkeleton from "@/components/pizza/PizzaDetailsSkeleton.vue";
 import PizzaOrderPanel from "@/components/pizza/PizzaOrderPanel.vue";
-import { useAddToCart, useCart } from "@/composables/cart/useCart";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useAuthStore } from "@/stores/auth";
+import { useCartStore } from "@/stores/cart";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { PendingAction } from "@/types/pizza.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { formatDocumentTitle } from "@/utils/document-title";
 import { getErrorStatus } from "@/utils/errors";
+import { logError } from "@/utils/logger";
 
 const NOT_FOUND_STATUSES = new Set([400, 404]);
 
@@ -32,8 +33,9 @@ const pizzasStore = usePizzasStore();
 const { selected: pizza, isSelectedLoading, selectedError: error } = storeToRefs(pizzasStore);
 watch(pizzaId, pizzasStore.fetchPizza, { immediate: true });
 const isPending = computed(() => isSelectedLoading.value && pizza.value === null);
-const { data: cart } = useCart();
-const addToCart = useAddToCart();
+const cartStore = useCartStore();
+const { cart } = storeToRefs(cartStore);
+cartStore.ensureLoaded().catch(logError("Pizza details cart load"));
 
 const quantity = ref(1);
 const pendingAction = ref<PendingAction | null>(null);
@@ -75,7 +77,7 @@ async function submit(action: PendingAction): Promise<void> {
   pendingAction.value = action;
   const addedQuantity = quantity.value;
   try {
-    await addToCart.mutateAsync({ pizzaId: currentPizza.id, quantity: addedQuantity });
+    await cartStore.addItem({ pizzaId: currentPizza.id, quantity: addedQuantity });
     quantity.value = 1;
     if (action === "order") {
       await router.push({ name: ROUTES.CHECKOUT.NAME });

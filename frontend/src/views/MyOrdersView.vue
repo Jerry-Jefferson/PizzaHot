@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -8,8 +9,9 @@ import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import IconCircle from "@/components/icon/IconCircle.vue";
 import OrderListCard from "@/components/order/OrderListCard.vue";
-import { useMyOrders } from "@/composables/orders/useMyOrders";
-import { MY_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";
+import { usePolling } from "@/composables/common/usePolling";
+import { useMyOrdersStore } from "@/stores/my-orders";
+import { MY_ORDERS_PAGE_SIZE, ORDER_POLL_INTERVAL_MS } from "@/utils/constants/order.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { logError } from "@/utils/logger";
 
@@ -28,13 +30,23 @@ const page = computed({
   },
 });
 
-const ordersQuery = useMyOrders(() => ({ page: page.value, limit: MY_ORDERS_PAGE_SIZE }), {
-  pollWhileActive: true,
-});
+const myOrders = useMyOrdersStore();
+const { page: ordersPage, isListLoading, listError, hasActiveOrders } = storeToRefs(myOrders);
 
-const orders = computed(() => ordersQuery.data.value?.data ?? []);
-const totalPages = computed(() => ordersQuery.data.value?.totalPages ?? 0);
-const isEmpty = computed(() => ordersQuery.isSuccess.value && orders.value.length === 0);
+function loadOrders(): Promise<void> {
+  return myOrders.fetchList({ page: page.value, limit: MY_ORDERS_PAGE_SIZE });
+}
+
+watch(page, loadOrders, { immediate: true });
+usePolling(loadOrders, () => (hasActiveOrders.value ? ORDER_POLL_INTERVAL_MS : false));
+
+const orders = computed(() => ordersPage.value?.data ?? []);
+const totalPages = computed(() => ordersPage.value?.totalPages ?? 0);
+const isPending = computed(() => isListLoading.value && ordersPage.value === null);
+const hasLoadError = computed(() => listError.value !== null && ordersPage.value === null);
+const isEmpty = computed(
+  () => ordersPage.value !== null && listError.value === null && orders.value.length === 0
+);
 </script>
 
 <template>
@@ -42,7 +54,7 @@ const isEmpty = computed(() => ordersQuery.isSuccess.value && orders.value.lengt
     <h1 class="text-page-title">My Orders</h1>
 
     <div
-      v-if="ordersQuery.isPending.value"
+      v-if="isPending"
       class="flex flex-col gap-3"
       aria-hidden="true"
       data-test="orders-skeleton"
@@ -51,13 +63,13 @@ const isEmpty = computed(() => ordersQuery.isSuccess.value && orders.value.lengt
     </div>
 
     <BaseEmptyState
-      v-else-if="ordersQuery.isError.value && !ordersQuery.data.value"
+      v-else-if="hasLoadError"
       icon="pi pi-exclamation-circle"
       title="Couldn't load your orders"
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="ordersQuery.refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="loadOrders" />
       </template>
     </BaseEmptyState>
 

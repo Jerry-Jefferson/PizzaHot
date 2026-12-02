@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Column from "primevue/column";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 import AdminOrderDetailsModal from "@/components/admin/AdminOrderDetailsModal.vue";
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -17,30 +18,39 @@ import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useCustomerOrders } from "@/composables/orders/useAdminOrders";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
-import { useCustomersCount, useUsers } from "@/composables/profile/useUsers";
+import { useUsersStore } from "@/stores/users";
 import type { User } from "@/types/user.types";
 import { ADMIN_USERS_PAGE_SIZE, ROLE_META } from "@/utils/constants/user.constants";
 import { formatDate } from "@/utils/format";
+import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
 import { getUserDisplayName } from "@/utils/user";
 
 const { showError } = useAppToast();
 const { searchInput, search, page, clearSearch } = useMenuFilters();
 
-const usersQuery = useUsers(() => ({
-  page: page.value,
-  limit: ADMIN_USERS_PAGE_SIZE,
-  search: search.value,
-}));
-const customersCount = useCustomersCount();
+const usersStore = useUsersStore();
+const { page: usersPage, isListLoading, listError, customersCount } = storeToRefs(usersStore);
 
-const users = computed(() => usersQuery.data.value?.data ?? []);
-const totalPages = computed(() => usersQuery.data.value?.totalPages ?? 0);
-const hasLoadError = computed(() => usersQuery.isError.value && !usersQuery.data.value);
+function loadUsers(): Promise<void> {
+  return usersStore.fetchList({
+    page: page.value,
+    limit: ADMIN_USERS_PAGE_SIZE,
+    search: search.value,
+  });
+}
+
+watch([page, search], loadUsers, { immediate: true });
+usersStore.fetchCustomersCount().catch(logError("Customers count load"));
+
+const users = computed(() => usersPage.value?.data ?? []);
+const totalPages = computed(() => usersPage.value?.totalPages ?? 0);
+const isPending = computed(() => isListLoading.value && usersPage.value === null);
+const hasLoadError = computed(() => listError.value !== null && usersPage.value === null);
 
 const subtitle = computed(() => {
-  const total = customersCount.data.value;
-  if (total === undefined) {
+  const total = customersCount.value;
+  if (total === null) {
     return undefined;
   }
   return `${String(total)} registered ${total === 1 ? "customer" : "customers"}`;
@@ -95,12 +105,12 @@ async function retryOrders(): Promise<void> {
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="usersQuery.refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="loadUsers" />
       </template>
     </BaseEmptyState>
 
     <template v-else>
-      <AdminTable :rows="users" data-key="id" :loading="usersQuery.isPending.value">
+      <AdminTable :rows="users" data-key="id" :loading="isPending">
         <Column header="User">
           <template #body="{ data }: { data: User }">
             <div class="flex items-center gap-3">

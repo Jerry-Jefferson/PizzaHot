@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed } from "vue";
 import { useRouter } from "vue-router";
 
 import AccountSummaryCard from "@/components/profile/AccountSummaryCard.vue";
@@ -11,11 +10,12 @@ import ProfileHeaderCard from "@/components/profile/ProfileHeaderCard.vue";
 import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
-import { useMyOrders } from "@/composables/orders/useMyOrders";
 import { useChangePasswordForm } from "@/composables/profile/useChangePasswordForm";
 import { usePersonalInfoForm } from "@/composables/profile/usePersonalInfoForm";
 import { useAuthStore } from "@/stores/auth";
+import { useMyOrdersStore } from "@/stores/my-orders";
 import { ROUTES } from "@/utils/constants/routes.constants";
+import { logError } from "@/utils/logger";
 
 const auth = useAuthStore();
 const { user } = storeToRefs(auth);
@@ -29,8 +29,9 @@ const { run: updateProfile, isRunning: isSavingPersonalInfo } = useAction(auth.u
 const passwordForm = useChangePasswordForm();
 const { run: changePassword, isRunning: isChangingPassword } = useAction(auth.changePassword);
 
-const { data: myOrders } = useMyOrders({ limit: 1 });
-const totalOrders = computed(() => myOrders.value?.total ?? null);
+const myOrders = useMyOrdersStore();
+const { orderCount: totalOrders } = storeToRefs(myOrders);
+myOrders.fetchOrderCount().catch(logError("Profile order count load"));
 
 async function savePersonalInfo(): Promise<void> {
   if (isSavingPersonalInfo.value || !(await personalInfo.validate())) {

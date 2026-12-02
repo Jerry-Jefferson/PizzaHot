@@ -12,11 +12,10 @@ import DeliveryInstructionsField from "@/components/checkout/DeliveryInstruction
 import DeliveryMethodPicker from "@/components/checkout/DeliveryMethodPicker.vue";
 import PaymentMethodPicker from "@/components/checkout/PaymentMethodPicker.vue";
 import { useRefreshSession } from "@/composables/auth/useRefreshSession";
-import { useCart } from "@/composables/cart/useCart";
 import { useCheckoutForm } from "@/composables/cart/useCheckoutForm";
 import { useAppToast } from "@/composables/common/useAppToast";
-import { useCreateOrder } from "@/composables/orders/useCreateOrder";
 import { useAuthStore } from "@/stores/auth";
+import { useCartStore } from "@/stores/cart";
 import { DeliveryType } from "@/types/order.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage, isEmailNotVerifiedError } from "@/utils/errors";
@@ -33,9 +32,10 @@ const { isEmailVerified } = storeToRefs(useAuthStore());
 const { showError } = useAppToast();
 const { isRefreshing, refreshSession } = useRefreshSession();
 
-const { data: cart } = useCart();
+const cartStore = useCartStore();
+const { cart } = storeToRefs(cartStore);
+cartStore.ensureLoaded().catch(logError("Checkout cart load"));
 const checkout = useCheckoutForm();
-const createOrder = useCreateOrder();
 
 const isSubmitting = ref(false);
 const emailNotVerified = ref(false);
@@ -87,7 +87,7 @@ async function placeOrder(): Promise<void> {
       await focusFirstInvalidField();
       return;
     }
-    const order = await createOrder.mutateAsync(checkout.toPayload());
+    const order = await cartStore.placeOrder(checkout.toPayload());
     await router.push({
       name: ROUTES.MY_ORDERS_DETAILS.NAME,
       params: { id: order.id },

@@ -43,6 +43,10 @@ export const RECENT_ORDERS_LIMIT = 5;
 
 export const PENDING_ORDERS_REFETCH_MS = 60_000;
 
+export const ORDER_POLL_INTERVAL_MS = 30_000;
+
+export const CART_CLEAR_REFETCH_DELAY_MS = 1000;
+
 export const FINAL_ORDER_STATUSES: ReadonlySet<OrderStatus> = new Set([
   OrderStatus.COMPLETED,
   OrderStatus.CANCELLED,
