@@ -79,12 +79,7 @@ async function setup(path: string): Promise<{ wrapper: VueWrapper; router: Route
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [
-        createPinia(),
-        router,
-        PrimeVue,
-        ConfirmationService,
-      ],
+      plugins: [createPinia(), router, PrimeVue, ConfirmationService],
     },
   });
   await flushPromises();

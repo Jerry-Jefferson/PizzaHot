@@ -17,7 +17,12 @@ vi.mock("@/services/api/orders", () => ({
 const order = (id: string, status: OrderStatus = OrderStatus.PENDING): Order =>
   ({ id, status, userId: "u1", finalPrice: 20 }) as Order;
 
-const pageOf = (data: Order[], page = 1, total = data.length, totalPages = 1): Paginated<Order> => ({
+const pageOf = (
+  data: Order[],
+  page = 1,
+  total = data.length,
+  totalPages = 1
+): Paginated<Order> => ({
   data,
   page,
   limit: data.length,
@@ -308,9 +313,7 @@ describe("admin-orders store", () => {
       const refetchedSearch = deferred<Paginated<Order>>();
       vi.mocked(ordersApi.searchOrders).mockClear();
       vi.mocked(ordersApi.searchOrders).mockImplementation((query: OrderSearchQuery = {}) =>
-        query.limit === 1
-          ? Promise.resolve(pageOf([], 1, 3))
-          : refetchedSearch.promise
+        query.limit === 1 ? Promise.resolve(pageOf([], 1, 3)) : refetchedSearch.promise
       );
 
       const updating = store.updateStatus("o1", OrderStatus.CONFIRMED);

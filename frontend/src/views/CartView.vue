@@ -31,9 +31,7 @@ const { cart, error, itemCount } = storeToRefs(cartStore);
 cartStore.ensureLoaded().catch(logError("Cart load"));
 const { run: removeItem } = useAction(cartStore.removeItem);
 const { run: clearCart, isRunning: isClearing } = useAction(cartStore.clear);
-const { run: applyPromocode, isRunning: isApplyingPromocode } = useAction(
-  cartStore.applyPromocode
-);
+const { run: applyPromocode, isRunning: isApplyingPromocode } = useAction(cartStore.applyPromocode);
 const { run: removePromocode, isRunning: isRemovingPromocode } = useAction(
   cartStore.removePromocode
 );

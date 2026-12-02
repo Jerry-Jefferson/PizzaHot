@@ -36,9 +36,7 @@ const togglingIds = ref(new Set<string>());
 const page = ref(1);
 
 const promocodes = computed(() =>
-  [...(items.value ?? [])].sort((left, right) =>
-    right.createdAt.localeCompare(left.createdAt)
-  )
+  [...(items.value ?? [])].sort((left, right) => right.createdAt.localeCompare(left.createdAt))
 );
 const totalPages = computed(() => Math.ceil(promocodes.value.length / ADMIN_PROMOCODES_PAGE_SIZE));
 const visiblePromocodes = computed(() =>
@@ -138,11 +136,7 @@ async function toggleActive(promocode: Promocode, active: boolean): Promise<void
     </BaseEmptyState>
 
     <template v-else>
-      <AdminTable
-        :rows="visiblePromocodes"
-        data-key="id"
-        :loading="isPending"
-      >
+      <AdminTable :rows="visiblePromocodes" data-key="id" :loading="isPending">
         <Column header="Code">
           <template #body="{ data }: { data: Promocode }">
             <span class="flex items-center gap-2 whitespace-nowrap">

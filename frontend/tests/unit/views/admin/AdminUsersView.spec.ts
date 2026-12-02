@@ -125,12 +125,7 @@ async function setup(path = "/admin/users") {
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [
-        createPinia(),
-        router,
-        PrimeVue,
-        ConfirmationService,
-      ],
+      plugins: [createPinia(), router, PrimeVue, ConfirmationService],
     },
   });
   await flushPromises();

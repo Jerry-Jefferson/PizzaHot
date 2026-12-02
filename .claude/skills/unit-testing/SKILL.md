@@ -55,10 +55,15 @@ it("throws NotFoundException and emits nothing when the pizza does not exist", a
 
 - Spec under `tests/unit/` mirroring `src/`: `src/utils/format.ts` → `tests/unit/utils/format.spec.ts`. Never place specs in `src/`.
 - Import `describe/it/expect/vi/beforeEach/afterEach` from `vitest` (no globals); import source via `@/`.
-- **Mock:** the API modules `@/services/api/<domain>` with `vi.mock` + `vi.mocked(fn).mockResolvedValue(...)`, and `primevue/usetoast`. **Keep real:** Pinia, vue-query, Vuelidate, utils and constants. Never mock axios or `fetch`.
+- **Mock:** the API modules `@/services/api/<domain>` with `vi.mock` + `vi.mocked(fn).mockResolvedValue(...)`, and `primevue/usetoast`. **Keep real:** Pinia, Vuelidate, utils and constants. Never mock axios or `fetch`.
 - **API modules** (`src/services/api/*`): `vi.spyOn(apiClient, "get")`, assert the URL and params, and that the response is unwrapped. `vi.restoreAllMocks()` in `afterEach`.
-- **Pinia stores:** `setActivePinia(createPinia())` in `beforeEach`; act only through actions; assert state and getters. Cover success, error (state unchanged, error re-thrown) and `reset()`.
-- **Composables with vue-query:** mount a host component with a fresh `QueryClient({ defaultOptions: { queries: { retry: false } } })`, then `await flushPromises()` before asserting.
+- **Pinia stores** (`tests/unit/stores/<id>.spec.ts`): `setActivePinia(createPinia())` in `beforeEach`; act only through actions; assert state and getters. Cover:
+  - fetch success, the loading flag while in flight, and an error stored in state with earlier data kept;
+  - mutation errors re-thrown with state unchanged (or rolled back for optimistic updates);
+  - out-of-order responses: a `deferred()` promise per request, resolved in reverse order — only the latest wins;
+  - `resetAllStores()` clears the store, and a response arriving after `$reset()` is dropped.
+  Keep every promise a test starts: settle it and `await` it before the test ends (no `void`).
+- **Timers and polling:** `vi.useFakeTimers()` + `await vi.advanceTimersByTimeAsync(MS)`, `vi.useRealTimers()` in `afterEach`. For `usePolling`, also cover a hidden tab (`document.hidden`) and stopping on unmount. A store that schedules timers (e.g. `cart.placeOrder`) must be reset in `afterEach` (`resetAllStores()`) so the timer does not leak into the next test.
 - **Dumb components:** `mount(Comp, { props, global: { plugins: [PrimeVue] } })`. Assert rendered text and `wrapper.emitted("event")`. Query by role, text, `aria-*` or `data-test` — never by `.p-*` classes.
 - Commands: `npx vitest run tests/unit/utils/format.spec.ts`, `npm test`, `npm run lint`, `npm run type-check`.
 

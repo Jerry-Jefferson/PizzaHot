@@ -22,12 +22,12 @@ npm run format / format:check
 
 ## Stack
 
-Vue 3 `<script setup lang="ts">` (enforced by ESLint), Vue Router, Pinia, `@tanstack/vue-query` (client in `src/plugins/vue-query.ts`), Vuelidate, PrimeVue 5 (Aura) + Tailwind CSS v4 + `tailwindcss-primeui`, Vitest + `@vue/test-utils` (jsdom).
+Vue 3 `<script setup lang="ts">` (enforced by ESLint), Vue Router, Pinia setup stores over `services/api` (server state; no query cache), Vuelidate, PrimeVue 5 (Aura) + Tailwind CSS v4 + `tailwindcss-primeui`, Vitest + `@vue/test-utils` (jsdom).
 
 ## Structure
 
 - `@/` aliases `src/`. Tests live in `frontend/tests/unit/`, mirroring `src/` (`src/stores/cart.ts` → `tests/unit/stores/cart.spec.ts`); see the `unit-testing` and `integration-testing` skills.
-- `views/` (routed pages) rendered inside role layouts (`layouts/CustomerLayout`, `AdminLayout`, `AuthLayout`); `components/base/` holds reusable `Base*` UI, other `components/<feature>/` folders are feature components; `composables/<domain>/` wrap vue-query; HTTP goes only through `services/api/<resource>.ts` (shared interceptors and error mapping in `services/interceptors.ts` / `services/errors.ts`).
+- `views/` (routed pages) rendered inside role layouts (`layouts/CustomerLayout`, `AdminLayout`, `AuthLayout`); `components/base/` holds reusable `Base*` UI, other `components/<feature>/` folders are feature components; `stores/<domain>.ts` hold server state (fetch actions, mutations, `$reset` registered in `stores/reset-stores.ts`); `composables/<domain>/` hold UI and form logic only (`common/useAction`, `common/usePolling`); HTTP goes only through `services/api/<resource>.ts` (shared interceptors and error mapping in `services/interceptors.ts` / `services/errors.ts`).
 - CSS layer order is declared in `src/assets/styles/main.css` (`theme, base, primevue, components, utilities`) and must match `cssLayer` in `src/plugins/primevue.ts` — this is what lets Tailwind utilities override PrimeVue styles.
 
 ## Tooling gotchas
@@ -38,4 +38,4 @@ Vue 3 `<script setup lang="ts">` (enforced by ESLint), Vue Router, Pinia, `@tans
 
 ## Skills
 
-`vue-component` (components, composables), `pinia-store` (global client state), `unit-testing`, `integration-testing`.
+`vue-component` (components, composables), `pinia-store` (server and global client state), `unit-testing`, `integration-testing`.

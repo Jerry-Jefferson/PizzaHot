@@ -8,7 +8,7 @@ Vue 3 + TypeScript single-page app, built with Vite.
 | ----------------- | --------------------------------------------------------------------------------------------------------------- |
 | Framework / build | Vue 3, Vite, TypeScript (`vue-tsc`)                                                                             |
 | Routing / state   | Vue Router, Pinia                                                                                               |
-| Server state      | `@tanstack/vue-query` (client in `src/plugins/vue-query.ts`)                                                    |
+| Server state      | Pinia setup stores in `src/stores/` over the `src/services/api/` modules                                        |
 | UI / styling      | PrimeVue (Aura theme), Tailwind CSS v4, `tailwindcss-primeui`                                                   |
 | Form validation   | Vuelidate (`@vuelidate/core`, `@vuelidate/validators`)                                                          |
 | Testing           | Vitest, `@vue/test-utils`, jsdom                                                                                |
@@ -88,7 +88,7 @@ npm run dev                          # http://localhost:5173
 ```
 src/
   assets/styles/       Tailwind + PrimeUI entry, CSS layer order, design tokens
-  plugins/             PrimeVue, vue-query and global error handler
+  plugins/             PrimeVue and global error handler
   router/              Vue Router
   stores/              Pinia stores
   views/               Route components

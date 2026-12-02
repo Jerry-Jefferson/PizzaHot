@@ -90,11 +90,7 @@ async function handleAddToCart(pizza: Pizza): Promise<void> {
 
     <div class="flex flex-col gap-2 sm:max-w-md">
       <MenuSearchBar v-model="searchInput" />
-      <p
-        v-if="search && isListLoaded"
-        class="text-caption"
-        data-test="search-caption"
-      >
+      <p v-if="search && isListLoaded" class="text-caption" data-test="search-caption">
         {{ resultsCaption }}
       </p>
     </div>
