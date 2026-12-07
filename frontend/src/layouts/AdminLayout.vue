@@ -10,6 +10,7 @@ import { useSignOut } from "@/composables/auth/useSignOut";
 import { usePolling } from "@/composables/common/usePolling";
 import { useAllOrdersStore } from "@/stores/all-orders";
 import { useAuthStore } from "@/stores/auth";
+import { useLocaleStore } from "@/stores/locale";
 import { PENDING_ORDERS_REFETCH_MS } from "@/utils/constants/order.constants";
 
 const route = useRoute();
@@ -20,6 +21,9 @@ const allOrders = useAllOrdersStore();
 const { pendingCount: loadedPendingCount } = storeToRefs(allOrders);
 const pendingCount = computed(() => loadedPendingCount.value ?? 0);
 usePolling(allOrders.fetchPendingCount, () => PENDING_ORDERS_REFETCH_MS, { immediate: true });
+
+const localeStore = useLocaleStore();
+const { locale } = storeToRefs(localeStore);
 
 const isDrawerOpen = ref(false);
 
@@ -59,7 +63,14 @@ const title = computed(() => route.meta.title ?? "Admin");
     </Drawer>
 
     <div class="flex min-h-screen flex-col lg:pl-60">
-      <AdminTopbar :title="title" :pending-count="pendingCount" @open-menu="isDrawerOpen = true" />
+      <AdminTopbar
+        :title="title"
+        :pending-count="pendingCount"
+        :locale="locale"
+        :locale-options="localeStore.options"
+        @update:locale="localeStore.setLocale"
+        @open-menu="isDrawerOpen = true"
+      />
       <main class="flex-1 p-4 lg:p-8">
         <slot />
       </main>

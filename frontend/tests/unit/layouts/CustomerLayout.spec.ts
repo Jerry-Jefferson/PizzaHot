@@ -5,13 +5,16 @@ import ToastService from "primevue/toastservice";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
+import LanguageSwitch from "@/components/layout/LanguageSwitch.vue";
 import CustomerLayout from "@/layouts/CustomerLayout.vue";
 import { routes } from "@/router/routes";
 import * as authApi from "@/services/api/auth";
 import * as cartApi from "@/services/api/cart";
 import { useAuthStore } from "@/stores/auth";
+import { useLocaleStore } from "@/stores/locale";
 import type { Cart } from "@/types/cart.types";
 import { Role, type User } from "@/types/user.types";
+import { LOCALE_STORAGE_KEY } from "@/utils/constants/locale.constants";
 
 vi.mock("@/services/api/auth", () => ({ me: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), signOut: vi.fn() }));
 vi.mock("@/services/api/cart", () => ({ getCart: vi.fn() }));
@@ -51,6 +54,7 @@ const banner = "[data-test='email-verification-banner']";
 
 beforeEach(() => {
   vi.resetAllMocks();
+  localStorage.clear();
   vi.mocked(cartApi.getCart).mockResolvedValue(cartWith());
 });
 
@@ -113,5 +117,23 @@ describe("CustomerLayout", () => {
     const wrapper = await setup(signedIn);
 
     expect(wrapper.find("[data-test='admin-panel-link']").exists()).toBe(visible);
+  });
+
+  it("shows the stored language in the switch", async () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, "de");
+    const wrapper = await setup(null);
+
+    expect(wrapper.get("[data-test='language-code']").text()).toBe("DE");
+  });
+
+  it("saves a language picked in the switch to the shared store", async () => {
+    const wrapper = await setup(null);
+
+    wrapper.findComponent(LanguageSwitch).vm.$emit("update:modelValue", "de");
+    await flushPromises();
+
+    expect(useLocaleStore().locale).toBe("de");
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("de");
+    expect(wrapper.get("[data-test='language-code']").text()).toBe("DE");
   });
 });

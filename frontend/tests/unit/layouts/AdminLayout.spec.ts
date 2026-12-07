@@ -5,11 +5,14 @@ import ToastService from "primevue/toastservice";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
+import LanguageSwitch from "@/components/layout/LanguageSwitch.vue";
 import AdminLayout from "@/layouts/AdminLayout.vue";
 import { routes } from "@/router/routes";
 import * as ordersApi from "@/services/api/orders";
 import { useAuthStore } from "@/stores/auth";
+import { useLocaleStore } from "@/stores/locale";
 import type { User } from "@/types/user.types";
+import { LOCALE_STORAGE_KEY } from "@/utils/constants/locale.constants";
 
 vi.mock("@/services/api/orders", () => ({ searchOrders: vi.fn() }));
 
@@ -31,8 +34,14 @@ async function setup() {
 
 const pendingPage = (total: number) => ({ data: [], page: 1, limit: 1, total, totalPages: total });
 
+async function setupWithPendingCount(total: number) {
+  vi.mocked(ordersApi.searchOrders).mockResolvedValue(pendingPage(total));
+  return setup();
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
+  localStorage.clear();
 });
 
 describe("AdminLayout", () => {
@@ -57,5 +66,23 @@ describe("AdminLayout", () => {
 
     expect(wrapper.find("[data-test='pending-count']").exists()).toBe(false);
     expect(wrapper.find("[data-test='pending-pill']").exists()).toBe(false);
+  });
+
+  it("shows the stored language in the switch", async () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, "de");
+    const wrapper = await setupWithPendingCount(0);
+
+    expect(wrapper.get("[data-test='language-code']").text()).toBe("DE");
+  });
+
+  it("saves a language picked in the switch to the shared store", async () => {
+    const wrapper = await setupWithPendingCount(0);
+
+    wrapper.findComponent(LanguageSwitch).vm.$emit("update:modelValue", "de");
+    await flushPromises();
+
+    expect(useLocaleStore().locale).toBe("de");
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("de");
+    expect(wrapper.get("[data-test='language-code']").text()).toBe("DE");
   });
 });

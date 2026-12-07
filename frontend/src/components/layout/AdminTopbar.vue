@@ -1,20 +1,24 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
 
+import LanguageSwitch from "@/components/layout/LanguageSwitch.vue";
+import type { Locale, LocaleOption } from "@/types/locale.types";
 import { OrderStatus } from "@/types/order.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 
 interface AdminTopbarProps {
   title: string;
   pendingCount: number;
+  localeOptions: readonly LocaleOption[];
 }
 
 interface AdminTopbarEmits {
   openMenu: [];
 }
 
-const { title, pendingCount } = defineProps<AdminTopbarProps>();
+const { title, pendingCount, localeOptions } = defineProps<AdminTopbarProps>();
 const emit = defineEmits<AdminTopbarEmits>();
+const locale = defineModel<Locale>("locale", { required: true });
 </script>
 
 <template>
@@ -30,14 +34,17 @@ const emit = defineEmits<AdminTopbarEmits>();
       <i class="pi pi-bars" aria-hidden="true" />
     </button>
     <h1 class="flex-1 font-display text-2xl font-bold text-foreground">{{ title }}</h1>
-    <RouterLink
-      v-if="pendingCount > 0"
-      :to="{ name: ROUTES.ADMIN_ORDERS.NAME, query: { status: OrderStatus.PENDING } }"
-      data-test="pending-pill"
-      class="inline-flex items-center gap-1.5 rounded-full bg-status-warning-bg px-3 py-1 text-xs font-medium text-status-warning-fg"
-    >
-      <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
-      {{ pendingCount }} pending
-    </RouterLink>
+    <div class="flex items-center gap-3">
+      <LanguageSwitch v-model="locale" :options="localeOptions" />
+      <RouterLink
+        v-if="pendingCount > 0"
+        :to="{ name: ROUTES.ADMIN_ORDERS.NAME, query: { status: OrderStatus.PENDING } }"
+        data-test="pending-pill"
+        class="inline-flex items-center gap-1.5 rounded-full bg-status-warning-bg px-3 py-1 text-xs font-medium text-status-warning-fg"
+      >
+        <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
+        {{ pendingCount }} pending
+      </RouterLink>
+    </div>
   </header>
 </template>

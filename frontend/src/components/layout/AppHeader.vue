@@ -4,10 +4,12 @@ import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 
 import BaseAvatar from "@/components/base/BaseAvatar.vue";
+import type { Locale, LocaleOption } from "@/types/locale.types";
 import type { UserSummary } from "@/types/user.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 
 import AppLogo from "./AppLogo.vue";
+import LanguageSwitch from "./LanguageSwitch.vue";
 
 interface NavItem {
   label: string;
@@ -20,14 +22,17 @@ interface AppHeaderProps {
   cartCount: number;
   currentRouteName?: string;
   showAdminLink?: boolean;
+  localeOptions: readonly LocaleOption[];
 }
 
 interface AppHeaderEmits {
   signOut: [];
 }
 
-const { user, cartCount, currentRouteName, showAdminLink } = defineProps<AppHeaderProps>();
+const { user, cartCount, currentRouteName, showAdminLink, localeOptions } =
+  defineProps<AppHeaderProps>();
 const emit = defineEmits<AppHeaderEmits>();
+const locale = defineModel<Locale>("locale", { required: true });
 
 const NAV_ITEMS: NavItem[] = [
   {
@@ -93,6 +98,7 @@ const cartLabel = computed(() =>
       </nav>
 
       <div class="ml-auto flex items-center gap-2">
+        <LanguageSwitch v-model="locale" :options="localeOptions" />
         <RouterLink
           v-if="showAdminLink"
           :to="{ name: ROUTES.ADMIN.NAME }"
