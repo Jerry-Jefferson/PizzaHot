@@ -64,11 +64,11 @@ const formattedPrice = computed(() => `$${pizza.price.toFixed(2)}`);
 |---|---|
 | Server data (pizzas, cart, orders, users) | Pinia **setup** store `src/stores/<domain>.ts` — see the `pinia-store` skill |
 | Global client state (auth user, preferences) | Pinia **setup** store |
-| Mutation in-flight flag | `useAction(store.action)` → `{ run, isRunning }` in the component |
+| Mutation in-flight flag | `useAction(store.action)` → `{ run, isRunning() }` in the component; per item: `useAction(store.action, { keyOf })` → `isRunning(key)` |
 | Reusable UI logic (pagination, search, Vuelidate forms, polling) | Composable `use<Name>()` |
 | One component's UI state | Local `ref` |
 
-- Fetching: the view triggers store actions — `watch(input, action, { immediate: true })` for reactive inputs, otherwise call the action in setup with `.catch(logError("<context>"))`. Status flags are local `computed`s (`isLoading && data === null`, `error !== null && data === null`).
+- Fetching: the view triggers store actions — `watch(input, action, { immediate: true })` for reactive inputs, otherwise call the action in setup with `.catch(logError("<context>"))`. Paginated lists use `usePagedList`; other status flags come from `useLoadState({ data, isLoading, error })`.
 - Mutations: `await run(...)` inside `try`/`catch`; toasts, navigation and confirm dialogs stay in the view, never in stores.
 - Composables: one concern, explicit return type, accept `MaybeRefOrGetter<T>` + `toValue()`, return refs (destructurable).
 - Stores: read state with `storeToRefs()`, call actions directly; use them in views, not in dumb components.

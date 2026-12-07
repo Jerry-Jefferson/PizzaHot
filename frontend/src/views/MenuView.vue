@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed, watch } from "vue";
+import { computed } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
@@ -8,9 +8,9 @@ import BasePagination from "@/components/base/BasePagination.vue";
 import MenuSearchBar from "@/components/pizza/MenuSearchBar.vue";
 import PizzaGrid from "@/components/pizza/PizzaGrid.vue";
 import { useAddToCart } from "@/composables/cart/useAddToCart";
-import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { usePagedList } from "@/composables/common/usePagedList";
+import { useSearchPageQuery } from "@/composables/common/useSearchPageQuery";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
@@ -19,17 +19,10 @@ import { logError } from "@/utils/logger";
 
 const { showSuccess } = useAppToast();
 
-const { searchInput, search, page, clearSearch } = useMenuFilters();
+const { searchInput, search, page, clearSearch } = useSearchPageQuery();
 
 const pizzasStore = usePizzasStore();
-const { page: pizzaPage, isListLoading, listError, catalogTotal } = storeToRefs(pizzasStore);
-
-function loadPizzas(): Promise<void> {
-  return pizzasStore.fetchList({ page: page.value, limit: MENU_PAGE_SIZE, search: search.value });
-}
-
-watch([page, search], loadPizzas, { immediate: true });
-pizzasStore.fetchCatalogTotal().catch(logError("Menu catalog total load"));
+const { catalogTotal } = storeToRefs(pizzasStore);
 
 const {
   rows: pizzas,
@@ -39,7 +32,15 @@ const {
   isLoaded,
   hasLoadError,
   isEmpty,
-} = usePagedList({ page: pizzaPage, isLoading: isListLoading, error: listError });
+  reload: loadPizzas,
+} = usePagedList({
+  query: () => ({ page: page.value, limit: MENU_PAGE_SIZE, search: search.value }),
+  fetch: pizzasStore.fetchList,
+  page: () => pizzasStore.page,
+  isLoading: () => pizzasStore.isListLoading,
+  error: () => pizzasStore.listError,
+});
+pizzasStore.fetchCatalogTotal().catch(logError("Menu catalog total load"));
 const resultsCaption = computed(() => `${formatCount(total.value, "result")} for “${search.value}”`);
 
 const { cartQuantities, addingPizzaIds, addToCart } = useAddToCart();

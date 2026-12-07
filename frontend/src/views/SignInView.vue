@@ -21,7 +21,7 @@ async function signInAndRedirect(): Promise<void> {
 const { run: signIn, isRunning: isSubmitting } = useAction(signInAndRedirect);
 
 async function submit(): Promise<void> {
-  if (isSubmitting.value || !(await validate())) {
+  if (isSubmitting() || !(await validate())) {
     return;
   }
   try {
@@ -44,7 +44,7 @@ async function submit(): Promise<void> {
       v-model:password="form.password"
       :errors="errors"
       :form-error="formError"
-      :loading="isSubmitting"
+      :loading="isSubmitting()"
       @blur="touch"
       @submit="submit"
     />

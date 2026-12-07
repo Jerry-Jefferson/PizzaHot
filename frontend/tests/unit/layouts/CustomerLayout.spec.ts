@@ -30,7 +30,7 @@ async function setup(signedIn: User | null) {
   const pinia = createPinia();
   setActivePinia(pinia);
   if (signedIn) {
-    useAuthStore().setUser(signedIn);
+    useAuthStore().user = signedIn;
   }
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/");

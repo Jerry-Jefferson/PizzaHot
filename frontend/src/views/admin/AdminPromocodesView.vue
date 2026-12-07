@@ -15,6 +15,7 @@ import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import { usePromocodeForm } from "@/composables/catalog/usePromocodeForm";
 import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
+import { useLoadState } from "@/composables/common/useLoadState";
 import { usePromocodesStore } from "@/stores/promocodes";
 import type { Promocode, PromocodeFormMode } from "@/types/promocode.types";
 import {
@@ -31,7 +32,9 @@ const promocodesStore = usePromocodesStore();
 const { items, isLoading, error } = storeToRefs(promocodesStore);
 promocodesStore.fetchAll().catch(logError("Promo codes load"));
 const { run: savePromocode, isRunning: isSaving } = useAction(promocodesStore.save);
-const togglingIds = ref(new Set<string>());
+const { run: setActive, isRunning: isTogglingId } = useAction(promocodesStore.setActive, {
+  keyOf: (id) => id,
+});
 
 const page = ref(1);
 
@@ -45,8 +48,7 @@ const visiblePromocodes = computed(() =>
     page.value * ADMIN_PROMOCODES_PAGE_SIZE
   )
 );
-const isPending = computed(() => isLoading.value && items.value === null);
-const hasLoadError = computed(() => error.value !== null && items.value === null);
+const { isPending, hasLoadError } = useLoadState({ data: items, isLoading, error });
 
 watch(totalPages, (pages) => {
   if (page.value > Math.max(pages, 1)) {
@@ -86,7 +88,7 @@ function openEdit(promocode: Promocode): void {
 }
 
 async function submit(): Promise<void> {
-  if (isSaving.value || !(await validate())) {
+  if (isSaving() || !(await validate())) {
     return;
   }
   const existing = editedPromocode.value;
@@ -100,18 +102,15 @@ async function submit(): Promise<void> {
 }
 
 function isToggling(promocode: Promocode): boolean {
-  return togglingIds.value.has(promocode.id);
+  return isTogglingId(promocode.id);
 }
 
 async function toggleActive(promocode: Promocode, active: boolean): Promise<void> {
-  togglingIds.value.add(promocode.id);
   try {
-    await promocodesStore.setActive(promocode.id, active);
+    await setActive(promocode.id, active);
     showSuccess("Promo code updated");
   } catch (toggleError) {
     showError(toggleError, "Couldn't update the promo code");
-  } finally {
-    togglingIds.value.delete(promocode.id);
   }
 }
 </script>
@@ -220,7 +219,7 @@ async function toggleActive(promocode: Promocode, active: boolean): Promise<void
       :mode="formMode"
       :errors="errors"
       :form-error="formError"
-      :saving="isSaving"
+      :saving="isSaving()"
       @blur="touch"
       @submit="submit"
     />

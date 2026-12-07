@@ -5,7 +5,7 @@ import { computed } from "vue";
 import AdminKpiCard from "@/components/admin/AdminKpiCard.vue";
 import RecentOrdersCard from "@/components/admin/RecentOrdersCard.vue";
 import { useOrderCustomers } from "@/composables/orders/useOrderCustomers";
-import { useAdminOrdersStore } from "@/stores/admin-orders";
+import { useAllOrdersStore } from "@/stores/all-orders";
 import { useAnalyticsStore } from "@/stores/analytics";
 import { useUsersStore } from "@/stores/users";
 import { RECENT_ORDERS_LIMIT } from "@/utils/constants/order.constants";
@@ -17,17 +17,17 @@ const today = new Date();
 const usersStore = useUsersStore();
 const { customersCount, isCustomersCountLoading } = storeToRefs(usersStore);
 usersStore.fetchCustomersCount().catch(logError("Customers count load"));
-const adminOrders = useAdminOrdersStore();
+const allOrders = useAllOrdersStore();
 const { pendingCount, isPendingCountLoading, recentOrders, isRecentLoading, recentError } =
-  storeToRefs(adminOrders);
-adminOrders.fetchPendingCount().catch(logError("Pending orders count load"));
+  storeToRefs(allOrders);
+allOrders.fetchPendingCount().catch(logError("Pending orders count load"));
 const analytics = useAnalyticsStore();
 const { popularPizza, isPopularPizzaLoading, popularPizzaError } = storeToRefs(analytics);
 analytics
   .fetchPopularPizza(today.getMonth() + 1, today.getFullYear())
   .catch(logError("Popular pizza load"));
 function loadRecentOrders(): Promise<void> {
-  return adminOrders.fetchRecent(RECENT_ORDERS_LIMIT);
+  return allOrders.fetchRecent(RECENT_ORDERS_LIMIT);
 }
 
 loadRecentOrders().catch(logError("Recent orders load"));

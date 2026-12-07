@@ -15,7 +15,7 @@ import { getInitials } from "@/utils/initials";
 import { logError } from "@/utils/logger";
 import { getUserDisplayName } from "@/utils/user";
 
-import { resetAllStores } from "./reset-stores";
+import { resetAllStores } from "./helpers/reset-stores";
 
 export const useAuthStore = defineStore("auth", () => {
   const user = ref<User | null>(null);
@@ -87,10 +87,6 @@ export const useAuthStore = defineStore("auth", () => {
     reset();
   }
 
-  function setUser(nextUser: User): void {
-    setAuthenticatedUser(nextUser);
-  }
-
   function reset(): void {
     setAuthenticatedUser(null);
   }
@@ -110,7 +106,6 @@ export const useAuthStore = defineStore("auth", () => {
     updateProfile,
     changePassword,
     deleteAccount,
-    setUser,
     reset,
   };
 });

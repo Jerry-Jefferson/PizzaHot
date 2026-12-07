@@ -42,7 +42,7 @@ const deferred = <T>() => {
 async function setup() {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().setUser(USER);
+  useAuthStore().user = USER;
   let result!: ReturnType<typeof useProfileSettings>;
   mount(
     defineComponent({
@@ -115,7 +115,7 @@ describe("useProfileSettings", () => {
       const settings = await setup();
       const first = settings.savePersonalInfo();
       await vi.waitFor(() => {
-        expect(settings.isSavingPersonalInfo.value).toBe(true);
+        expect(settings.isSavingPersonalInfo()).toBe(true);
       });
 
       await settings.savePersonalInfo();
@@ -123,7 +123,7 @@ describe("useProfileSettings", () => {
       expect(usersApi.updateMe).toHaveBeenCalledTimes(1);
       saving.resolve(USER);
       await first;
-      expect(settings.isSavingPersonalInfo.value).toBe(false);
+      expect(settings.isSavingPersonalInfo()).toBe(false);
     });
   });
 

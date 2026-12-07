@@ -5,7 +5,8 @@ import * as promocodesApi from "@/services/api/promocodes";
 import type { Promocode, PromocodePayload } from "@/types/promocode.types";
 import { getErrorStatus } from "@/utils/errors";
 
-import { registerStoreReset } from "./reset-stores";
+import { createLatestRequest } from "./helpers/latest-request";
+import { registerStoreReset } from "./helpers/reset-stores";
 
 interface SavePromocodeParams {
   payload: PromocodePayload;
@@ -47,29 +48,12 @@ export const usePromocodesStore = defineStore("promocodes", () => {
   const isLoading = ref(false);
   const error = ref<unknown>(null);
 
-  let latestFetch: object | null = null;
+  const listRequest = createLatestRequest({ isLoading, error });
 
-  async function fetchAll(): Promise<void> {
-    const request = {};
-    latestFetch = request;
-    // Toggles refetch on settle and can overlap; only the latest list response may write state.
-    const isLatest = (): boolean => request === latestFetch;
-    isLoading.value = true;
-    error.value = null;
-    try {
-      const result = await promocodesApi.listPromocodes();
-      if (isLatest()) {
-        items.value = result;
-      }
-    } catch (fetchError) {
-      if (isLatest()) {
-        error.value = fetchError;
-      }
-    } finally {
-      if (isLatest()) {
-        isLoading.value = false;
-      }
-    }
+  function fetchAll(): Promise<void> {
+    return listRequest.run(promocodesApi.listPromocodes, (result) => {
+      items.value = result;
+    });
   }
 
   function setDeletedAt(id: string, deletedAt: string | null): void {
@@ -107,9 +91,8 @@ export const usePromocodesStore = defineStore("promocodes", () => {
   }
 
   function $reset(): void {
-    latestFetch = null;
+    listRequest.cancel();
     items.value = null;
-    isLoading.value = false;
     error.value = null;
   }
 

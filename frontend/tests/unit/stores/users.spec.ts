@@ -2,7 +2,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as usersApi from "@/services/api/users";
-import { resetAllStores } from "@/stores/reset-stores";
+import { ApiError } from "@/services/errors";
+import { resetAllStores } from "@/stores/helpers/reset-stores";
 import { useUsersStore } from "@/stores/users";
 import type { Paginated } from "@/types/pagination.types";
 import type { User } from "@/types/user.types";
@@ -41,7 +42,7 @@ afterEach(() => {
 
 describe("users store", () => {
   describe("fetchList", () => {
-    it("loads a page with defaults and leaves out an empty search", async () => {
+    it("loads a page with defaults and a trimmed empty search", async () => {
       vi.mocked(usersApi.listUsers).mockResolvedValue(pageOf([user("u1")]));
       const store = useUsersStore();
 
@@ -49,7 +50,11 @@ describe("users store", () => {
 
       expect(store.isListLoading).toBe(true);
       await loading;
-      expect(usersApi.listUsers).toHaveBeenCalledWith({ page: 1, limit: ADMIN_USERS_PAGE_SIZE });
+      expect(usersApi.listUsers).toHaveBeenCalledWith({
+        page: 1,
+        limit: ADMIN_USERS_PAGE_SIZE,
+        search: "",
+      });
       expect(store.page).toEqual(pageOf([user("u1")]));
       expect(store.isListLoading).toBe(false);
     });
@@ -180,16 +185,55 @@ describe("users store", () => {
       expect(store.byId.get("u1")).toEqual(user("u1"));
     });
 
-    it("stores a failed lookup as null and does not retry it", async () => {
-      vi.mocked(usersApi.getUser).mockRejectedValue(new Error("Not found"));
+    it.each([400, 404])(
+      "stores a user as null and does not retry it when the lookup fails with %s",
+      async (status) => {
+        vi.mocked(usersApi.getUser).mockRejectedValue(new ApiError("Not found", { status }));
+        const store = useUsersStore();
+
+        await store.ensureUsers(["gone"]);
+        await store.ensureUsers(["gone"]);
+
+        expect(store.byId.has("gone")).toBe(true);
+        expect(store.byId.get("gone")).toBeNull();
+        expect(usersApi.getUser).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it("stores a user as null when the lookup fails temporarily", async () => {
+      vi.mocked(usersApi.getUser).mockRejectedValue(new ApiError("Server error", { status: 500 }));
       const store = useUsersStore();
 
-      await store.ensureUsers(["gone"]);
-      await store.ensureUsers(["gone"]);
+      await store.ensureUsers(["u1"]);
 
-      expect(store.byId.has("gone")).toBe(true);
-      expect(store.byId.get("gone")).toBeNull();
-      expect(usersApi.getUser).toHaveBeenCalledTimes(1);
+      expect(store.byId.has("u1")).toBe(true);
+      expect(store.byId.get("u1")).toBeNull();
+    });
+
+    it("retries a temporarily failed lookup on the next call", async () => {
+      vi.mocked(usersApi.getUser)
+        .mockRejectedValueOnce(new Error("Network Error"))
+        .mockResolvedValueOnce(user("u1"));
+      const store = useUsersStore();
+      await store.ensureUsers(["u1"]);
+
+      await store.ensureUsers(["u1"]);
+
+      expect(usersApi.getUser).toHaveBeenCalledTimes(2);
+      expect(store.byId.get("u1")).toEqual(user("u1"));
+    });
+
+    it("stops retrying once the lookup has succeeded", async () => {
+      vi.mocked(usersApi.getUser)
+        .mockRejectedValueOnce(new Error("Network Error"))
+        .mockResolvedValueOnce(user("u1"));
+      const store = useUsersStore();
+      await store.ensureUsers(["u1"]);
+      await store.ensureUsers(["u1"]);
+
+      await store.ensureUsers(["u1"]);
+
+      expect(usersApi.getUser).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -225,6 +269,39 @@ describe("users store", () => {
 
       await store.ensureUsers(["u1"]);
 
+      expect(store.byId.get("u1")).toEqual(user("u1"));
+    });
+
+    it("keeps the same known-users map so earlier references stay valid", async () => {
+      vi.mocked(usersApi.getUser).mockImplementation((id) => Promise.resolve(user(id)));
+      const store = useUsersStore();
+      await store.ensureUsers(["u1"]);
+      const knownUsers = store.byId;
+
+      store.$reset();
+
+      expect(store.byId).toBe(knownUsers);
+      expect(knownUsers.size).toBe(0);
+    });
+
+    it("does not let a stale lookup release the same id looked up again after the reset", async () => {
+      const staleLookup = deferred<User>();
+      const freshLookup = deferred<User>();
+      vi.mocked(usersApi.getUser)
+        .mockReturnValueOnce(staleLookup.promise)
+        .mockReturnValueOnce(freshLookup.promise);
+      const store = useUsersStore();
+      const staleLoading = store.ensureUsers(["u1"]);
+      store.$reset();
+      const freshLoading = store.ensureUsers(["u1"]);
+      staleLookup.resolve(user("u1"));
+      await staleLoading;
+
+      const duplicateLoading = store.ensureUsers(["u1"]);
+      freshLookup.resolve(user("u1"));
+      await Promise.all([freshLoading, duplicateLoading]);
+
+      expect(usersApi.getUser).toHaveBeenCalledTimes(2);
       expect(store.byId.get("u1")).toEqual(user("u1"));
     });
   });

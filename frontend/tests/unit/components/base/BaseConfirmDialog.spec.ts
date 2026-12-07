@@ -134,6 +134,21 @@ describe("BaseConfirmDialog with useConfirmDanger", () => {
     );
   });
 
+  it("titles the error toast with the error summary when one is given", async () => {
+    const { open } = setup();
+    await open({
+      errorSummary: "Couldn't delete your account",
+      onConfirm: vi.fn().mockRejectedValue(new Error("Account is locked")),
+    });
+
+    buttonByText("Delete account")?.click();
+    await flushPromises();
+
+    expect(document.body.querySelector("[data-severity='error']")?.textContent).toContain(
+      "Couldn't delete your account"
+    );
+  });
+
   it("closes on cancel without running the action", async () => {
     const onConfirm = vi.fn();
     const { open } = setup();

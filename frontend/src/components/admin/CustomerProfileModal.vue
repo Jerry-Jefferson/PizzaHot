@@ -20,7 +20,7 @@ import { getUserDisplayName } from "@/utils/user";
 interface CustomerProfileModalProps {
   user: User;
   orders: Order[];
-  totalOrders?: number;
+  totalOrders?: number | null;
   loading?: boolean;
   error?: boolean;
   hasMore?: boolean;

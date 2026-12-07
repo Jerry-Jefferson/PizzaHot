@@ -13,6 +13,7 @@ import OrderItemsCard from "@/components/order/OrderItemsCard.vue";
 import OrderPlacedBanner from "@/components/order/OrderPlacedBanner.vue";
 import OrderProgressStepper from "@/components/order/OrderProgressStepper.vue";
 import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
+import { useLoadState } from "@/composables/common/useLoadState";
 import { usePolling } from "@/composables/common/usePolling";
 import { useMyOrdersStore } from "@/stores/my-orders";
 import { OrderStatus } from "@/types/order.types";
@@ -39,7 +40,7 @@ function loadOrder(): Promise<void> {
 
 watch(orderId, loadOrder, { immediate: true });
 usePolling(loadOrder, () => (isSelectedActive.value ? ORDER_POLL_INTERVAL_MS : false));
-const isPending = computed(() => isSelectedLoading.value && order.value === null);
+const { isPending } = useLoadState({ data: order, isLoading: isSelectedLoading, error });
 
 const isJustPlaced = computed(() => route.query.placed === "1");
 const isNotFound = computed(() => isNotFoundError(error.value));

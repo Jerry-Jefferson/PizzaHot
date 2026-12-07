@@ -34,9 +34,11 @@ const { isRefreshing, refreshSession } = useRefreshSession();
 
 const cartStore = useCartStore();
 const { cart } = storeToRefs(cartStore);
-cartStore.ensureLoaded().catch(logError("Checkout cart load"));
+cartStore.refreshIfIdle().catch(logError("Checkout cart load"));
 const checkout = useCheckoutForm();
 
+// Not useAction: it must stay true after a successful order, or the emptied cart triggers the
+// empty-cart redirect before the navigation to the order page.
 const isSubmitting = ref(false);
 const emailNotVerified = ref(false);
 const orderError = ref<string | null>(null);
@@ -130,7 +132,7 @@ async function handleOrderError(error: unknown): Promise<void> {
     <EmailVerificationBanner
       v-if="showVerificationBanner"
       class="rounded-control"
-      :loading="isRefreshing"
+      :loading="isRefreshing()"
       @refresh="refreshSession"
     />
 

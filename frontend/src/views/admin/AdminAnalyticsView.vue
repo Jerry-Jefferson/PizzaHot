@@ -7,6 +7,7 @@ import AboveAverageCustomersCard from "@/components/admin/AboveAverageCustomersC
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
 import MostPopularPizzaCard from "@/components/admin/MostPopularPizzaCard.vue";
 import { useAnalyticsMonth } from "@/composables/analytics/useAnalyticsMonth";
+import { useLoadState } from "@/composables/common/useLoadState";
 import { useAnalyticsStore } from "@/stores/analytics";
 import type { DatePickerValue } from "@/types/ui.types";
 import { toSingleDate } from "@/utils/date";
@@ -28,9 +29,11 @@ const {
 
 const periodLabel = computed(() => formatMonthYear(month.value));
 const customers = computed(() => highestChecks.value ?? []);
-const isHighestChecksPending = computed(
-  () => isHighestChecksLoading.value && highestChecks.value === null
-);
+const { isPending: isHighestChecksPending } = useLoadState({
+  data: highestChecks,
+  isLoading: isHighestChecksLoading,
+  error: highestChecksError,
+});
 
 function loadPopularPizza(): Promise<void> {
   return analytics.fetchPopularPizza(monthNumber.value, year.value);

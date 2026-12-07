@@ -4,12 +4,8 @@ import { ref } from "vue";
 import { getHighestChecks, getPopularPizza } from "@/services/api/analytics";
 import type { MostOrderedPizza, UserAboveAverageCheck } from "@/types/analytics.types";
 
-import { registerStoreReset } from "./reset-stores";
-
-interface AnalyticsPeriod {
-  month: number;
-  year: number;
-}
+import { createLatestRequest } from "./helpers/latest-request";
+import { registerStoreReset } from "./helpers/reset-stores";
 
 export const useAnalyticsStore = defineStore("analytics", () => {
   const popularPizza = ref<MostOrderedPizza | null>(null);
@@ -19,50 +15,43 @@ export const useAnalyticsStore = defineStore("analytics", () => {
   const isHighestChecksLoading = ref(false);
   const highestChecksError = ref<unknown>(null);
 
-  let latestPeriod: AnalyticsPeriod | null = null;
+  const popularPizzaRequest = createLatestRequest({
+    isLoading: isPopularPizzaLoading,
+    error: popularPizzaError,
+  });
+  const highestChecksRequest = createLatestRequest({
+    isLoading: isHighestChecksLoading,
+    error: highestChecksError,
+  });
+  let popularPizzaPeriodKey: string | null = null;
 
-  async function fetchPopularPizza(month: number, year: number): Promise<void> {
-    const period: AnalyticsPeriod = { month, year };
-    latestPeriod = period;
-    // Months can be switched faster than responses arrive; only the latest request may write state.
-    const isLatest = (): boolean => period === latestPeriod;
-    isPopularPizzaLoading.value = true;
-    popularPizzaError.value = null;
-    try {
-      const result = await getPopularPizza(month, year);
-      if (isLatest()) {
+  function fetchPopularPizza(month: number, year: number): Promise<void> {
+    const periodKey = `${String(year)}-${String(month)}`;
+    if (popularPizzaPeriodKey !== periodKey) {
+      popularPizza.value = null;
+      popularPizzaPeriodKey = periodKey;
+    }
+    return popularPizzaRequest.run(
+      () => getPopularPizza(month, year),
+      (result) => {
         popularPizza.value = result;
       }
-    } catch (error) {
-      if (isLatest()) {
-        popularPizzaError.value = error;
-      }
-    } finally {
-      if (isLatest()) {
-        isPopularPizzaLoading.value = false;
-      }
-    }
+    );
   }
 
-  async function fetchHighestChecks(): Promise<void> {
-    isHighestChecksLoading.value = true;
-    highestChecksError.value = null;
-    try {
-      highestChecks.value = await getHighestChecks();
-    } catch (error) {
-      highestChecksError.value = error;
-    } finally {
-      isHighestChecksLoading.value = false;
-    }
+  function fetchHighestChecks(): Promise<void> {
+    return highestChecksRequest.run(getHighestChecks, (result) => {
+      highestChecks.value = result;
+    });
   }
 
   function $reset(): void {
-    latestPeriod = null;
+    popularPizzaRequest.cancel();
+    highestChecksRequest.cancel();
+    popularPizzaPeriodKey = null;
     popularPizza.value = null;
-    isPopularPizzaLoading.value = false;
     popularPizzaError.value = null;
     highestChecks.value = null;
-    isHighestChecksLoading.value = false;
     highestChecksError.value = null;
   }
 

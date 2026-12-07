@@ -2,11 +2,11 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as pizzasApi from "@/services/api/pizzas";
+import { resetAllStores } from "@/stores/helpers/reset-stores";
 import { usePizzasStore } from "@/stores/pizzas";
-import { resetAllStores } from "@/stores/reset-stores";
 import type { Paginated } from "@/types/pagination.types";
 import type { Pizza, PizzaPayload } from "@/types/pizza.types";
-import { MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
+import { ADMIN_PIZZAS_PAGE_SIZE, MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
 
 vi.mock("@/services/api/pizzas", () => ({
   listPizzas: vi.fn(),
@@ -95,6 +95,20 @@ describe("pizzas store", () => {
       expect(store.page?.data).toEqual([pizza("p2")]);
     });
 
+    it("drops a page loaded with another page size while the new one loads", async () => {
+      const store = await storeWithPage(pageOf([pizza("p1")], 1, 20));
+      const adminPage = deferred<Paginated<Pizza>>();
+      vi.mocked(pizzasApi.listPizzas).mockReturnValueOnce(adminPage.promise);
+
+      const loading = store.fetchList({ page: 1, limit: ADMIN_PIZZAS_PAGE_SIZE });
+      const pageWhileLoading = store.page;
+      adminPage.resolve(pageOf([pizza("p2")], 1, 20));
+      await loading;
+
+      expect(pageWhileLoading).toBeNull();
+      expect(store.page?.data).toEqual([pizza("p2")]);
+    });
+
     it("ignores a response for a query that is no longer the latest", async () => {
       const firstPage = deferred<Paginated<Pizza>>();
       const secondPage = deferred<Paginated<Pizza>>();
@@ -135,6 +149,20 @@ describe("pizzas store", () => {
 
       expect(pizzasApi.listPizzas).toHaveBeenCalledWith({ page: 1, limit: 1 });
       expect(store.catalogTotal).toBe(12);
+    });
+
+    it("sets the catalog total loading flag while the request is in flight", async () => {
+      const response = deferred<Paginated<Pizza>>();
+      vi.mocked(pizzasApi.listPizzas).mockReturnValue(response.promise);
+      const store = usePizzasStore();
+
+      const loading = store.fetchCatalogTotal();
+      const loadingWhileInFlight = store.isCatalogTotalLoading;
+      response.resolve(pageOf([], 1, 12));
+      await loading;
+
+      expect(loadingWhileInFlight).toBe(true);
+      expect(store.isCatalogTotalLoading).toBe(false);
     });
 
     it("logs a failure and keeps the total unknown", async () => {
@@ -279,6 +307,37 @@ describe("pizzas store", () => {
       expect(pizzasApi.listPizzas).toHaveBeenCalledWith({ page: 1, limit: 1 });
       expect(store.page?.data).toEqual([pizza("p2")]);
       expect(store.catalogTotal).toBe(19);
+    });
+
+    it("refetches the page on screen, not a later query that failed", async () => {
+      vi.mocked(pizzasApi.deletePizza).mockResolvedValue();
+      const store = await storeWithPage(pageOf([pizza("p1"), pizza("p2")], 1, 20));
+      vi.mocked(pizzasApi.listPizzas).mockRejectedValueOnce(new Error("Network Error"));
+      await store.fetchList({ page: 2, limit: MENU_PAGE_SIZE });
+      vi.mocked(pizzasApi.listPizzas).mockClear();
+      vi.mocked(pizzasApi.listPizzas).mockResolvedValue(pageOf([pizza("p2")], 1, 19));
+
+      await store.deletePizza("p1");
+
+      expect(pizzasApi.listPizzas).toHaveBeenCalledWith({
+        page: 1,
+        limit: MENU_PAGE_SIZE,
+        search: "",
+      });
+      expect(pizzasApi.listPizzas).not.toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
+    });
+
+    it("does not refetch the other view's page after a page-size switch failed", async () => {
+      vi.mocked(pizzasApi.deletePizza).mockResolvedValue();
+      const store = await storeWithPage(pageOf([pizza("p1")], 1, 20));
+      vi.mocked(pizzasApi.listPizzas).mockRejectedValueOnce(new Error("Network Error"));
+      await store.fetchList({ page: 1, limit: ADMIN_PIZZAS_PAGE_SIZE });
+      vi.mocked(pizzasApi.listPizzas).mockClear();
+      vi.mocked(pizzasApi.listPizzas).mockResolvedValue(pageOf([], 1, 19));
+
+      await store.deletePizza("p1");
+
+      expect(pizzasApi.listPizzas).toHaveBeenCalledExactlyOnceWith({ page: 1, limit: 1 });
     });
 
     it("clears the selection when the selected pizza is deleted", async () => {

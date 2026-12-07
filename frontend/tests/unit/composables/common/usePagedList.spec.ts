@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { ref } from "vue";
+import { describe, expect, it, vi } from "vitest";
+import { nextTick, ref } from "vue";
 
 import { usePagedList } from "@/composables/common/usePagedList";
 import type { Paginated } from "@/types/pagination.types";
@@ -21,10 +21,46 @@ function setup(initial: { page?: Paginated<Row> | null; isLoading?: boolean; err
   const page = ref<Paginated<Row> | null>(initial.page ?? null);
   const isLoading = ref(initial.isLoading ?? false);
   const error = ref<unknown>(initial.error ?? null);
-  return { page, isLoading, error, list: usePagedList({ page, isLoading, error }) };
+  const pageNumber = ref(1);
+  const fetch = vi.fn<(query: { page: number }) => Promise<void>>().mockResolvedValue();
+  const list = usePagedList({
+    query: () => ({ page: pageNumber.value }),
+    fetch,
+    page,
+    isLoading,
+    error,
+  });
+  return { page, isLoading, error, pageNumber, fetch, list };
 }
 
 describe("usePagedList", () => {
+  it("fetches the first query right away", () => {
+    const { fetch } = setup({});
+
+    expect(fetch).toHaveBeenCalledExactlyOnceWith({ page: 1 });
+  });
+
+  it("fetches again when the query changes", async () => {
+    const { fetch, pageNumber } = setup({});
+
+    pageNumber.value = 2;
+    await nextTick();
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenLastCalledWith({ page: 2 });
+  });
+
+  it("reloads the current query on demand", async () => {
+    const { fetch, pageNumber, list } = setup({});
+    pageNumber.value = 3;
+    await nextTick();
+
+    await list.reload();
+
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenLastCalledWith({ page: 3 });
+  });
+
   it("exposes the rows and counts of the loaded page", () => {
     const { list } = setup({ page: paginated([{ id: "a" }], { total: 21, totalPages: 3 }) });
 
@@ -77,7 +113,13 @@ describe("usePagedList", () => {
   it("accepts getters as sources", () => {
     const page = ref<Paginated<Row> | null>(paginated([{ id: "a" }]));
 
-    const list = usePagedList({ page: () => page.value, isLoading: () => false, error: () => null });
+    const list = usePagedList({
+      query: () => ({}),
+      fetch: () => Promise.resolve(),
+      page: () => page.value,
+      isLoading: () => false,
+      error: () => null,
+    });
 
     expect(list.rows.value).toEqual([{ id: "a" }]);
   });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import Column from "primevue/column";
-import { computed, watch } from "vue";
+import { computed } from "vue";
 import { useRouter } from "vue-router";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -11,10 +11,10 @@ import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import MenuSearchBar from "@/components/pizza/MenuSearchBar.vue";
-import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
 import { usePagedList } from "@/composables/common/usePagedList";
+import { useSearchPageQuery } from "@/composables/common/useSearchPageQuery";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { ADMIN_PIZZAS_PAGE_SIZE } from "@/utils/constants/pizza.constants";
@@ -27,28 +27,25 @@ const router = useRouter();
 const { showSuccess } = useAppToast();
 const confirmDanger = useConfirmDanger();
 
-const { searchInput, search, page, clearSearch } = useMenuFilters();
+const { searchInput, search, page, clearSearch } = useSearchPageQuery();
 
 const pizzasStore = usePizzasStore();
-const { page: pizzaPage, isListLoading, listError, catalogTotal } = storeToRefs(pizzasStore);
-
-function loadPizzas(): Promise<void> {
-  return pizzasStore.fetchList({
-    page: page.value,
-    limit: ADMIN_PIZZAS_PAGE_SIZE,
-    search: search.value,
-  });
-}
-
-watch([page, search], loadPizzas, { immediate: true });
-pizzasStore.fetchCatalogTotal().catch(logError("Admin catalog total load"));
+const { catalogTotal } = storeToRefs(pizzasStore);
 
 const {
   rows: pizzas,
   totalPages,
   isPending,
   hasLoadError,
-} = usePagedList({ page: pizzaPage, isLoading: isListLoading, error: listError });
+  reload: loadPizzas,
+} = usePagedList({
+  query: () => ({ page: page.value, limit: ADMIN_PIZZAS_PAGE_SIZE, search: search.value }),
+  fetch: pizzasStore.fetchList,
+  page: () => pizzasStore.page,
+  isLoading: () => pizzasStore.isListLoading,
+  error: () => pizzasStore.listError,
+});
+pizzasStore.fetchCatalogTotal().catch(logError("Admin catalog total load"));
 
 const subtitle = computed(() => {
   const total = catalogTotal.value;
@@ -85,6 +82,7 @@ function confirmDelete(pizza: Pizza): void {
     message:
       "This pizza will be permanently removed from your menu. Existing orders will not be affected.",
     confirmLabel: "Delete pizza",
+    errorSummary: "Couldn't delete the pizza",
     onConfirm: () => removePizza(pizza),
   });
 }

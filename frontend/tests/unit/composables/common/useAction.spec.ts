@@ -24,7 +24,7 @@ describe("useAction", () => {
       expect(result).toBe(5);
     });
 
-    it("re-throws the action error", async () => {
+    it("rethrows the action error", async () => {
       const error = new Error("Boom");
       const { run } = useAction(() => Promise.reject(error));
 
@@ -32,11 +32,11 @@ describe("useAction", () => {
     });
   });
 
-  describe("isRunning", () => {
-    it("is false before the action runs", () => {
+  describe("isRunning without a key", () => {
+    it("is false before the first run", () => {
       const { isRunning } = useAction(() => Promise.resolve());
 
-      expect(isRunning.value).toBe(false);
+      expect(isRunning()).toBe(false);
     });
 
     it("is true while the action is in flight", async () => {
@@ -45,7 +45,7 @@ describe("useAction", () => {
 
       const pendingRun = run();
 
-      expect(isRunning.value).toBe(true);
+      expect(isRunning()).toBe(true);
       request.resolve(undefined);
       await pendingRun;
     });
@@ -55,7 +55,7 @@ describe("useAction", () => {
 
       await run();
 
-      expect(isRunning.value).toBe(false);
+      expect(isRunning()).toBe(false);
     });
 
     it("is false after the action rejects", async () => {
@@ -63,7 +63,7 @@ describe("useAction", () => {
 
       await run().catch(() => undefined);
 
-      expect(isRunning.value).toBe(false);
+      expect(isRunning()).toBe(false);
     });
 
     it("stays true while an overlapping run is still in flight", async () => {
@@ -77,9 +77,71 @@ describe("useAction", () => {
       first.resolve(undefined);
       await firstRun;
 
-      expect(isRunning.value).toBe(true);
+      expect(isRunning()).toBe(true);
       second.resolve(undefined);
       await secondRun;
+    });
+
+    it("is true when any key is running", async () => {
+      const response = deferred<undefined>();
+      const { run, isRunning } = useAction((_id: string) => response.promise, {
+        keyOf: (id) => id,
+      });
+
+      const pendingRun = run("a");
+
+      expect(isRunning()).toBe(true);
+      response.resolve(undefined);
+      await pendingRun;
+    });
+  });
+
+  describe("isRunning with a key", () => {
+    it("marks only the running key while the action is in flight", async () => {
+      const response = deferred<undefined>();
+      const { run, isRunning, runningKeys } = useAction((_id: string) => response.promise, {
+        keyOf: (id) => id,
+      });
+
+      const pendingRun = run("a");
+      const stateWhileRunning = [isRunning("a"), isRunning("b"), [...runningKeys]];
+      response.resolve(undefined);
+      await pendingRun;
+
+      expect(stateWhileRunning).toEqual([true, false, ["a"]]);
+      expect(isRunning("a")).toBe(false);
+    });
+
+    it("keeps a key running until every overlapping run for it has finished", async () => {
+      const first = deferred<undefined>();
+      const second = deferred<undefined>();
+      const action = vi
+        .fn<(id: string) => Promise<undefined>>()
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise);
+      const { run, isRunning } = useAction(action, { keyOf: (id) => id });
+      const firstRun = run("a");
+      const secondRun = run("a");
+
+      first.resolve(undefined);
+      await firstRun;
+      const runningAfterFirst = isRunning("a");
+      second.resolve(undefined);
+      await secondRun;
+
+      expect(runningAfterFirst).toBe(true);
+      expect(isRunning("a")).toBe(false);
+    });
+
+    it("clears the key when the action rejects", async () => {
+      const failure = new Error("Conflict");
+      const { run, isRunning } = useAction((_id: string) => Promise.reject(failure), {
+        keyOf: (id) => id,
+      });
+
+      await expect(run("a")).rejects.toBe(failure);
+
+      expect(isRunning("a")).toBe(false);
     });
   });
 });

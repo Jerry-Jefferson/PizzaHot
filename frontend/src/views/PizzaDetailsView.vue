@@ -13,6 +13,7 @@ import PizzaDetailsSkeleton from "@/components/pizza/PizzaDetailsSkeleton.vue";
 import PizzaOrderPanel from "@/components/pizza/PizzaOrderPanel.vue";
 import { useAddToCart } from "@/composables/cart/useAddToCart";
 import { useAppToast } from "@/composables/common/useAppToast";
+import { useLoadState } from "@/composables/common/useLoadState";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { PendingAction } from "@/types/pizza.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
@@ -27,7 +28,7 @@ const pizzaId = computed(() => String(route.params.id));
 const pizzasStore = usePizzasStore();
 const { selected: pizza, isSelectedLoading, selectedError: error } = storeToRefs(pizzasStore);
 watch(pizzaId, pizzasStore.fetchPizza, { immediate: true });
-const isPending = computed(() => isSelectedLoading.value && pizza.value === null);
+const { isPending } = useLoadState({ data: pizza, isLoading: isSelectedLoading, error });
 const { cartQuantities, addToCart } = useAddToCart();
 
 const quantity = ref(1);

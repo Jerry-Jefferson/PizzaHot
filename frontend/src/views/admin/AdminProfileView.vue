@@ -36,7 +36,7 @@ const {
         :email-hint="ADMIN_EMAIL_HINT"
         :errors="personalInfo.errors.value"
         :form-error="personalInfo.formError.value"
-        :loading="isSavingPersonalInfo"
+        :loading="isSavingPersonalInfo()"
         @blur="personalInfo.touch"
         @submit="savePersonalInfo"
       />
@@ -47,7 +47,7 @@ const {
         v-model:confirm-password="passwordForm.form.confirmPassword"
         :errors="passwordForm.errors.value"
         :form-error="passwordForm.formError.value"
-        :loading="isChangingPassword"
+        :loading="isChangingPassword()"
         @blur="passwordForm.touch"
         @submit="updatePassword"
       />

@@ -5,10 +5,11 @@ import * as ordersApi from "@/services/api/orders";
 import type { Order } from "@/types/order.types";
 import type { Paginated, PaginationQuery } from "@/types/pagination.types";
 import { MY_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";
-import { logError } from "@/utils/logger";
 import { isFinalOrderStatus } from "@/utils/order";
 
-import { registerStoreReset } from "./reset-stores";
+import { createLatestRequest } from "./helpers/latest-request";
+import { createTotalLoader } from "./helpers/load-total";
+import { registerStoreReset } from "./helpers/reset-stores";
 
 export const useMyOrdersStore = defineStore("my-orders", () => {
   const page = ref<Paginated<Order> | null>(null);
@@ -19,8 +20,11 @@ export const useMyOrdersStore = defineStore("my-orders", () => {
   const isSelectedLoading = ref(false);
   const selectedError = ref<unknown>(null);
 
-  let latestListRequest: object | null = null;
-  let latestSelectedRequest: object | null = null;
+  const listRequest = createLatestRequest({ isLoading: isListLoading, error: listError });
+  const selectedRequest = createLatestRequest({
+    isLoading: isSelectedLoading,
+    error: selectedError,
+  });
 
   const hasActiveOrders = computed(
     () => page.value?.data.some((order) => !isFinalOrderStatus(order.status)) ?? false
@@ -29,76 +33,49 @@ export const useMyOrdersStore = defineStore("my-orders", () => {
     () => selected.value !== null && !isFinalOrderStatus(selected.value.status)
   );
 
-  async function fetchList(query: PaginationQuery): Promise<void> {
-    const request = {};
-    latestListRequest = request;
-    // Paging and polling overlap; only the latest request may write state.
-    const isLatest = (): boolean => request === latestListRequest;
-    isListLoading.value = true;
-    listError.value = null;
-    try {
-      const result = await ordersApi.listMyOrders({
-        page: query.page ?? 1,
-        limit: query.limit ?? MY_ORDERS_PAGE_SIZE,
-      });
-      if (isLatest()) {
+  function fetchList(query: PaginationQuery): Promise<void> {
+    return listRequest.run(
+      () =>
+        ordersApi.listMyOrders({
+          page: query.page ?? 1,
+          limit: query.limit ?? MY_ORDERS_PAGE_SIZE,
+        }),
+      (result) => {
         page.value = result;
       }
-    } catch (error) {
-      if (isLatest()) {
-        listError.value = error;
-      }
-    } finally {
-      if (isLatest()) {
-        isListLoading.value = false;
-      }
-    }
+    );
   }
 
-  async function fetchOrderCount(): Promise<void> {
-    try {
-      const result = await ordersApi.listMyOrders({ page: 1, limit: 1 });
-      orderCount.value = result.total;
-    } catch (error) {
-      logError("My orders count")(error);
-    }
+  const orderCountLoader = createTotalLoader({
+    request: () => ordersApi.listMyOrders({ page: 1, limit: 1 }),
+    total: orderCount,
+    context: "My orders count",
+  });
+
+  function fetchOrderCount(): Promise<void> {
+    return orderCountLoader.load();
   }
 
-  async function fetchOrder(id: string): Promise<void> {
-    const request = {};
-    latestSelectedRequest = request;
-    // Route changes and polling overlap; only the latest request may write state.
-    const isLatest = (): boolean => request === latestSelectedRequest;
+  function fetchOrder(id: string): Promise<void> {
     if (selected.value?.id !== id) {
       selected.value = null;
     }
-    isSelectedLoading.value = true;
-    selectedError.value = null;
-    try {
-      const result = await ordersApi.getMyOrder(id);
-      if (isLatest()) {
+    return selectedRequest.run(
+      () => ordersApi.getMyOrder(id),
+      (result) => {
         selected.value = result;
       }
-    } catch (error) {
-      if (isLatest()) {
-        selectedError.value = error;
-      }
-    } finally {
-      if (isLatest()) {
-        isSelectedLoading.value = false;
-      }
-    }
+    );
   }
 
   function $reset(): void {
-    latestListRequest = null;
-    latestSelectedRequest = null;
+    listRequest.cancel();
+    orderCountLoader.cancel();
+    selectedRequest.cancel();
     page.value = null;
-    isListLoading.value = false;
     listError.value = null;
     orderCount.value = null;
     selected.value = null;
-    isSelectedLoading.value = false;
     selectedError.value = null;
   }
 

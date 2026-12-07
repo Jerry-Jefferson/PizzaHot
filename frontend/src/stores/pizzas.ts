@@ -5,9 +5,10 @@ import * as pizzasApi from "@/services/api/pizzas";
 import type { Paginated } from "@/types/pagination.types";
 import type { Pizza, PizzaListQuery, PizzaPayload } from "@/types/pizza.types";
 import { MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
-import { logError } from "@/utils/logger";
 
-import { registerStoreReset } from "./reset-stores";
+import { createLatestRequest } from "./helpers/latest-request";
+import { createTotalLoader } from "./helpers/load-total";
+import { registerStoreReset } from "./helpers/reset-stores";
 
 function normalizeListQuery(query: PizzaListQuery): Required<PizzaListQuery> {
   return {
@@ -22,72 +23,56 @@ export const usePizzasStore = defineStore("pizzas", () => {
   const isListLoading = ref(false);
   const listError = ref<unknown>(null);
   const catalogTotal = ref<number | null>(null);
+  const isCatalogTotalLoading = ref(false);
   const selected = ref<Pizza | null>(null);
   const isSelectedLoading = ref(false);
   const selectedError = ref<unknown>(null);
 
+  const listRequest = createLatestRequest({ isLoading: isListLoading, error: listError });
+  const selectedRequest = createLatestRequest({
+    isLoading: isSelectedLoading,
+    error: selectedError,
+  });
   let lastListQuery: Required<PizzaListQuery> | null = null;
-  let latestListRequest: object | null = null;
-  let latestSelectedRequest: object | null = null;
 
-  async function fetchList(query: PizzaListQuery): Promise<void> {
+  function fetchList(query: PizzaListQuery): Promise<void> {
     const normalizedQuery = normalizeListQuery(query);
-    const request = {};
-    lastListQuery = normalizedQuery;
-    latestListRequest = request;
-    // Paging and searching outpace responses; only the latest request may write state.
-    const isLatest = (): boolean => request === latestListRequest;
-    isListLoading.value = true;
-    listError.value = null;
-    try {
-      const result = await pizzasApi.listPizzas(normalizedQuery);
-      if (isLatest()) {
+    // The menu and the admin list share this page with different page sizes; rows loaded for
+    // the other view must not show while this view's first page loads.
+    if (lastListQuery?.limit !== normalizedQuery.limit) {
+      page.value = null;
+      lastListQuery = null;
+    }
+    return listRequest.run(
+      () => pizzasApi.listPizzas(normalizedQuery),
+      (result) => {
         page.value = result;
+        lastListQuery = normalizedQuery;
       }
-    } catch (error) {
-      if (isLatest()) {
-        listError.value = error;
-      }
-    } finally {
-      if (isLatest()) {
-        isListLoading.value = false;
-      }
-    }
+    );
   }
 
-  async function fetchCatalogTotal(): Promise<void> {
-    try {
-      const result = await pizzasApi.listPizzas({ page: 1, limit: 1 });
-      catalogTotal.value = result.total;
-    } catch (error) {
-      logError("Pizza catalog total")(error);
-    }
+  const catalogTotalLoader = createTotalLoader({
+    request: () => pizzasApi.listPizzas({ page: 1, limit: 1 }),
+    total: catalogTotal,
+    context: "Pizza catalog total",
+    isLoading: isCatalogTotalLoading,
+  });
+
+  function fetchCatalogTotal(): Promise<void> {
+    return catalogTotalLoader.load();
   }
 
-  async function fetchPizza(id: string): Promise<void> {
-    const request = {};
-    latestSelectedRequest = request;
-    // Route changes outpace responses; only the latest request may write state.
-    const isLatest = (): boolean => request === latestSelectedRequest;
+  function fetchPizza(id: string): Promise<void> {
     if (selected.value?.id !== id) {
       selected.value = page.value?.data.find((pizza) => pizza.id === id) ?? null;
     }
-    isSelectedLoading.value = true;
-    selectedError.value = null;
-    try {
-      const result = await pizzasApi.getPizza(id);
-      if (isLatest()) {
+    return selectedRequest.run(
+      () => pizzasApi.getPizza(id),
+      (result) => {
         selected.value = result;
       }
-    } catch (error) {
-      if (isLatest()) {
-        selectedError.value = error;
-      }
-    } finally {
-      if (isLatest()) {
-        isSelectedLoading.value = false;
-      }
-    }
+    );
   }
 
   function storeSavedPizza(pizza: Pizza): Pizza {
@@ -116,9 +101,8 @@ export const usePizzasStore = defineStore("pizzas", () => {
   async function deletePizza(id: string): Promise<void> {
     await pizzasApi.deletePizza(id);
     if (selected.value?.id === id) {
-      latestSelectedRequest = null;
+      selectedRequest.cancel();
       selected.value = null;
-      isSelectedLoading.value = false;
     }
     await Promise.all([
       lastListQuery ? fetchList(lastListQuery) : Promise.resolve(),
@@ -127,15 +111,14 @@ export const usePizzasStore = defineStore("pizzas", () => {
   }
 
   function $reset(): void {
+    listRequest.cancel();
+    catalogTotalLoader.cancel();
+    selectedRequest.cancel();
     lastListQuery = null;
-    latestListRequest = null;
-    latestSelectedRequest = null;
     page.value = null;
-    isListLoading.value = false;
     listError.value = null;
     catalogTotal.value = null;
     selected.value = null;
-    isSelectedLoading.value = false;
     selectedError.value = null;
   }
 
@@ -146,6 +129,7 @@ export const usePizzasStore = defineStore("pizzas", () => {
     isListLoading,
     listError,
     catalogTotal,
+    isCatalogTotalLoading,
     selected,
     isSelectedLoading,
     selectedError,

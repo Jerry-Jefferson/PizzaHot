@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as promocodesApi from "@/services/api/promocodes";
 import { ApiError } from "@/services/errors";
+import { resetAllStores } from "@/stores/helpers/reset-stores";
 import { usePromocodesStore } from "@/stores/promocodes";
-import { resetAllStores } from "@/stores/reset-stores";
 import type { Promocode, PromocodePayload } from "@/types/promocode.types";
 
 vi.mock("@/services/api/promocodes", () => ({

@@ -12,7 +12,7 @@ import * as ordersApi from "@/services/api/orders";
 import * as usersApi from "@/services/api/users";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
-import { registerStoreReset } from "@/stores/reset-stores";
+import { registerStoreReset } from "@/stores/helpers/reset-stores";
 import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import ProfileView from "@/views/ProfileView.vue";
@@ -54,7 +54,7 @@ vi.stubGlobal(
 async function setup() {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().setUser(USER);
+  useAuthStore().user = USER;
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/profile");
   const Host = defineComponent({ setup: () => () => [h(ProfileView), h(BaseConfirmDialog)] });

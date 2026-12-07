@@ -66,7 +66,7 @@ it("returns the pizza from the catalog service for a guest", async () => {
 async function setup(path = "/cart") {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().setUser(USER);
+  useAuthStore().user = USER;
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   const wrapper = mount(CartView, {

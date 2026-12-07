@@ -2,8 +2,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as ingredientsApi from "@/services/api/ingredients";
+import { resetAllStores } from "@/stores/helpers/reset-stores";
 import { useIngredientsStore } from "@/stores/ingredients";
-import { resetAllStores } from "@/stores/reset-stores";
 import type { Ingredient } from "@/types/pizza.types";
 
 vi.mock("@/services/api/ingredients", () => ({
@@ -13,6 +13,14 @@ vi.mock("@/services/api/ingredients", () => ({
 
 const BASIL = { id: "i1", name: "Basil" } as Ingredient;
 const OREGANO = { id: "i2", name: "Oregano" } as Ingredient;
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((onResolve) => {
+    resolve = onResolve;
+  });
+  return { promise, resolve };
+}
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -50,6 +58,25 @@ describe("ingredients store", () => {
       await Promise.all([ingredients.ensureLoaded(), ingredients.ensureLoaded()]);
 
       expect(ingredientsApi.listIngredients).toHaveBeenCalledTimes(1);
+    });
+
+    it("resolves a concurrent call only after the ingredients have loaded", async () => {
+      const response = deferred<Ingredient[]>();
+      vi.mocked(ingredientsApi.listIngredients).mockReturnValue(response.promise);
+      const ingredients = useIngredientsStore();
+      const first = ingredients.ensureLoaded();
+      let isSecondSettled = false;
+      const second = ingredients.ensureLoaded().then(() => {
+        isSecondSettled = true;
+      });
+
+      await Promise.resolve();
+      const settledBeforeResponse = isSecondSettled;
+      response.resolve([BASIL]);
+      await Promise.all([first, second]);
+
+      expect(settledBeforeResponse).toBe(false);
+      expect(ingredients.items).toEqual([BASIL]);
     });
 
     it("stores the error and loads again on the next call", async () => {
@@ -110,6 +137,20 @@ describe("ingredients store", () => {
       await ingredients.ensureLoaded();
 
       expect(ingredientsApi.listIngredients).toHaveBeenCalledTimes(2);
+    });
+
+    it("drops a response that arrives after the reset", async () => {
+      const response = deferred<Ingredient[]>();
+      vi.mocked(ingredientsApi.listIngredients).mockReturnValue(response.promise);
+      const ingredients = useIngredientsStore();
+      const loading = ingredients.ensureLoaded();
+
+      resetAllStores();
+      response.resolve([BASIL]);
+      await loading;
+
+      expect(ingredients.items).toEqual([]);
+      expect(ingredients.isLoading).toBe(false);
     });
   });
 });

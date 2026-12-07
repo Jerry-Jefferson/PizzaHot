@@ -13,7 +13,7 @@ async function confirm(message: ConfirmDangerMessage): Promise<void> {
   try {
     await message.onConfirm();
   } catch (error) {
-    showError(error);
+    showError(error, message.errorSummary);
   }
 }
 

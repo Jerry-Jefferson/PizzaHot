@@ -6,7 +6,7 @@ import router from "@/router";
 import { ApiError } from "@/services/errors";
 import { handleSessionExpired, handleUnauthorized, normalizeError } from "@/services/interceptors";
 import { useAuthStore } from "@/stores/auth";
-import { registerStoreReset } from "@/stores/reset-stores";
+import { registerStoreReset } from "@/stores/helpers/reset-stores";
 import type { User } from "@/types/user.types";
 
 vi.mock("@/router", async () => {
@@ -40,7 +40,7 @@ const errorWithStatus = (status: number, url: string): AxiosError =>
 
 async function openAs(signedIn: User | null, path: string): Promise<void> {
   if (signedIn) {
-    useAuthStore().setUser(signedIn);
+    useAuthStore().user = signedIn;
   }
   await router.push(path);
 }

@@ -5,7 +5,7 @@ import * as authApi from "@/services/api/auth";
 import * as usersApi from "@/services/api/users";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
-import { registerStoreReset } from "@/stores/reset-stores";
+import { registerStoreReset } from "@/stores/helpers/reset-stores";
 import type { User } from "@/types/user.types";
 
 vi.mock("@/services/api/auth", () => ({
@@ -76,7 +76,7 @@ describe("auth store", () => {
     it("treats a 401 as a guest session", async () => {
       vi.mocked(authApi.me).mockRejectedValue(httpError(401));
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       await auth.restoreSession();
 
@@ -86,7 +86,7 @@ describe("auth store", () => {
     it("resets the stores when the previous user's session has expired", async () => {
       vi.mocked(authApi.me).mockRejectedValue(httpError(401));
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
       const resetStore = registeredStoreReset();
 
       await auth.restoreSession();
@@ -98,7 +98,7 @@ describe("auth store", () => {
       const error = httpError(500);
       vi.mocked(authApi.me).mockRejectedValue(error);
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       await expect(auth.restoreSession()).rejects.toBe(error);
       expect(auth.user).toEqual(user());
@@ -164,7 +164,7 @@ describe("auth store", () => {
         user: user({ id: "u2" }),
       });
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
       const resetStore = registeredStoreReset();
 
       await auth.signIn(CREDENTIALS);
@@ -174,10 +174,10 @@ describe("auth store", () => {
 
     it("keeps the stores when the same user is refreshed", () => {
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
       const resetStore = registeredStoreReset();
 
-      auth.setUser(user({ isEmailVerified: false }));
+      auth.user = user({ isEmailVerified: false });
 
       expect(resetStore).not.toHaveBeenCalled();
     });
@@ -198,7 +198,7 @@ describe("auth store", () => {
       vi.mocked(authApi.signOut).mockResolvedValue();
       const resetStore = registeredStoreReset();
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       await auth.signOut();
 
@@ -211,7 +211,7 @@ describe("auth store", () => {
       vi.mocked(authApi.signOut).mockRejectedValue(error);
       const resetStore = registeredStoreReset();
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       await expect(auth.signOut()).rejects.toBe(error);
       expect(auth.user).toBeNull();
@@ -224,14 +224,14 @@ describe("auth store", () => {
     ["admin", true],
   ] as const)("isAdmin for the %s role is %s", (role, expected) => {
     const auth = useAuthStore();
-    auth.setUser(user({ role }));
+    auth.user = user({ role });
 
     expect(auth.isAdmin).toBe(expected);
   });
 
   it("reflects an unverified email", () => {
     const auth = useAuthStore();
-    auth.setUser(user({ isEmailVerified: false }));
+    auth.user = user({ isEmailVerified: false });
 
     expect(auth.isEmailVerified).toBe(false);
   });
@@ -242,7 +242,7 @@ describe("auth store", () => {
     [{ name: null, surname: null }, "M", "mario@x.io"],
   ])("derives initials and display name from %o", (names, initials, displayName) => {
     const auth = useAuthStore();
-    auth.setUser(user(names));
+    auth.user = user(names);
 
     expect(auth.initials).toBe(initials);
     expect(auth.displayName).toBe(displayName);
@@ -253,7 +253,7 @@ describe("auth store", () => {
       const updatedUser = user({ name: "Luigi", surname: null });
       vi.mocked(usersApi.updateMe).mockResolvedValue(updatedUser);
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       const result = await auth.updateProfile({ name: "Luigi", surname: null, gender: null });
 
@@ -270,7 +270,7 @@ describe("auth store", () => {
       const error = httpError(400);
       vi.mocked(usersApi.updateMe).mockRejectedValue(error);
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       await expect(auth.updateProfile({ name: "Luigi", surname: null, gender: null })).rejects.toBe(
         error
@@ -281,7 +281,7 @@ describe("auth store", () => {
     it("keeps the stores when the same user is updated", async () => {
       vi.mocked(usersApi.updateMe).mockResolvedValue(user({ name: "Luigi" }));
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
       const resetStore = registeredStoreReset();
 
       await auth.updateProfile({ name: "Luigi", surname: "Rossi", gender: null });
@@ -296,7 +296,7 @@ describe("auth store", () => {
     it("sends the payload and keeps the user signed in", async () => {
       vi.mocked(usersApi.changePassword).mockResolvedValue();
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       await auth.changePassword(PASSWORDS);
 
@@ -308,7 +308,7 @@ describe("auth store", () => {
       const error = httpError(401);
       vi.mocked(usersApi.changePassword).mockRejectedValue(error);
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       await expect(auth.changePassword(PASSWORDS)).rejects.toBe(error);
       expect(auth.user).toEqual(user());
@@ -319,7 +319,7 @@ describe("auth store", () => {
     it("deletes the account, signs out locally and resets the stores", async () => {
       vi.mocked(usersApi.deleteMe).mockResolvedValue();
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
       const resetStore = registeredStoreReset();
 
       await auth.deleteAccount();
@@ -334,7 +334,7 @@ describe("auth store", () => {
       const error = httpError(500);
       vi.mocked(usersApi.deleteMe).mockRejectedValue(error);
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
       const resetStore = registeredStoreReset();
 
       await expect(auth.deleteAccount()).rejects.toBe(error);
@@ -345,7 +345,7 @@ describe("auth store", () => {
 
   it("reset signs the user out locally without calling the API", () => {
     const auth = useAuthStore();
-    auth.setUser(user());
+    auth.user = user();
 
     auth.reset();
 

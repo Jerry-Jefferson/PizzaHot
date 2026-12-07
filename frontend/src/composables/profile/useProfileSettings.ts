@@ -1,5 +1,4 @@
 import { storeToRefs } from "pinia";
-import type { ComputedRef } from "vue";
 
 import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
@@ -10,8 +9,8 @@ import { useAuthStore } from "@/stores/auth";
 interface ProfileSettings {
   personalInfo: ReturnType<typeof usePersonalInfoForm>;
   passwordForm: ReturnType<typeof useChangePasswordForm>;
-  isSavingPersonalInfo: ComputedRef<boolean>;
-  isChangingPassword: ComputedRef<boolean>;
+  isSavingPersonalInfo: () => boolean;
+  isChangingPassword: () => boolean;
   savePersonalInfo: () => Promise<void>;
   updatePassword: () => Promise<void>;
 }
@@ -28,7 +27,7 @@ export function useProfileSettings(): ProfileSettings {
   const { run: changePassword, isRunning: isChangingPassword } = useAction(auth.changePassword);
 
   async function savePersonalInfo(): Promise<void> {
-    if (isSavingPersonalInfo.value || !(await personalInfo.validate())) {
+    if (isSavingPersonalInfo() || !(await personalInfo.validate())) {
       return;
     }
     try {
@@ -40,7 +39,7 @@ export function useProfileSettings(): ProfileSettings {
   }
 
   async function updatePassword(): Promise<void> {
-    if (isChangingPassword.value || !(await passwordForm.validate())) {
+    if (isChangingPassword() || !(await passwordForm.validate())) {
       return;
     }
     try {

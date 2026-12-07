@@ -14,6 +14,7 @@ import PromoCodeField from "@/components/cart/PromoCodeField.vue";
 import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
+import { useLoadState } from "@/composables/common/useLoadState";
 import { useCartStore } from "@/stores/cart";
 import type { CartItem } from "@/types/cart.types";
 import { FALLBACK_ERROR_MESSAGE } from "@/utils/constants/errors.constants";
@@ -29,7 +30,7 @@ const confirmDanger = useConfirmDanger();
 
 const cartStore = useCartStore();
 const { cart, error, itemCount } = storeToRefs(cartStore);
-cartStore.ensureLoaded().catch(logError("Cart load"));
+cartStore.refreshIfIdle().catch(logError("Cart load"));
 const { run: clearCart, isRunning: isClearing } = useAction(cartStore.clear);
 const { run: applyPromocode, isRunning: isApplyingPromocode } = useAction(cartStore.applyPromocode);
 const { run: removePromocode, isRunning: isRemovingPromocode } = useAction(
@@ -40,12 +41,12 @@ const promoInput = ref("");
 const promoError = ref<string | null>(null);
 
 const items = computed(() => cart.value?.cartItems ?? []);
-const hasLoadError = computed(() => error.value !== null && cart.value === null);
+const { hasLoadError } = useLoadState({ data: cart, isLoading: false, error });
 const isEmpty = computed(() => cart.value !== null && items.value.length === 0);
 const itemCountCaption = computed(
   () => `(${formatCount(itemCount.value, "item")})`
 );
-const isPromoBusy = computed(() => isApplyingPromocode.value || isRemovingPromocode.value);
+const isPromoBusy = computed(() => isApplyingPromocode() || isRemovingPromocode());
 
 watch(promoInput, () => {
   promoError.value = null;
@@ -106,6 +107,7 @@ function confirmClearCart(): void {
     title: "Clear cart?",
     message: "All pizzas will be removed from your cart.",
     confirmLabel: "Clear cart",
+    errorSummary: "Couldn't clear the cart",
     onConfirm: () => clearCart(),
   });
 }
@@ -138,7 +140,7 @@ function confirmClearCart(): void {
           size="sm"
           icon="pi pi-trash"
           label="Clear cart"
-          :disabled="isClearing"
+          :disabled="isClearing()"
           @click="confirmClearCart"
         />
       </header>
@@ -176,7 +178,7 @@ function confirmClearCart(): void {
               v-for="item in items"
               :key="item.id"
               :item="item"
-              :disabled="isClearing"
+              :disabled="isClearing()"
               @update-quantity="updateQuantity(item, $event)"
               @remove="remove(item)"
             />

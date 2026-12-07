@@ -9,7 +9,8 @@ import { CART_CLEAR_REFETCH_DELAY_MS } from "@/utils/constants/order.constants";
 import { logError } from "@/utils/logger";
 
 import { useAuthStore } from "./auth";
-import { registerStoreReset } from "./reset-stores";
+import { createLatestRequest } from "./helpers/latest-request";
+import { registerStoreReset } from "./helpers/reset-stores";
 
 function upsertCartItem(cart: Cart | null, item: CartItem): Cart | null {
   if (!cart) {
@@ -59,38 +60,27 @@ export const useCartStore = defineStore("cart", () => {
   // cannot overwrite optimistic quantities; the update that brings it back to 0 refreshes once.
   let pendingQuantityUpdates = 0;
   let session = {};
-  let latestFetch: object | null = null;
+  const cartRequest = createLatestRequest({ error });
   let inFlightFetch: Promise<void> | null = null;
   let refreshAfterOrderTimer: ReturnType<typeof setTimeout> | undefined;
 
-  async function load(request: object): Promise<void> {
-    // Mutations and remounts overlap; only the latest fetch may write state.
-    const isLatest = (): boolean => request === latestFetch;
-    error.value = null;
-    try {
-      const result = await cartApi.getCart();
-      if (isLatest() && pendingQuantityUpdates === 0) {
-        cart.value = result;
-      }
-    } catch (fetchError) {
-      if (isLatest()) {
-        error.value = fetchError;
-      }
-    } finally {
-      if (isLatest()) {
-        inFlightFetch = null;
-      }
-    }
-  }
-
   function refresh(): Promise<void> {
-    const request = {};
-    latestFetch = request;
-    inFlightFetch = load(request);
-    return inFlightFetch;
+    const request = cartRequest
+      .run(cartApi.getCart, (result) => {
+        if (pendingQuantityUpdates === 0) {
+          cart.value = result;
+        }
+      })
+      .finally(() => {
+        if (inFlightFetch === request) {
+          inFlightFetch = null;
+        }
+      });
+    inFlightFetch = request;
+    return request;
   }
 
-  function ensureLoaded(): Promise<void> {
+  function refreshIfIdle(): Promise<void> {
     if (!auth.isAuthenticated) {
       return Promise.resolve();
     }
@@ -98,7 +88,7 @@ export const useCartStore = defineStore("cart", () => {
   }
 
   function dropInFlightFetch(): void {
-    latestFetch = null;
+    cartRequest.cancel();
     inFlightFetch = null;
   }
 
@@ -202,7 +192,7 @@ export const useCartStore = defineStore("cart", () => {
     cart,
     error,
     itemCount,
-    ensureLoaded,
+    refreshIfIdle,
     refresh,
     addItem,
     updateQuantity,

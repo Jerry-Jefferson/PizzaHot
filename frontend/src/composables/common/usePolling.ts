@@ -2,7 +2,15 @@ import { onScopeDispose, watch } from "vue";
 
 import { logError } from "@/utils/logger";
 
-export function usePolling(poll: () => Promise<void>, interval: () => number | false): void {
+interface PollingOptions {
+  immediate?: boolean;
+}
+
+export function usePolling(
+  poll: () => Promise<void>,
+  interval: () => number | false,
+  { immediate = false }: PollingOptions = {}
+): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let isPolling = false;
   let isDisposed = false;
@@ -45,7 +53,12 @@ export function usePolling(poll: () => Promise<void>, interval: () => number | f
     }
   }
 
-  watch(interval, schedule, { immediate: true });
+  watch(interval, schedule);
+  if (immediate) {
+    tick();
+  } else {
+    schedule();
+  }
   document.addEventListener("visibilitychange", handleVisibilityChange);
 
   onScopeDispose(() => {

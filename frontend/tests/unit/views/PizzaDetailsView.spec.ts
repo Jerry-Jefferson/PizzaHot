@@ -9,6 +9,7 @@ import * as cartApi from "@/services/api/cart";
 import * as pizzasApi from "@/services/api/pizzas";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
+import { useCartStore } from "@/stores/cart";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { Cart } from "@/types/cart.types";
 import type { Paginated } from "@/types/pagination.types";
@@ -77,7 +78,9 @@ async function setup({
     usePizzasStore().page = menuPage;
   }
   if (signedIn) {
-    useAuthStore().setUser({ id: "u1", role: "user", email: "a@b.c" } as User);
+    useAuthStore().user = { id: "u1", role: "user", email: "a@b.c" } as User;
+    await useCartStore().refresh();
+    vi.mocked(cartApi.getCart).mockClear();
   }
   const router = createRouter({
     history: webHistory ? createWebHistory() : createMemoryHistory(),

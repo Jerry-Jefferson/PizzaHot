@@ -171,7 +171,11 @@ describe("AdminUsersView", () => {
   it("lists users with email, role, verification and join date", async () => {
     const { wrapper } = await setup();
 
-    expect(usersApi.listUsers).toHaveBeenCalledWith({ page: 1, limit: ADMIN_USERS_PAGE_SIZE });
+    expect(usersApi.listUsers).toHaveBeenCalledWith({
+      page: 1,
+      limit: ADMIN_USERS_PAGE_SIZE,
+      search: "",
+    });
     expect(cells(wrapper, "user-name")).toEqual([
       "Ada Lovelace",
       "Alan Turing",

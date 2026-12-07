@@ -18,7 +18,7 @@ const ADMIN = { id: "a1", role: "admin", email: "admin@x.io", name: "Ada" } as U
 async function setup() {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().setUser(ADMIN);
+  useAuthStore().user = ADMIN;
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/admin");
   const wrapper = mount(AdminLayout, {

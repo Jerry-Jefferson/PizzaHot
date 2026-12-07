@@ -34,7 +34,7 @@ async function focusFirstInvalidField(): Promise<void> {
 }
 
 async function submit(): Promise<void> {
-  if (isSubmitting.value) {
+  if (isSubmitting()) {
     return;
   }
   if (!(await validate())) {
@@ -66,7 +66,7 @@ async function submit(): Promise<void> {
       v-model:confirm-password="form.confirmPassword"
       :errors="errors"
       :form-error="formError"
-      :loading="isSubmitting"
+      :loading="isSubmitting()"
       @blur="touch"
       @submit="submit"
     />

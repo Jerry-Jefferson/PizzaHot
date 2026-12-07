@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as analyticsApi from "@/services/api/analytics";
 import { useAnalyticsStore } from "@/stores/analytics";
-import { resetAllStores } from "@/stores/reset-stores";
+import { resetAllStores } from "@/stores/helpers/reset-stores";
 import type { MostOrderedPizza, UserAboveAverageCheck } from "@/types/analytics.types";
 
 vi.mock("@/services/api/analytics", () => ({
@@ -74,11 +74,39 @@ describe("analytics store", () => {
       const analytics = useAnalyticsStore();
 
       await analytics.fetchPopularPizza(3, 2026);
-      await analytics.fetchPopularPizza(4, 2026);
+      await analytics.fetchPopularPizza(3, 2026);
 
       expect(analytics.popularPizzaError).toBe(failure);
       expect(analytics.popularPizza).toEqual(DIAVOLA);
       expect(analytics.isPopularPizzaLoading).toBe(false);
+    });
+
+    it("drops another month's pizza while a different month loads", async () => {
+      const april = deferred<MostOrderedPizza | null>();
+      vi.mocked(analyticsApi.getPopularPizza)
+        .mockResolvedValueOnce(DIAVOLA)
+        .mockReturnValueOnce(april.promise);
+      const analytics = useAnalyticsStore();
+      await analytics.fetchPopularPizza(3, 2026);
+
+      const loading = analytics.fetchPopularPizza(4, 2026);
+      const pizzaWhileLoading = analytics.popularPizza;
+      april.resolve(null);
+      await loading;
+
+      expect(pizzaWhileLoading).toBeNull();
+    });
+
+    it("shows no pizza when a different month fails to load", async () => {
+      vi.mocked(analyticsApi.getPopularPizza)
+        .mockResolvedValueOnce(DIAVOLA)
+        .mockRejectedValueOnce(new Error("Network Error"));
+      const analytics = useAnalyticsStore();
+      await analytics.fetchPopularPizza(3, 2026);
+
+      await analytics.fetchPopularPizza(4, 2026);
+
+      expect(analytics.popularPizza).toBeNull();
     });
 
     it("clears the previous error when it fetches again", async () => {

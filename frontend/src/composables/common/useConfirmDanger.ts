@@ -9,6 +9,7 @@ export interface ConfirmDangerOptions {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  errorSummary?: string;
   onConfirm: () => unknown;
   onCancel?: () => void;
 }
@@ -16,6 +17,7 @@ export interface ConfirmDangerOptions {
 export interface ConfirmDangerMessage extends ConfirmationOptions {
   closeOnEscape: boolean;
   isConfirming: boolean;
+  errorSummary?: string;
   onConfirm: () => Promise<void>;
 }
 
@@ -49,6 +51,7 @@ export function useConfirmDanger(): (options: ConfirmDangerOptions) => void {
     message,
     confirmLabel = "Delete",
     cancelLabel = "Cancel",
+    errorSummary,
     onConfirm,
     onCancel,
   }) => {
@@ -64,6 +67,7 @@ export function useConfirmDanger(): (options: ConfirmDangerOptions) => void {
       rejectLabel: cancelLabel,
       closeOnEscape: true,
       isConfirming: false,
+      errorSummary,
       onConfirm: async () => {
         if (confirmation.isConfirming) {
           return;

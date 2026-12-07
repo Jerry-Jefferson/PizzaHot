@@ -5,10 +5,14 @@ import { usePolling } from "@/composables/common/usePolling";
 
 const INTERVAL_MS = 1_000;
 
-function startPolling(poll: () => Promise<void>, interval: () => number | false) {
+function startPolling(
+  poll: () => Promise<void>,
+  interval: () => number | false,
+  options: { immediate?: boolean } = {}
+) {
   const scope = effectScope();
   scope.run(() => {
-    usePolling(poll, interval);
+    usePolling(poll, interval, options);
   });
   return scope;
 }
@@ -44,6 +48,24 @@ describe("usePolling", () => {
     await vi.advanceTimersByTimeAsync(INTERVAL_MS - 1);
 
     expect(poll).not.toHaveBeenCalled();
+  });
+
+  it("polls right away with immediate and then once per interval", async () => {
+    const poll = vi.fn(() => Promise.resolve());
+    startPolling(poll, () => INTERVAL_MS, { immediate: true });
+
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
+    expect(poll).toHaveBeenCalledTimes(2);
+  });
+
+  it("polls once with immediate while the interval is false", async () => {
+    const poll = vi.fn(() => Promise.resolve());
+    startPolling(poll, () => false, { immediate: true });
+
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS * 3);
+
+    expect(poll).toHaveBeenCalledOnce();
   });
 
   it("does not poll while the interval is false", async () => {

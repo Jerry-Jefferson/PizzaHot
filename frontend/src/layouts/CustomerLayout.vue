@@ -24,7 +24,7 @@ watch(
   () => user.value?.id,
   (userId) => {
     if (userId) {
-      cartStore.ensureLoaded().catch(logError("Cart load"));
+      cartStore.refreshIfIdle().catch(logError("Cart load"));
     }
   },
   { immediate: true }
@@ -44,7 +44,7 @@ const currentRouteName = computed(() => (typeof route.name === "string" ? route.
     />
     <EmailVerificationBanner
       v-if="isAuthenticated && !isEmailVerified"
-      :loading="isRefreshing"
+      :loading="isRefreshing()"
       @refresh="refreshSession"
     />
     <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">

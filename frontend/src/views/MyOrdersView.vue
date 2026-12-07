@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
-import { computed, watch } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { RouterLink } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
@@ -10,34 +9,16 @@ import BasePagination from "@/components/base/BasePagination.vue";
 import IconCircle from "@/components/icon/IconCircle.vue";
 import OrderListCard from "@/components/order/OrderListCard.vue";
 import { usePagedList } from "@/composables/common/usePagedList";
+import { usePageQuery } from "@/composables/common/usePageQuery";
 import { usePolling } from "@/composables/common/usePolling";
 import { useMyOrdersStore } from "@/stores/my-orders";
-import { MY_ORDERS_PAGE_SIZE, ORDER_POLL_INTERVAL_MS } from "@/utils/constants/order.constants";
+import { ORDER_POLL_INTERVAL_MS } from "@/utils/constants/order.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { logError } from "@/utils/logger";
-import { parsePageQuery } from "@/utils/route-query";
 
-const route = useRoute();
-const router = useRouter();
-
-const page = computed({
-  get: () => parsePageQuery(route.query.page),
-  set: (value: number) => {
-    router
-      .push({ query: { ...route.query, page: value > 1 ? String(value) : undefined } })
-      .catch(logError("My orders page navigation"));
-  },
-});
+const page = usePageQuery();
 
 const myOrders = useMyOrdersStore();
-const { page: ordersPage, isListLoading, listError, hasActiveOrders } = storeToRefs(myOrders);
-
-function loadOrders(): Promise<void> {
-  return myOrders.fetchList({ page: page.value, limit: MY_ORDERS_PAGE_SIZE });
-}
-
-watch(page, loadOrders, { immediate: true });
-usePolling(loadOrders, () => (hasActiveOrders.value ? ORDER_POLL_INTERVAL_MS : false));
+const { hasActiveOrders } = storeToRefs(myOrders);
 
 const {
   rows: orders,
@@ -45,7 +26,15 @@ const {
   isPending,
   hasLoadError,
   isEmpty,
-} = usePagedList({ page: ordersPage, isLoading: isListLoading, error: listError });
+  reload: loadOrders,
+} = usePagedList({
+  query: () => ({ page: page.value }),
+  fetch: myOrders.fetchList,
+  page: () => myOrders.page,
+  isLoading: () => myOrders.isListLoading,
+  error: () => myOrders.listError,
+});
+usePolling(loadOrders, () => (hasActiveOrders.value ? ORDER_POLL_INTERVAL_MS : false));
 </script>
 
 <template>

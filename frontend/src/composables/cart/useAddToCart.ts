@@ -1,13 +1,13 @@
 import { storeToRefs } from "pinia";
-import { computed, type ComputedRef, reactive } from "vue";
+import { computed, type ComputedRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useAuthStore } from "@/stores/auth";
 import { useCartStore } from "@/stores/cart";
 import type { Pizza } from "@/types/pizza.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { logError } from "@/utils/logger";
 
 interface AddToCart {
   cartQuantities: ComputedRef<Record<string, number>>;
@@ -23,9 +23,12 @@ export function useAddToCart(): AddToCart {
 
   const cartStore = useCartStore();
   const { cart } = storeToRefs(cartStore);
-  cartStore.ensureLoaded().catch(logError("Cart load"));
 
-  const addingPizzaIds = reactive(new Set<string>());
+  const {
+    run: addItem,
+    isRunning: isAdding,
+    runningKeys: addingPizzaIds,
+  } = useAction(cartStore.addItem, { keyOf: (payload) => payload.pizzaId });
 
   const cartQuantities = computed(() =>
     Object.fromEntries(
@@ -40,18 +43,15 @@ export function useAddToCart(): AddToCart {
       await router.push({ name: ROUTES.SIGN_IN.NAME, query: { redirect: route.fullPath } });
       return false;
     }
-    if (addingPizzaIds.has(pizza.id)) {
+    if (isAdding(pizza.id)) {
       return false;
     }
-    addingPizzaIds.add(pizza.id);
     try {
-      await cartStore.addItem({ pizzaId: pizza.id, quantity });
+      await addItem({ pizzaId: pizza.id, quantity });
       return true;
     } catch (error) {
       showError(error, "Couldn't add to cart");
       return false;
-    } finally {
-      addingPizzaIds.delete(pizza.id);
     }
   }
 

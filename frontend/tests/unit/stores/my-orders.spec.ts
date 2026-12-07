@@ -2,8 +2,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as ordersApi from "@/services/api/orders";
+import { resetAllStores } from "@/stores/helpers/reset-stores";
 import { useMyOrdersStore } from "@/stores/my-orders";
-import { resetAllStores } from "@/stores/reset-stores";
 import { type Order, OrderStatus } from "@/types/order.types";
 import type { Paginated } from "@/types/pagination.types";
 import { MY_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";

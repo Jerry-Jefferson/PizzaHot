@@ -5,7 +5,7 @@ import * as cartApi from "@/services/api/cart";
 import * as ordersApi from "@/services/api/orders";
 import { useAuthStore } from "@/stores/auth";
 import { useCartStore } from "@/stores/cart";
-import { resetAllStores } from "@/stores/reset-stores";
+import { resetAllStores } from "@/stores/helpers/reset-stores";
 import type { Cart, CartItem } from "@/types/cart.types";
 import type { CreateOrderPayload, Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
@@ -58,14 +58,14 @@ function deferred<T>() {
 }
 
 function signIn(id = "u1"): void {
-  useAuthStore().setUser({ id, role: "user", email: `${id}@x.io` } as User);
+  useAuthStore().user = { id, role: "user", email: `${id}@x.io` } as User;
 }
 
 async function loadedCart(cart: Cart) {
   signIn();
   vi.mocked(cartApi.getCart).mockResolvedValueOnce(cart);
   const store = useCartStore();
-  await store.ensureLoaded();
+  await store.refreshIfIdle();
   vi.mocked(cartApi.getCart).mockClear();
   return store;
 }
@@ -81,11 +81,11 @@ afterEach(() => {
 });
 
 describe("cart store", () => {
-  describe("ensureLoaded", () => {
+  describe("refreshIfIdle", () => {
     it("does nothing for a guest", async () => {
       const store = useCartStore();
 
-      await store.ensureLoaded();
+      await store.refreshIfIdle();
 
       expect(cartApi.getCart).not.toHaveBeenCalled();
       expect(store.cart).toBeNull();
@@ -96,7 +96,7 @@ describe("cart store", () => {
       vi.mocked(cartApi.getCart).mockResolvedValue(cartWith(item("p1", 2)));
       const store = useCartStore();
 
-      await store.ensureLoaded();
+      await store.refreshIfIdle();
 
       expect(store.cart).toEqual(cartWith(item("p1", 2)));
     });
@@ -106,7 +106,7 @@ describe("cart store", () => {
       vi.mocked(cartApi.getCart).mockResolvedValue(cartWith());
       const store = useCartStore();
 
-      await Promise.all([store.ensureLoaded(), store.ensureLoaded()]);
+      await Promise.all([store.refreshIfIdle(), store.refreshIfIdle()]);
 
       expect(cartApi.getCart).toHaveBeenCalledOnce();
     });
@@ -115,7 +115,7 @@ describe("cart store", () => {
       const store = await loadedCart(cartWith());
       vi.mocked(cartApi.getCart).mockResolvedValue(cartWith(item("p1", 1)));
 
-      await store.ensureLoaded();
+      await store.refreshIfIdle();
 
       expect(cartApi.getCart).toHaveBeenCalledOnce();
       expect(store.cart).toEqual(cartWith(item("p1", 1)));

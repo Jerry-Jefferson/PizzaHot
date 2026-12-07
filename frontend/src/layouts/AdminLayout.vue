@@ -8,20 +8,18 @@ import AdminSidebar from "@/components/layout/AdminSidebar.vue";
 import AdminTopbar from "@/components/layout/AdminTopbar.vue";
 import { useSignOut } from "@/composables/auth/useSignOut";
 import { usePolling } from "@/composables/common/usePolling";
-import { useAdminOrdersStore } from "@/stores/admin-orders";
+import { useAllOrdersStore } from "@/stores/all-orders";
 import { useAuthStore } from "@/stores/auth";
 import { PENDING_ORDERS_REFETCH_MS } from "@/utils/constants/order.constants";
-import { logError } from "@/utils/logger";
 
 const route = useRoute();
 const { user } = storeToRefs(useAuthStore());
 const { signOut } = useSignOut();
 
-const adminOrders = useAdminOrdersStore();
-const { pendingCount: loadedPendingCount } = storeToRefs(adminOrders);
+const allOrders = useAllOrdersStore();
+const { pendingCount: loadedPendingCount } = storeToRefs(allOrders);
 const pendingCount = computed(() => loadedPendingCount.value ?? 0);
-adminOrders.fetchPendingCount().catch(logError("Pending orders count load"));
-usePolling(adminOrders.fetchPendingCount, () => PENDING_ORDERS_REFETCH_MS);
+usePolling(allOrders.fetchPendingCount, () => PENDING_ORDERS_REFETCH_MS, { immediate: true });
 
 const isDrawerOpen = ref(false);
 

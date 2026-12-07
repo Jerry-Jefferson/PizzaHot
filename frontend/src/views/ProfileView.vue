@@ -46,6 +46,7 @@ function confirmDeleteAccount(): void {
     message:
       "This will permanently delete your account and sign you out. This action cannot be undone.",
     confirmLabel: "Delete account",
+    errorSummary: "Couldn't delete your account",
     onConfirm: deleteAccount,
   });
 }
@@ -65,7 +66,7 @@ function confirmDeleteAccount(): void {
         :email="user.email"
         :errors="personalInfo.errors.value"
         :form-error="personalInfo.formError.value"
-        :loading="isSavingPersonalInfo"
+        :loading="isSavingPersonalInfo()"
         @blur="personalInfo.touch"
         @submit="savePersonalInfo"
       />
@@ -78,7 +79,7 @@ function confirmDeleteAccount(): void {
         v-model:confirm-password="passwordForm.form.confirmPassword"
         :errors="passwordForm.errors.value"
         :form-error="passwordForm.formError.value"
-        :loading="isChangingPassword"
+        :loading="isChangingPassword()"
         @blur="passwordForm.touch"
         @submit="updatePassword"
       />

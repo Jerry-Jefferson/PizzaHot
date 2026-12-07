@@ -11,7 +11,7 @@ import * as ordersApi from "@/services/api/orders";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
 import { useCartStore } from "@/stores/cart";
-import { resetAllStores } from "@/stores/reset-stores";
+import { resetAllStores } from "@/stores/helpers/reset-stores";
 import type { Cart, CartItem } from "@/types/cart.types";
 import type { FieldErrors } from "@/types/form.types";
 import type { Order } from "@/types/order.types";
@@ -76,7 +76,7 @@ let wrapper: VueWrapper | undefined;
 async function setup() {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().setUser(USER);
+  useAuthStore().user = USER;
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/checkout");
   wrapper = mount(CheckoutView, {
@@ -226,7 +226,7 @@ describe("CheckoutView", () => {
       httpError(403, "Email is not verified. Please verify your email first.")
     );
     const { wrapper, router } = await setup();
-    useAuthStore().setUser({ ...USER, isEmailVerified: false });
+    useAuthStore().user = { ...USER, isEmailVerified: false };
 
     await wrapper.get("input[value='pickup']").setValue(true);
     await placeOrder(wrapper);

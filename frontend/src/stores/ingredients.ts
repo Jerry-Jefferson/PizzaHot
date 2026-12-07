@@ -4,7 +4,7 @@ import { ref } from "vue";
 import * as ingredientsApi from "@/services/api/ingredients";
 import type { Ingredient } from "@/types/pizza.types";
 
-import { registerStoreReset } from "./reset-stores";
+import { registerStoreReset } from "./helpers/reset-stores";
 
 export const useIngredientsStore = defineStore("ingredients", () => {
   const items = ref<Ingredient[]>([]);
@@ -12,21 +12,37 @@ export const useIngredientsStore = defineStore("ingredients", () => {
   const error = ref<unknown>(null);
 
   let isLoaded = false;
+  let inFlightLoad: Promise<void> | null = null;
+  let session = {};
 
-  async function ensureLoaded(): Promise<void> {
-    if (isLoaded || isLoading.value) {
-      return;
-    }
+  async function load(): Promise<void> {
+    const startedIn = session;
     isLoading.value = true;
     error.value = null;
     try {
-      items.value = await ingredientsApi.listIngredients();
-      isLoaded = true;
+      const result = await ingredientsApi.listIngredients();
+      if (startedIn === session) {
+        items.value = result;
+        isLoaded = true;
+      }
     } catch (loadError) {
-      error.value = loadError;
+      if (startedIn === session) {
+        error.value = loadError;
+      }
     } finally {
-      isLoading.value = false;
+      if (startedIn === session) {
+        isLoading.value = false;
+        inFlightLoad = null;
+      }
     }
+  }
+
+  function ensureLoaded(): Promise<void> {
+    if (isLoaded) {
+      return Promise.resolve();
+    }
+    inFlightLoad ??= load();
+    return inFlightLoad;
   }
 
   async function createIngredient(name: string): Promise<Ingredient> {
@@ -36,7 +52,9 @@ export const useIngredientsStore = defineStore("ingredients", () => {
   }
 
   function $reset(): void {
+    session = {};
     isLoaded = false;
+    inFlightLoad = null;
     items.value = [];
     isLoading.value = false;
     error.value = null;

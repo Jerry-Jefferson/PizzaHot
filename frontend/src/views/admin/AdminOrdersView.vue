@@ -2,7 +2,7 @@
 import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import Skeleton from "primevue/skeleton";
-import { computed, watch } from "vue";
+import { computed } from "vue";
 
 import AdminOrderDetailsModal from "@/components/admin/AdminOrderDetailsModal.vue";
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -18,7 +18,7 @@ import { usePagedList } from "@/composables/common/usePagedList";
 import { useOrderCustomers } from "@/composables/orders/useOrderCustomers";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
 import { useOrderFilters } from "@/composables/orders/useOrderFilters";
-import { useAdminOrdersStore } from "@/stores/admin-orders";
+import { useAllOrdersStore } from "@/stores/all-orders";
 import type { Order } from "@/types/order.types";
 import { DELIVERY_TYPE_LABELS, PAYMENT_METHOD_META } from "@/utils/constants/order.constants";
 import { formatDateTime, formatPrice, pluralize, shortId } from "@/utils/format";
@@ -28,23 +28,27 @@ import { getCustomerLabel } from "@/utils/user";
 const { status, delivery, paymentMethod, page, hasFilters, searchQuery, clearFilters } =
   useOrderFilters();
 
-const adminOrders = useAdminOrdersStore();
-const { searchResult, isSearchLoading, searchError, totalCount } = storeToRefs(adminOrders);
-
-function loadOrders(): Promise<void> {
-  return adminOrders.search(searchQuery.value);
-}
-
-watch(searchQuery, loadOrders, { immediate: true });
-adminOrders.fetchTotalCount().catch(logError("Orders total count load"));
-const { selectedOrder, detailsVisible, updating, openOrder, changeStatus } = useOrderDetails();
+const allOrders = useAllOrdersStore();
+const { totalCount } = storeToRefs(allOrders);
 
 const {
   rows: orders,
   totalPages,
   isPending,
   hasLoadError,
-} = usePagedList({ page: searchResult, isLoading: isSearchLoading, error: searchError });
+  reload: loadOrders,
+} = usePagedList({
+  query: () => searchQuery.value,
+  fetch: allOrders.search,
+  page: () => allOrders.searchResult,
+  isLoading: () => allOrders.isSearchLoading,
+  error: () => allOrders.searchError,
+});
+allOrders.fetchTotalCount().catch(logError("Orders total count load"));
+
+const { selectedOrder, detailsVisible, updating, openOrder, changeStatus } = useOrderDetails({
+  onStatusChanged: loadOrders,
+});
 
 const { customerOf } = useOrderCustomers(() =>
   selectedOrder.value ? [...orders.value, selectedOrder.value] : orders.value
@@ -172,7 +176,7 @@ const subtitle = computed(() => {
       v-model:visible="detailsVisible"
       :order="selectedOrder"
       :customer="customerOf(selectedOrder)"
-      :updating="updating"
+      :updating="updating()"
       @change-status="changeStatus"
     />
   </section>

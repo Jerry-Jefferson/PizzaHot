@@ -85,7 +85,7 @@ let wrapper: VueWrapper | undefined;
 async function setup() {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().setUser({ id: "u1", role: "user", email: "a@b.c" } as User);
+  useAuthStore().user = { id: "u1", role: "user", email: "a@b.c" } as User;
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/cart");
   const Host = defineComponent({ setup: () => () => [h(CartView), h(BaseConfirmDialog)] });

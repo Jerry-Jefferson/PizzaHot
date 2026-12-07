@@ -8,7 +8,8 @@ import { useAddToCart } from "@/composables/cart/useAddToCart";
 import { routes } from "@/router/routes";
 import * as cartApi from "@/services/api/cart";
 import { useAuthStore } from "@/stores/auth";
-import { resetAllStores } from "@/stores/reset-stores";
+import { useCartStore } from "@/stores/cart";
+import { resetAllStores } from "@/stores/helpers/reset-stores";
 import type { Cart, CartItem } from "@/types/cart.types";
 import type { Pizza } from "@/types/pizza.types";
 import type { User } from "@/types/user.types";
@@ -49,7 +50,9 @@ async function setup({ signedIn = true } = {}) {
   const pinia = createPinia();
   setActivePinia(pinia);
   if (signedIn) {
-    useAuthStore().setUser({ id: "u1", role: "user", email: "a@b.c" } as User);
+    useAuthStore().user = { id: "u1", role: "user", email: "a@b.c" } as User;
+    await useCartStore().refresh();
+    vi.mocked(cartApi.getCart).mockClear();
   }
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/pizzas/p1?from=menu");
@@ -86,10 +89,18 @@ describe("useAddToCart", () => {
       expect(cartQuantities.value).toEqual({ p1: 2 });
     });
 
-    it("does not load the cart for a guest", async () => {
-      const { cartQuantities } = await setup({ signedIn: false });
+    it("does not fetch the cart itself and reads what the layout loaded", async () => {
+      vi.mocked(cartApi.getCart).mockResolvedValue(cartWith(item("p1", 3)));
+
+      const { cartQuantities } = await setup();
 
       expect(cartApi.getCart).not.toHaveBeenCalled();
+      expect(cartQuantities.value).toEqual({ p1: 3 });
+    });
+
+    it("is empty for a guest", async () => {
+      const { cartQuantities } = await setup({ signedIn: false });
+
       expect(cartQuantities.value).toEqual({});
     });
   });
