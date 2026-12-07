@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import { computed } from "vue";
 import { useRouter } from "vue-router";
@@ -10,40 +11,48 @@ import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import MenuSearchBar from "@/components/pizza/MenuSearchBar.vue";
-import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
-import { useDeletePizza, usePizzas } from "@/composables/catalog/usePizzas";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
+import { usePagedList } from "@/composables/common/usePagedList";
+import { useSearchPageQuery } from "@/composables/common/useSearchPageQuery";
+import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { ADMIN_PIZZAS_PAGE_SIZE } from "@/utils/constants/pizza.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { formatPrice } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
+import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
 
 const router = useRouter();
 const { showSuccess } = useAppToast();
 const confirmDanger = useConfirmDanger();
 
-const { searchInput, search, page, clearSearch } = useMenuFilters();
+const { searchInput, search, page, clearSearch } = useSearchPageQuery();
 
-const pizzasQuery = usePizzas(() => ({
-  page: page.value,
-  limit: ADMIN_PIZZAS_PAGE_SIZE,
-  search: search.value,
-}));
-const catalogQuery = usePizzas({ page: 1, limit: 1 });
-const deletePizza = useDeletePizza();
+const pizzasStore = usePizzasStore();
+const { catalogTotal } = storeToRefs(pizzasStore);
 
-const pizzas = computed(() => pizzasQuery.data.value?.data ?? []);
-const totalPages = computed(() => pizzasQuery.data.value?.totalPages ?? 0);
-const hasLoadError = computed(() => pizzasQuery.isError.value && !pizzasQuery.data.value);
+const {
+  rows: pizzas,
+  totalPages,
+  isPending,
+  hasLoadError,
+  reload: loadPizzas,
+} = usePagedList({
+  query: () => ({ page: page.value, limit: ADMIN_PIZZAS_PAGE_SIZE, search: search.value }),
+  fetch: pizzasStore.fetchList,
+  page: () => pizzasStore.page,
+  isLoading: () => pizzasStore.isListLoading,
+  error: () => pizzasStore.listError,
+});
+pizzasStore.fetchCatalogTotal().catch(logError("Admin catalog total load"));
 
 const subtitle = computed(() => {
-  const total = catalogQuery.data.value?.total;
-  if (total === undefined) {
+  const total = catalogTotal.value;
+  if (total === null) {
     return undefined;
   }
-  return `${String(total)} ${total === 1 ? "pizza" : "pizzas"} on the menu`;
+  return `${formatCount(total, "pizza")} on the menu`;
 });
 
 function ingredientList(pizza: Pizza): string {
@@ -60,7 +69,7 @@ async function goToEditPizza(pizza: Pizza): Promise<void> {
 
 async function removePizza(pizza: Pizza): Promise<void> {
   const wasLastOnPage = pizzas.value.length === 1 && page.value > 1;
-  await deletePizza.mutateAsync(pizza.id);
+  await pizzasStore.deletePizza(pizza.id);
   if (wasLastOnPage) {
     page.value = page.value - 1;
   }
@@ -73,6 +82,7 @@ function confirmDelete(pizza: Pizza): void {
     message:
       "This pizza will be permanently removed from your menu. Existing orders will not be affected.",
     confirmLabel: "Delete pizza",
+    errorSummary: "Couldn't delete the pizza",
     onConfirm: () => removePizza(pizza),
   });
 }
@@ -97,12 +107,12 @@ function confirmDelete(pizza: Pizza): void {
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="pizzasQuery.refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="loadPizzas" />
       </template>
     </BaseEmptyState>
 
     <template v-else>
-      <AdminTable :rows="pizzas" data-key="id" :loading="pizzasQuery.isPending.value">
+      <AdminTable :rows="pizzas" data-key="id" :loading="isPending">
         <Column header="Pizza">
           <template #body="{ data }: { data: Pizza }">
             <div class="flex items-center gap-3" data-test="pizza-row">

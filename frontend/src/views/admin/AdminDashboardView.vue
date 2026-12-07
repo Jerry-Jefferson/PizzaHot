@@ -1,36 +1,53 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import { computed } from "vue";
 
 import AdminKpiCard from "@/components/admin/AdminKpiCard.vue";
 import RecentOrdersCard from "@/components/admin/RecentOrdersCard.vue";
-import { usePopularPizza } from "@/composables/analytics/useAnalytics";
-import { useOrderSearch, usePendingOrdersCount } from "@/composables/orders/useAdminOrders";
-import { useCustomersCount, useUsersByIds } from "@/composables/profile/useUsers";
+import { useOrderCustomers } from "@/composables/orders/useOrderCustomers";
+import { useAllOrdersStore } from "@/stores/all-orders";
+import { useAnalyticsStore } from "@/stores/analytics";
+import { useUsersStore } from "@/stores/users";
 import { RECENT_ORDERS_LIMIT } from "@/utils/constants/order.constants";
+import { formatCount } from "@/utils/format";
+import { logError } from "@/utils/logger";
 
 const today = new Date();
 
-const customersCount = useCustomersCount();
-const pendingCount = usePendingOrdersCount();
-const popularPizza = usePopularPizza(today.getMonth() + 1, today.getFullYear());
-const recentOrders = useOrderSearch({ limit: RECENT_ORDERS_LIMIT });
+const usersStore = useUsersStore();
+const { customersCount, isCustomersCountLoading } = storeToRefs(usersStore);
+usersStore.fetchCustomersCount().catch(logError("Customers count load"));
+const allOrders = useAllOrdersStore();
+const { pendingCount, isPendingCountLoading, recentOrders, isRecentLoading, recentError } =
+  storeToRefs(allOrders);
+allOrders.fetchPendingCount().catch(logError("Pending orders count load"));
+const analytics = useAnalyticsStore();
+const { popularPizza, isPopularPizzaLoading, popularPizzaError } = storeToRefs(analytics);
+analytics
+  .fetchPopularPizza(today.getMonth() + 1, today.getFullYear())
+  .catch(logError("Popular pizza load"));
+function loadRecentOrders(): Promise<void> {
+  return allOrders.fetchRecent(RECENT_ORDERS_LIMIT);
+}
 
-const orders = computed(() => recentOrders.data.value?.data ?? []);
-const customers = useUsersByIds(() => orders.value.map((order) => order.userId));
+loadRecentOrders().catch(logError("Recent orders load"));
+
+const orders = computed(() => recentOrders.value ?? []);
+const { customers } = useOrderCustomers(orders);
 
 const popularPizzaName = computed(() => {
-  if (popularPizza.isError.value) {
+  if (popularPizzaError.value !== null) {
     return null;
   }
-  return popularPizza.data.value?.pizzaName ?? "No orders yet";
+  return popularPizza.value?.pizzaName ?? "No orders yet";
 });
 
 const popularPizzaCaption = computed(() => {
-  const orderCount = popularPizza.data.value?.orderCount;
+  const orderCount = popularPizza.value?.orderCount;
   if (orderCount === undefined) {
     return undefined;
   }
-  return orderCount === 1 ? "1 order" : `${String(orderCount)} orders`;
+  return formatCount(orderCount, "order");
 });
 </script>
 
@@ -41,16 +58,16 @@ const popularPizzaCaption = computed(() => {
         label="Customers"
         icon="pi pi-users"
         tone="info"
-        :value="customersCount.data.value"
-        :loading="customersCount.isPending.value && !customersCount.isError.value"
+        :value="customersCount"
+        :loading="isCustomersCountLoading && customersCount === null"
         data-test="kpi-customers"
       />
       <AdminKpiCard
         label="Pending orders"
         icon="pi pi-clock"
         tone="warning"
-        :value="pendingCount.data.value"
-        :loading="pendingCount.isPending.value && !pendingCount.isError.value"
+        :value="pendingCount"
+        :loading="isPendingCountLoading && pendingCount === null"
         data-test="kpi-pending"
       />
       <AdminKpiCard
@@ -59,7 +76,7 @@ const popularPizzaCaption = computed(() => {
         tone="success"
         :value="popularPizzaName"
         :caption="popularPizzaCaption"
-        :loading="popularPizza.isPending.value && !popularPizza.isError.value"
+        :loading="isPopularPizzaLoading"
         data-test="kpi-popular"
       />
     </div>
@@ -67,9 +84,9 @@ const popularPizzaCaption = computed(() => {
     <RecentOrdersCard
       :orders="orders"
       :customers="customers"
-      :loading="recentOrders.isPending.value && !recentOrders.isError.value"
-      :error="recentOrders.isError.value"
-      @retry="recentOrders.refetch()"
+      :loading="isRecentLoading && recentOrders === null"
+      :error="recentError !== null"
+      @retry="loadRecentOrders"
     />
   </section>
 </template>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 
 import SignInForm from "@/components/auth/SignInForm.vue";
 import { useSignInForm } from "@/composables/auth/useSignInForm";
+import { useAction } from "@/composables/common/useAction";
 import { useAuthStore } from "@/stores/auth";
 import { getPostSignInRoute } from "@/utils/auth-redirect";
 import { ROUTES } from "@/utils/constants/routes.constants";
@@ -13,20 +13,21 @@ const route = useRoute();
 const router = useRouter();
 const { form, errors, formError, touch, validate, toPayload, applyServerError } = useSignInForm();
 
-const isSubmitting = ref(false);
+async function signInAndRedirect(): Promise<void> {
+  const user = await auth.signIn(toPayload());
+  await router.replace(getPostSignInRoute(user, route.query.redirect));
+}
+
+const { run: signIn, isRunning: isSubmitting } = useAction(signInAndRedirect);
 
 async function submit(): Promise<void> {
-  if (isSubmitting.value || !(await validate())) {
+  if (isSubmitting() || !(await validate())) {
     return;
   }
-  isSubmitting.value = true;
   try {
-    const user = await auth.signIn(toPayload());
-    await router.replace(getPostSignInRoute(user, route.query.redirect));
+    await signIn();
   } catch (error) {
     applyServerError(error);
-  } finally {
-    isSubmitting.value = false;
   }
 }
 </script>
@@ -43,7 +44,7 @@ async function submit(): Promise<void> {
       v-model:password="form.password"
       :errors="errors"
       :form-error="formError"
-      :loading="isSubmitting"
+      :loading="isSubmitting()"
       @blur="touch"
       @submit="submit"
     />

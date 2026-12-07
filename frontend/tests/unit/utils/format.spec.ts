@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatCount,
   formatDate,
   formatDateTime,
   formatLongDate,
@@ -8,6 +9,7 @@ import {
   formatOrderDateTime,
   formatPrice,
   formatWholePrice,
+  pluralize,
   shortId,
 } from "@/utils/format";
 
@@ -70,5 +72,33 @@ describe("formatLongDate", () => {
 describe("shortId", () => {
   it("returns # and the first 8 characters", () => {
     expect(shortId("3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f")).toBe("#3f2a9c1e");
+  });
+});
+
+describe("pluralize", () => {
+  it.each([
+    [1, "order"],
+    [0, "orders"],
+    [2, "orders"],
+  ])("uses the right form for %i", (count, expected) => {
+    expect(pluralize(count, "order")).toBe(expected);
+  });
+
+  it("uses an irregular plural when given", () => {
+    expect(pluralize(3, "child", "children")).toBe("children");
+  });
+});
+
+describe("formatCount", () => {
+  it.each([
+    [1, "1 item"],
+    [0, "0 items"],
+    [12, "12 items"],
+  ])("formats %i as %s", (count, expected) => {
+    expect(formatCount(count, "item")).toBe(expected);
+  });
+
+  it("uses an irregular plural when given", () => {
+    expect(formatCount(2, "child", "children")).toBe("2 children");
   });
 });

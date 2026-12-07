@@ -22,7 +22,10 @@ export async function deleteMe(): Promise<void> {
 }
 
 export async function listUsers(query: UserListQuery = {}): Promise<Paginated<User>> {
-  const { data } = await apiClient.get<Paginated<User>>("/users", { params: query });
+  const search = query.search?.trim();
+  const { data } = await apiClient.get<Paginated<User>>("/users", {
+    params: { ...query, search: search === "" ? undefined : search },
+  });
   return data;
 }
 

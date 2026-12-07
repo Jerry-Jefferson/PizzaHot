@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import BaseBackLink from "@/components/base/BaseBackLink.vue";
@@ -12,22 +13,37 @@ import OrderItemsCard from "@/components/order/OrderItemsCard.vue";
 import OrderPlacedBanner from "@/components/order/OrderPlacedBanner.vue";
 import OrderProgressStepper from "@/components/order/OrderProgressStepper.vue";
 import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
-import { useMyOrder } from "@/composables/orders/useMyOrders";
+import { useLoadState } from "@/composables/common/useLoadState";
+import { usePolling } from "@/composables/common/usePolling";
+import { useMyOrdersStore } from "@/stores/my-orders";
 import { OrderStatus } from "@/types/order.types";
+import { ORDER_POLL_INTERVAL_MS } from "@/utils/constants/order.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { getErrorStatus } from "@/utils/errors";
+import { isNotFoundError } from "@/utils/errors";
 import { formatLongDate, shortId } from "@/utils/format";
-
-const NOT_FOUND_STATUSES = new Set([400, 404]);
 
 const route = useRoute();
 const router = useRouter();
 
 const orderId = computed(() => String(route.params.id));
-const { data: order, isPending, error, refetch } = useMyOrder(orderId);
+const myOrders = useMyOrdersStore();
+const {
+  selected: order,
+  isSelectedLoading,
+  selectedError: error,
+  isSelectedActive,
+} = storeToRefs(myOrders);
+
+function loadOrder(): Promise<void> {
+  return myOrders.fetchOrder(orderId.value);
+}
+
+watch(orderId, loadOrder, { immediate: true });
+usePolling(loadOrder, () => (isSelectedActive.value ? ORDER_POLL_INTERVAL_MS : false));
+const { isPending } = useLoadState({ data: order, isLoading: isSelectedLoading, error });
 
 const isJustPlaced = computed(() => route.query.placed === "1");
-const isNotFound = computed(() => NOT_FOUND_STATUSES.has(getErrorStatus(error.value) ?? 0));
+const isNotFound = computed(() => isNotFoundError(error.value));
 const isCancelled = computed(() => order.value?.status === OrderStatus.CANCELLED);
 const isAwaitingConfirmation = computed(() => order.value?.status === OrderStatus.PENDING);
 </script>
@@ -65,7 +81,7 @@ const isAwaitingConfirmation = computed(() => order.value?.status === OrderStatu
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="loadOrder" />
       </template>
     </BaseEmptyState>
 

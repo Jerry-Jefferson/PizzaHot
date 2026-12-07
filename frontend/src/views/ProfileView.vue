@@ -1,58 +1,43 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed } from "vue";
+import { useRouter } from "vue-router";
 
 import AccountSummaryCard from "@/components/profile/AccountSummaryCard.vue";
 import ChangePasswordForm from "@/components/profile/ChangePasswordForm.vue";
 import DangerZoneCard from "@/components/profile/DangerZoneCard.vue";
 import PersonalInfoForm from "@/components/profile/PersonalInfoForm.vue";
 import ProfileHeaderCard from "@/components/profile/ProfileHeaderCard.vue";
+import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
-import { useMyOrders } from "@/composables/orders/useMyOrders";
-import { useChangePasswordForm } from "@/composables/profile/useChangePasswordForm";
-import { usePersonalInfoForm } from "@/composables/profile/usePersonalInfoForm";
-import {
-  useChangePassword,
-  useDeleteAccount,
-  useUpdateMe,
-} from "@/composables/profile/useProfileMutations";
+import { useProfileSettings } from "@/composables/profile/useProfileSettings";
 import { useAuthStore } from "@/stores/auth";
+import { useMyOrdersStore } from "@/stores/my-orders";
+import { ROUTES } from "@/utils/constants/routes.constants";
+import { logError } from "@/utils/logger";
 
-const { user } = storeToRefs(useAuthStore());
-
-const personalInfo = usePersonalInfoForm(user);
-const updateMe = useUpdateMe();
-
-const passwordForm = useChangePasswordForm();
-const changePassword = useChangePassword();
-
-const deleteAccount = useDeleteAccount();
+const auth = useAuthStore();
+const { user } = storeToRefs(auth);
+const router = useRouter();
+const { showSuccess } = useAppToast();
 const confirmDanger = useConfirmDanger();
 
-const { data: myOrders } = useMyOrders({ limit: 1 });
-const totalOrders = computed(() => myOrders.value?.total ?? null);
+const {
+  personalInfo,
+  passwordForm,
+  isSavingPersonalInfo,
+  isChangingPassword,
+  savePersonalInfo,
+  updatePassword,
+} = useProfileSettings();
 
-async function savePersonalInfo(): Promise<void> {
-  if (updateMe.isPending.value || !(await personalInfo.validate())) {
-    return;
-  }
-  try {
-    await updateMe.mutateAsync(personalInfo.toPayload());
-  } catch (error) {
-    personalInfo.applyServerError(error);
-  }
-}
+const myOrders = useMyOrdersStore();
+const { orderCount: totalOrders } = storeToRefs(myOrders);
+myOrders.fetchOrderCount().catch(logError("Profile order count load"));
 
-async function updatePassword(): Promise<void> {
-  if (changePassword.isPending.value || !(await passwordForm.validate())) {
-    return;
-  }
-  try {
-    await changePassword.mutateAsync(passwordForm.toPayload());
-    passwordForm.reset();
-  } catch (error) {
-    passwordForm.applyServerError(error);
-  }
+async function deleteAccount(): Promise<void> {
+  await auth.deleteAccount();
+  await router.push({ name: ROUTES.SIGN_IN.NAME });
+  showSuccess("Account deleted", "We're sorry to see you go");
 }
 
 function confirmDeleteAccount(): void {
@@ -61,7 +46,8 @@ function confirmDeleteAccount(): void {
     message:
       "This will permanently delete your account and sign you out. This action cannot be undone.",
     confirmLabel: "Delete account",
-    onConfirm: () => deleteAccount.mutateAsync(),
+    errorSummary: "Couldn't delete your account",
+    onConfirm: deleteAccount,
   });
 }
 </script>
@@ -80,7 +66,7 @@ function confirmDeleteAccount(): void {
         :email="user.email"
         :errors="personalInfo.errors.value"
         :form-error="personalInfo.formError.value"
-        :loading="updateMe.isPending.value"
+        :loading="isSavingPersonalInfo()"
         @blur="personalInfo.touch"
         @submit="savePersonalInfo"
       />
@@ -93,7 +79,7 @@ function confirmDeleteAccount(): void {
         v-model:confirm-password="passwordForm.form.confirmPassword"
         :errors="passwordForm.errors.value"
         :form-error="passwordForm.formError.value"
-        :loading="changePassword.isPending.value"
+        :loading="isChangingPassword()"
         @blur="passwordForm.touch"
         @submit="updatePassword"
       />

@@ -7,15 +7,19 @@ import { useRoute } from "vue-router";
 import AdminSidebar from "@/components/layout/AdminSidebar.vue";
 import AdminTopbar from "@/components/layout/AdminTopbar.vue";
 import { useSignOut } from "@/composables/auth/useSignOut";
-import { usePendingOrdersCount } from "@/composables/orders/useAdminOrders";
+import { usePolling } from "@/composables/common/usePolling";
+import { useAllOrdersStore } from "@/stores/all-orders";
 import { useAuthStore } from "@/stores/auth";
+import { PENDING_ORDERS_REFETCH_MS } from "@/utils/constants/order.constants";
 
 const route = useRoute();
 const { user } = storeToRefs(useAuthStore());
 const { signOut } = useSignOut();
 
-const pendingOrders = usePendingOrdersCount();
-const pendingCount = computed(() => pendingOrders.data.value ?? 0);
+const allOrders = useAllOrdersStore();
+const { pendingCount: loadedPendingCount } = storeToRefs(allOrders);
+const pendingCount = computed(() => loadedPendingCount.value ?? 0);
+usePolling(allOrders.fetchPendingCount, () => PENDING_ORDERS_REFETCH_MS, { immediate: true });
 
 const isDrawerOpen = ref(false);
 

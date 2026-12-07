@@ -1,6 +1,7 @@
 import { computed, type ComputedRef, type WritableComputedRef } from "vue";
 import { type LocationQueryRaw, useRoute, useRouter } from "vue-router";
 
+import { usePageQuery } from "@/composables/common/usePageQuery";
 import type {
   DeliveryType,
   OrderFilterValues,
@@ -15,7 +16,7 @@ import {
   PAYMENT_METHODS,
 } from "@/utils/constants/order.constants";
 import { logError } from "@/utils/logger";
-import { parseEnumQuery, parsePageQuery } from "@/utils/route-query";
+import { parseEnumQuery } from "@/utils/route-query";
 
 const FILTER_QUERY_KEYS: Record<keyof OrderFilterValues, string> = {
   status: "status",
@@ -58,14 +59,7 @@ export function useOrderFilters(): OrderFilters {
   const delivery = filterRef("delivery", DELIVERY_TYPES);
   const paymentMethod = filterRef("paymentMethod", PAYMENT_METHODS);
 
-  const page = computed({
-    get: () => parsePageQuery(route.query.page),
-    set: (value: number) => {
-      router
-        .push({ query: { ...route.query, page: value > 1 ? String(value) : undefined } })
-        .catch(logError("Orders page navigation"));
-    },
-  });
+  const page = usePageQuery();
 
   const hasFilters = computed(
     () => status.value !== "" || delivery.value !== "" || paymentMethod.value !== ""

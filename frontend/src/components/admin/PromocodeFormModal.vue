@@ -16,12 +16,14 @@ import {
   type PromocodeFormErrors,
   type PromocodeFormMode,
 } from "@/types/promocode.types";
+import type { DatePickerValue } from "@/types/ui.types";
 import {
   DISCOUNT_MODE_LABELS,
   DISCOUNT_MODES,
   MAX_PERCENTAGE_DISCOUNT,
   PROMOCODE_CODE_MAX_LENGTH,
 } from "@/utils/constants/promocode.constants";
+import { toSingleDate } from "@/utils/date";
 import { startOfTomorrow } from "@/utils/promocode";
 
 interface PromocodeFormModalProps {
@@ -59,8 +61,8 @@ function updateCode(value: string): void {
   code.value = value.toUpperCase();
 }
 
-function updateValidTill(value: Date | Date[] | (Date | null)[] | null | undefined): void {
-  validTill.value = value instanceof Date ? value : null;
+function updateValidTill(value: DatePickerValue): void {
+  validTill.value = toSingleDate(value);
 }
 </script>
 

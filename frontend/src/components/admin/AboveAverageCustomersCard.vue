@@ -8,7 +8,7 @@ import BaseCard from "@/components/base/BaseCard.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import type { UserAboveAverageCheck } from "@/types/analytics.types";
 import { UNKNOWN_USER_LABEL } from "@/utils/constants/user.constants";
-import { formatPrice } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 
 interface AboveAverageCustomersCardProps {
   customers: UserAboveAverageCheck[];
@@ -36,10 +36,6 @@ function displayName(customer: UserAboveAverageCheck): string {
     return name;
   }
   return customer.email === "" ? UNKNOWN_USER_LABEL : customer.email;
-}
-
-function ordersLabel(count: number): string {
-  return `${String(count)} ${count === 1 ? "order" : "orders"}`;
 }
 
 function barWidth(customer: UserAboveAverageCheck): string {
@@ -113,7 +109,7 @@ function barWidth(customer: UserAboveAverageCheck): string {
               />
             </div>
             <span class="shrink-0 text-caption" data-test="customer-orders">
-              {{ ordersLabel(customer.orderCount) }}
+              {{ formatCount(customer.orderCount, "order") }}
             </span>
           </div>
         </div>

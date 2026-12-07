@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useQueryClient } from "@tanstack/vue-query";
+import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
 import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
@@ -11,49 +11,42 @@ import CartItemRow from "@/components/cart/CartItemRow.vue";
 import EmptyCartState from "@/components/cart/EmptyCartState.vue";
 import OrderSummaryCard from "@/components/cart/OrderSummaryCard.vue";
 import PromoCodeField from "@/components/cart/PromoCodeField.vue";
-import {
-  useApplyPromocode,
-  useCart,
-  useCartItemCount,
-  useClearCart,
-  useRemoveCartItem,
-  useRemovePromocode,
-  useUpdateCartItem,
-} from "@/composables/cart/useCart";
+import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
+import { useLoadState } from "@/composables/common/useLoadState";
+import { useCartStore } from "@/stores/cart";
 import type { CartItem } from "@/types/cart.types";
 import { FALLBACK_ERROR_MESSAGE } from "@/utils/constants/errors.constants";
-import { QUERY_KEYS } from "@/utils/constants/query-keys.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage } from "@/utils/errors";
+import { formatCount } from "@/utils/format";
+import { logError } from "@/utils/logger";
 
 const INVALID_PROMO_MESSAGE = "Invalid or expired promo code.";
 
-const queryClient = useQueryClient();
 const { showError } = useAppToast();
 const confirmDanger = useConfirmDanger();
 
-const cartQuery = useCart();
-const itemCount = useCartItemCount();
-const updateItem = useUpdateCartItem();
-const removeItem = useRemoveCartItem();
-const clearCart = useClearCart();
-const applyPromocode = useApplyPromocode();
-const removePromocode = useRemovePromocode();
+const cartStore = useCartStore();
+const { cart, error, itemCount } = storeToRefs(cartStore);
+cartStore.refreshIfIdle().catch(logError("Cart load"));
+const { run: clearCart, isRunning: isClearing } = useAction(cartStore.clear);
+const { run: applyPromocode, isRunning: isApplyingPromocode } = useAction(cartStore.applyPromocode);
+const { run: removePromocode, isRunning: isRemovingPromocode } = useAction(
+  cartStore.removePromocode
+);
 
 const promoInput = ref("");
 const promoError = ref<string | null>(null);
 
-const cart = computed(() => cartQuery.data.value);
 const items = computed(() => cart.value?.cartItems ?? []);
-const isEmpty = computed(() => cart.value !== undefined && items.value.length === 0);
+const { hasLoadError } = useLoadState({ data: cart, isLoading: false, error });
+const isEmpty = computed(() => cart.value !== null && items.value.length === 0);
 const itemCountCaption = computed(
-  () => `(${String(itemCount.value)} ${itemCount.value === 1 ? "item" : "items"})`
+  () => `(${formatCount(itemCount.value, "item")})`
 );
-const isPromoBusy = computed(
-  () => applyPromocode.isPending.value || removePromocode.isPending.value
-);
+const isPromoBusy = computed(() => isApplyingPromocode() || isRemovingPromocode());
 
 watch(promoInput, () => {
   promoError.value = null;
@@ -68,23 +61,18 @@ function updateQuantity(item: CartItem, quantity: number): void {
   if (!item.pizza) {
     return;
   }
-  updateItem.mutate(
-    { pizzaId: item.pizza.id, quantity },
-    {
-      onError: (error) => {
-        showError(error, "Couldn't update the quantity");
-      },
-    }
-  );
+  cartStore.updateQuantity({ pizzaId: item.pizza.id, quantity }).catch((updateError: unknown) => {
+    showError(updateError, "Couldn't update the quantity");
+  });
 }
 
 async function remove(item: CartItem): Promise<void> {
   if (!item.pizza) {
-    await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.cart });
+    await cartStore.refresh();
     return;
   }
   try {
-    await removeItem.mutateAsync(item.pizza.id);
+    await cartStore.removeItem(item.pizza.id);
   } catch (error) {
     showError(error, "Couldn't remove the pizza");
   }
@@ -96,7 +84,7 @@ async function applyCode(): Promise<void> {
     return;
   }
   try {
-    await applyPromocode.mutateAsync(code);
+    await applyPromocode(code);
     promoInput.value = "";
   } catch (error) {
     promoError.value = promoErrorMessage(error);
@@ -108,7 +96,7 @@ async function changeCode(): Promise<void> {
     return;
   }
   try {
-    await removePromocode.mutateAsync();
+    await removePromocode();
   } catch (error) {
     showError(error, "Couldn't remove the promo code");
   }
@@ -119,7 +107,8 @@ function confirmClearCart(): void {
     title: "Clear cart?",
     message: "All pizzas will be removed from your cart.",
     confirmLabel: "Clear cart",
-    onConfirm: () => clearCart.mutateAsync(),
+    errorSummary: "Couldn't clear the cart",
+    onConfirm: () => clearCart(),
   });
 }
 </script>
@@ -151,19 +140,19 @@ function confirmClearCart(): void {
           size="sm"
           icon="pi pi-trash"
           label="Clear cart"
-          :disabled="clearCart.isPending.value"
+          :disabled="isClearing()"
           @click="confirmClearCart"
         />
       </header>
 
       <BaseEmptyState
-        v-if="cartQuery.isError.value && !cart"
+        v-if="hasLoadError"
         icon="pi pi-exclamation-circle"
         title="Couldn't load your cart"
         description="Please check your connection and try again."
       >
         <template #actions>
-          <BaseButton variant="secondary" label="Try again" @click="cartQuery.refetch()" />
+          <BaseButton variant="secondary" label="Try again" @click="cartStore.refresh" />
         </template>
       </BaseEmptyState>
 
@@ -189,7 +178,7 @@ function confirmClearCart(): void {
               v-for="item in items"
               :key="item.id"
               :item="item"
-              :disabled="clearCart.isPending.value"
+              :disabled="isClearing()"
               @update-quantity="updateQuantity(item, $event)"
               @remove="remove(item)"
             />

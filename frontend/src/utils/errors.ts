@@ -2,6 +2,8 @@ import { ApiError } from "@/services/errors";
 import type { FieldErrors } from "@/types/form.types";
 import { FALLBACK_ERROR_MESSAGE } from "@/utils/constants/errors.constants";
 
+const NOT_FOUND_STATUSES: ReadonlySet<number> = new Set([400, 404]);
+
 export function getFieldErrors(error: unknown): FieldErrors {
   return error instanceof ApiError ? error.fieldErrors : {};
 }
@@ -31,4 +33,9 @@ export function isEmailNotVerifiedError(error: unknown): boolean {
 
 export function getErrorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : FALLBACK_ERROR_MESSAGE;
+}
+
+export function isNotFoundError(error: unknown): boolean {
+  const status = getErrorStatus(error);
+  return status !== undefined && NOT_FOUND_STATUSES.has(status);
 }

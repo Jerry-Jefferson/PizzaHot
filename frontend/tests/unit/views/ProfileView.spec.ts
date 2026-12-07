@@ -1,4 +1,3 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import PrimeVue from "primevue/config";
@@ -13,6 +12,7 @@ import * as ordersApi from "@/services/api/orders";
 import * as usersApi from "@/services/api/users";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
+import { registerStoreReset } from "@/stores/helpers/reset-stores";
 import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import ProfileView from "@/views/ProfileView.vue";
@@ -54,19 +54,18 @@ vi.stubGlobal(
 async function setup() {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().setUser(USER);
+  useAuthStore().user = USER;
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/profile");
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const Host = defineComponent({ setup: () => () => [h(ProfileView), h(BaseConfirmDialog)] });
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [pinia, router, PrimeVue, ConfirmationService, [VueQueryPlugin, { queryClient }]],
+      plugins: [pinia, router, PrimeVue, ConfirmationService],
     },
   });
   await flushPromises();
-  return { wrapper, router, queryClient };
+  return { wrapper, router };
 }
 
 const forms = (target: VueWrapper) => target.findAll("form");
@@ -270,10 +269,11 @@ describe("ProfileView", () => {
       expect(usersApi.deleteMe).not.toHaveBeenCalled();
     });
 
-    it("deletes the account, signs out, clears the cache and goes to sign-in", async () => {
+    it("deletes the account, signs out, resets the stores and goes to sign-in", async () => {
       vi.mocked(usersApi.deleteMe).mockResolvedValue();
-      const { wrapper, router, queryClient } = await setup();
-      const clear = vi.spyOn(queryClient, "clear");
+      const { wrapper, router } = await setup();
+      const resetStore = vi.fn<() => void>();
+      registerStoreReset("test-store", resetStore);
 
       const buttons = await openConfirm(wrapper);
       buttons[1]?.click();
@@ -285,7 +285,7 @@ describe("ProfileView", () => {
         expect(router.currentRoute.value.name).toBe("sign-in");
       });
       await flushPromises();
-      expect(clear).toHaveBeenCalledOnce();
+      expect(resetStore).toHaveBeenCalledOnce();
       expect(toastAdd).toHaveBeenCalledWith(
         expect.objectContaining({ severity: "success", summary: "Account deleted" })
       );

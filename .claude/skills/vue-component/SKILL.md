@@ -1,6 +1,6 @@
 ---
 name: vue-component
-description: Create a new Vue 3 component in the PizzaHot frontend (frontend/src) with <script setup lang="ts"> and the Composition API only — never the Options API. Use when adding a view, a reusable base/UI or feature component, a composable (use...) or a Pinia store. Covers naming and location, typed defineProps/defineEmits, dumb presentational components, composables vs. Pinia vs. vue-query, PrimeVue + Tailwind token styling, and useRouter/useRoute.
+description: Create a new Vue 3 component in the PizzaHot frontend (frontend/src) with <script setup lang="ts"> and the Composition API only — never the Options API. Use when adding a view, a reusable base/UI or feature component, a composable (use...) or a Pinia store. Covers naming and location, typed defineProps/defineEmits, dumb presentational components, composables vs. Pinia stores vs. local state, PrimeVue + Tailwind token styling, and useRouter/useRoute.
 ---
 
 # Vue Component Skill
@@ -58,19 +58,21 @@ const formattedPrice = computed(() => `$${pizza.price.toFixed(2)}`);
 - Named functions need explicit return types; type imports are inline (`import { type Ref, ref } from "vue"`).
 - Import PrimeVue components per file. `npm run lint:fix` sorts imports and removes unused ones.
 
-## Logic: composables, Pinia, vue-query
+## Logic: composables, Pinia, local state
 
 | State | Where |
 |---|---|
-| Server data | `useQuery`/`useMutation` wrapped in a composable — never copied into Pinia |
-| Global client state (cart, user, preferences) | Pinia **setup** store: `defineStore("cart", () => { ...; return {...} })` |
-| Reusable logic (pagination, search, Vuelidate forms) | Composable `use<Name>()` |
+| Server data (pizzas, cart, orders, users) | Pinia **setup** store `src/stores/<domain>.ts` — see the `pinia-store` skill |
+| Global client state (auth user, preferences) | Pinia **setup** store |
+| Mutation in-flight flag | `useAction(store.action)` → `{ run, isRunning() }` in the component; per item: `useAction(store.action, { keyOf })` → `isRunning(key)` |
+| Reusable UI logic (pagination, search, Vuelidate forms, polling) | Composable `use<Name>()` |
 | One component's UI state | Local `ref` |
 
-- Mutations: wrap the API call — `mutationFn: (payload) => updateMe(payload)`, never `mutationFn: updateMe` (vue-query passes a context object as the 2nd argument, which leaks into the API function).
+- Fetching: the view triggers store actions — `watch(input, action, { immediate: true })` for reactive inputs, otherwise call the action in setup with `.catch(logError("<context>"))`. Paginated lists use `usePagedList`; other status flags come from `useLoadState({ data, isLoading, error })`.
+- Mutations: `await run(...)` inside `try`/`catch`; toasts, navigation and confirm dialogs stay in the view, never in stores.
 - Composables: one concern, explicit return type, accept `MaybeRefOrGetter<T>` + `toValue()`, return refs (destructurable).
 - Stores: read state with `storeToRefs()`, call actions directly; use them in views, not in dumb components.
-- Routing: `useRoute()` / `useRouter()` only; navigate by name (`router.push({ name: "pizza-details", params: { id } })`) and `void`/`await` the promise. Keep filters/search/page in `route.query`.
+- Routing: `useRoute()` / `useRouter()` only; navigate by name (`router.push({ name: "pizza-details", params: { id } })`) and `await` the promise or attach `.catch(logError("<context>"))` — never `void`. Keep filters/search/page in `route.query`.
 
 ## Template & styling
 

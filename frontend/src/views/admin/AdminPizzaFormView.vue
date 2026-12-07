@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -11,19 +12,17 @@ import BaseBackLink from "@/components/base/BaseBackLink.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BaseFormAlert from "@/components/base/BaseFormAlert.vue";
-import { useCreateIngredient, useIngredients } from "@/composables/catalog/useIngredients";
 import { usePizzaForm } from "@/composables/catalog/usePizzaForm";
-import {
-  useCreatePizza,
-  usePizza,
-  useUpdatePizza,
-  useUploadPizzaImage,
-} from "@/composables/catalog/usePizzas";
+import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
+import { useLoadState } from "@/composables/common/useLoadState";
+import { useIngredientsStore } from "@/stores/ingredients";
+import { usePizzasStore } from "@/stores/pizzas";
 import type { Ingredient, Pizza } from "@/types/pizza.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage } from "@/utils/errors";
+import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
 
 const route = useRoute();
@@ -34,8 +33,12 @@ const confirmDanger = useConfirmDanger();
 const pizzaId = computed(() => (typeof route.params.id === "string" ? route.params.id : null));
 const isEditing = computed(() => pizzaId.value !== null);
 
-const pizzaQuery = usePizza(() => pizzaId.value ?? "", { enabled: isEditing });
-const editedPizza = computed(() => (isEditing.value ? pizzaQuery.data.value : undefined));
+const pizzasStore = usePizzasStore();
+const { selected, isSelectedLoading, selectedError } = storeToRefs(pizzasStore);
+watch(pizzaId, (id) => (id === null ? undefined : pizzasStore.fetchPizza(id)), {
+  immediate: true,
+});
+const editedPizza = computed(() => (isEditing.value ? (selected.value ?? undefined) : undefined));
 
 const {
   form,
@@ -51,24 +54,26 @@ const {
   applyServerError,
 } = usePizzaForm(editedPizza);
 
-const ingredientsQuery = useIngredients();
-const createIngredient = useCreateIngredient();
-const createPizza = useCreatePizza();
-const updatePizza = useUpdatePizza();
-const uploadImage = useUploadPizzaImage();
+const ingredientsStore = useIngredientsStore();
+const { items: ingredients, isLoading: isLoadingIngredients } = storeToRefs(ingredientsStore);
+ingredientsStore.ensureLoaded().catch(logError("Ingredients load"));
+const { run: createIngredient, isRunning: isCreatingIngredient } = useAction(
+  ingredientsStore.createIngredient
+);
 
 const imageFile = ref<File | null>(null);
 const newIngredientName = ref("");
 const ingredientError = ref<string | null>(null);
-const isSaving = ref(false);
 const skipLeaveGuard = ref(false);
 
-const ingredients = computed(() => ingredientsQuery.data.value ?? []);
 const hasUnsavedChanges = computed(() => isDirty.value || imageFile.value !== null);
-const isLoadingPizza = computed(() => isEditing.value && pizzaQuery.isPending.value);
-const isPizzaMissing = computed(
-  () => isEditing.value && pizzaQuery.isError.value && !pizzaQuery.data.value
-);
+const pizzaLoadState = useLoadState({
+  data: selected,
+  isLoading: isSelectedLoading,
+  error: selectedError,
+});
+const isLoadingPizza = computed(() => isEditing.value && pizzaLoadState.isPending.value);
+const isPizzaMissing = computed(() => isEditing.value && pizzaLoadState.hasLoadError.value);
 const currentImageUrl = computed(() =>
   editedPizza.value?.image ? toMediaUrl(editedPizza.value.image) : null
 );
@@ -102,7 +107,7 @@ async function addIngredient(name: string): Promise<void> {
     return;
   }
   try {
-    const created = await createIngredient.mutateAsync(name);
+    const created = await createIngredient(name);
     selectIngredient(created.id);
     newIngredientName.value = "";
   } catch (error) {
@@ -118,7 +123,7 @@ async function leaveTo(location: Parameters<typeof router.push>[0]): Promise<voi
 async function savePizza(): Promise<Pizza> {
   const payload = toPayload();
   const id = pizzaId.value;
-  return id ? updatePizza.mutateAsync({ id, payload }) : createPizza.mutateAsync(payload);
+  return id ? pizzasStore.updatePizza(id, payload) : pizzasStore.createPizza(payload);
 }
 
 async function handleImageFailure(savedPizza: Pizza | null, error: unknown): Promise<void> {
@@ -137,29 +142,32 @@ async function handleImageFailure(savedPizza: Pizza | null, error: unknown): Pro
   }
 }
 
+async function saveAndLeave(): Promise<void> {
+  const wasEditing = isEditing.value;
+  const savedPizza = wasEditing && !isDirty.value ? null : await savePizza();
+  const targetId = savedPizza?.id ?? pizzaId.value;
+  if (imageFile.value && targetId) {
+    try {
+      await pizzasStore.uploadImage(targetId, imageFile.value);
+    } catch (error) {
+      await handleImageFailure(savedPizza, error);
+      return;
+    }
+  }
+  showSuccess(wasEditing ? "Pizza updated" : "Pizza added");
+  await leaveTo({ name: ROUTES.ADMIN_PIZZAS.NAME });
+}
+
+const { run: save, isRunning: isSaving } = useAction(saveAndLeave);
+
 async function submit(): Promise<void> {
-  if (isSaving.value || !canSubmit.value || !(await validate())) {
+  if (isSaving() || !canSubmit.value || !(await validate())) {
     return;
   }
-  isSaving.value = true;
-  const wasEditing = isEditing.value;
   try {
-    const savedPizza = wasEditing && !isDirty.value ? null : await savePizza();
-    const targetId = savedPizza?.id ?? pizzaId.value;
-    if (imageFile.value && targetId) {
-      try {
-        await uploadImage.mutateAsync({ id: targetId, image: imageFile.value });
-      } catch (error) {
-        await handleImageFailure(savedPizza, error);
-        return;
-      }
-    }
-    showSuccess(wasEditing ? "Pizza updated" : "Pizza added");
-    await leaveTo({ name: ROUTES.ADMIN_PIZZAS.NAME });
+    await save();
   } catch (error) {
     applyServerError(error);
-  } finally {
-    isSaving.value = false;
   }
 }
 
@@ -220,33 +228,33 @@ onBeforeRouteLeave(() => {
             v-model:description="form.description"
             v-model:price="form.price"
             :errors="errors"
-            :disabled="isSaving"
+            :disabled="isSaving()"
             @blur="touch"
           />
           <PizzaIngredientsCard
             v-model:selected-ids="ingredientIds"
             v-model:new-ingredient-name="newIngredientName"
             :ingredients="ingredients"
-            :loading="ingredientsQuery.isPending.value"
-            :adding="createIngredient.isPending.value"
+            :loading="isLoadingIngredients"
+            :adding="isCreatingIngredient()"
             :add-error="ingredientError"
-            :disabled="isSaving"
+            :disabled="isSaving()"
             @add="addIngredient"
           />
         </div>
         <PizzaImageCard
           v-model:file="imageFile"
           :current-image-url="currentImageUrl"
-          :disabled="isSaving"
+          :disabled="isSaving()"
         />
       </div>
 
       <div class="flex justify-end gap-3 border-t border-border pt-6">
-        <BaseButton variant="secondary" label="Cancel" :disabled="isSaving" @click="cancel" />
+        <BaseButton variant="secondary" label="Cancel" :disabled="isSaving()" @click="cancel" />
         <BaseButton
           type="submit"
           :label="submitLabel"
-          :loading="isSaving"
+          :loading="isSaving()"
           :disabled="!canSubmit"
           data-test="submit-pizza"
         />

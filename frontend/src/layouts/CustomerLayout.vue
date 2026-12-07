@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { useRoute } from "vue-router";
 
 import EmailVerificationBanner from "@/components/auth/EmailVerificationBanner.vue";
@@ -8,15 +8,27 @@ import AppFooter from "@/components/layout/AppFooter.vue";
 import AppHeader from "@/components/layout/AppHeader.vue";
 import { useRefreshSession } from "@/composables/auth/useRefreshSession";
 import { useSignOut } from "@/composables/auth/useSignOut";
-import { useCartItemCount } from "@/composables/cart/useCart";
 import { useAuthStore } from "@/stores/auth";
+import { useCartStore } from "@/stores/cart";
+import { logError } from "@/utils/logger";
 
 const route = useRoute();
 const { user, isAuthenticated, isAdmin, isEmailVerified } = storeToRefs(useAuthStore());
 const { signOut } = useSignOut();
 const { isRefreshing, refreshSession } = useRefreshSession();
 
-const cartCount = useCartItemCount();
+const cartStore = useCartStore();
+const { itemCount: cartCount } = storeToRefs(cartStore);
+
+watch(
+  () => user.value?.id,
+  (userId) => {
+    if (userId) {
+      cartStore.refreshIfIdle().catch(logError("Cart load"));
+    }
+  },
+  { immediate: true }
+);
 
 const currentRouteName = computed(() => (typeof route.name === "string" ? route.name : undefined));
 </script>
@@ -32,7 +44,7 @@ const currentRouteName = computed(() => (typeof route.name === "string" ? route.
     />
     <EmailVerificationBanner
       v-if="isAuthenticated && !isEmailVerified"
-      :loading="isRefreshing"
+      :loading="isRefreshing()"
       @refresh="refreshSession"
     />
     <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">

@@ -1,12 +1,12 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import { createPinia, setActivePinia } from "pinia";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
-import { queryClient } from "@/plugins/vue-query";
 import router from "@/router";
 import { ApiError } from "@/services/errors";
 import { handleSessionExpired, handleUnauthorized, normalizeError } from "@/services/interceptors";
 import { useAuthStore } from "@/stores/auth";
+import { registerStoreReset } from "@/stores/helpers/reset-stores";
 import type { User } from "@/types/user.types";
 
 vi.mock("@/router", async () => {
@@ -40,9 +40,15 @@ const errorWithStatus = (status: number, url: string): AxiosError =>
 
 async function openAs(signedIn: User | null, path: string): Promise<void> {
   if (signedIn) {
-    useAuthStore().setUser(signedIn);
+    useAuthStore().user = signedIn;
   }
   await router.push(path);
+}
+
+function registeredStoreReset(): Mock<() => void> {
+  const resetStore = vi.fn<() => void>();
+  registerStoreReset("test-store", resetStore);
+  return resetStore;
 }
 
 beforeEach(() => {
@@ -56,12 +62,12 @@ afterEach(() => {
 describe("handleSessionExpired", () => {
   it("clears the session and sends the user to sign-in with a redirect back", async () => {
     await openAs(CUSTOMER, "/my-orders");
-    const clear = vi.spyOn(queryClient, "clear");
+    const resetStore = registeredStoreReset();
 
     await handleSessionExpired();
 
     expect(useAuthStore().user).toBeNull();
-    expect(clear).toHaveBeenCalledOnce();
+    expect(resetStore).toHaveBeenCalledOnce();
     expect(router.currentRoute.value.name).toBe("sign-in");
     expect(router.currentRoute.value.query.redirect).toBe("/my-orders");
   });

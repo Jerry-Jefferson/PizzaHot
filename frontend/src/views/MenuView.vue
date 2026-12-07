@@ -1,74 +1,53 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed, reactive } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { computed } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import MenuSearchBar from "@/components/pizza/MenuSearchBar.vue";
 import PizzaGrid from "@/components/pizza/PizzaGrid.vue";
-import { useAddToCart, useCart } from "@/composables/cart/useCart";
-import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
-import { usePizzas } from "@/composables/catalog/usePizzas";
+import { useAddToCart } from "@/composables/cart/useAddToCart";
 import { useAppToast } from "@/composables/common/useAppToast";
-import { useAuthStore } from "@/stores/auth";
+import { usePagedList } from "@/composables/common/usePagedList";
+import { useSearchPageQuery } from "@/composables/common/useSearchPageQuery";
+import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
-import { ROUTES } from "@/utils/constants/routes.constants";
+import { formatCount } from "@/utils/format";
+import { logError } from "@/utils/logger";
 
-const route = useRoute();
-const router = useRouter();
-const { isAuthenticated } = storeToRefs(useAuthStore());
-const { showSuccess, showError } = useAppToast();
+const { showSuccess } = useAppToast();
 
-const { searchInput, search, page, clearSearch } = useMenuFilters();
+const { searchInput, search, page, clearSearch } = useSearchPageQuery();
 
-const pizzasQuery = usePizzas(() => ({
-  page: page.value,
-  limit: MENU_PAGE_SIZE,
-  search: search.value,
-}));
-const catalogQuery = usePizzas({ page: 1, limit: 1 });
+const pizzasStore = usePizzasStore();
+const { catalogTotal } = storeToRefs(pizzasStore);
 
-const pizzas = computed(() => pizzasQuery.data.value?.data ?? []);
-const total = computed(() => pizzasQuery.data.value?.total ?? 0);
-const totalPages = computed(() => pizzasQuery.data.value?.totalPages ?? 0);
-const catalogTotal = computed(() => catalogQuery.data.value?.total);
-const isInitialLoading = computed(() => pizzasQuery.isPending.value);
-const isEmpty = computed(() => pizzasQuery.isSuccess.value && pizzas.value.length === 0);
-const resultsCaption = computed(
-  () => `${String(total.value)} ${total.value === 1 ? "result" : "results"} for “${search.value}”`
-);
+const {
+  rows: pizzas,
+  total,
+  totalPages,
+  isPending,
+  isLoaded,
+  hasLoadError,
+  isEmpty,
+  reload: loadPizzas,
+} = usePagedList({
+  query: () => ({ page: page.value, limit: MENU_PAGE_SIZE, search: search.value }),
+  fetch: pizzasStore.fetchList,
+  page: () => pizzasStore.page,
+  isLoading: () => pizzasStore.isListLoading,
+  error: () => pizzasStore.listError,
+});
+pizzasStore.fetchCatalogTotal().catch(logError("Menu catalog total load"));
+const resultsCaption = computed(() => `${formatCount(total.value, "result")} for “${search.value}”`);
 
-const { data: cart } = useCart();
-const addToCart = useAddToCart();
-const addingPizzaIds = reactive(new Set<string>());
-
-const cartQuantities = computed(() =>
-  Object.fromEntries(
-    (cart.value?.cartItems ?? []).flatMap((item) =>
-      item.pizza ? [[item.pizza.id, item.quantity] as const] : []
-    )
-  )
-);
+const { cartQuantities, addingPizzaIds, addToCart } = useAddToCart();
 
 async function handleAddToCart(pizza: Pizza): Promise<void> {
-  if (!isAuthenticated.value) {
-    await router.push({ name: ROUTES.SIGN_IN.NAME, query: { redirect: route.fullPath } });
-    return;
-  }
-  if (addingPizzaIds.has(pizza.id)) {
-    return;
-  }
-  addingPizzaIds.add(pizza.id);
-  try {
-    await addToCart.mutateAsync({ pizzaId: pizza.id, quantity: 1 });
+  if (await addToCart(pizza)) {
     showSuccess(`Added ${pizza.name}`);
-  } catch (error) {
-    showError(error, "Couldn't add to cart");
-  } finally {
-    addingPizzaIds.delete(pizza.id);
   }
 }
 </script>
@@ -77,30 +56,26 @@ async function handleAddToCart(pizza: Pizza): Promise<void> {
   <section class="flex flex-col gap-6">
     <header class="flex flex-col gap-2">
       <h1 class="text-page-title">Our Menu</h1>
-      <p v-if="catalogTotal !== undefined" class="text-muted-foreground" data-test="menu-subtitle">
+      <p v-if="catalogTotal !== null" class="text-muted-foreground" data-test="menu-subtitle">
         {{ catalogTotal }} artisan pizzas, handcrafted fresh every day.
       </p>
     </header>
 
     <div class="flex flex-col gap-2 sm:max-w-md">
       <MenuSearchBar v-model="searchInput" />
-      <p
-        v-if="search && pizzasQuery.isSuccess.value"
-        class="text-caption"
-        data-test="search-caption"
-      >
+      <p v-if="search && isLoaded" class="text-caption" data-test="search-caption">
         {{ resultsCaption }}
       </p>
     </div>
 
     <BaseEmptyState
-      v-if="pizzasQuery.isError.value && !pizzasQuery.data.value"
+      v-if="hasLoadError"
       icon="pi pi-exclamation-circle"
       title="Couldn't load the menu"
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="pizzasQuery.refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="loadPizzas" />
       </template>
     </BaseEmptyState>
 
@@ -125,7 +100,7 @@ async function handleAddToCart(pizza: Pizza): Promise<void> {
     <template v-else>
       <PizzaGrid
         :pizzas="pizzas"
-        :loading="isInitialLoading"
+        :loading="isPending"
         :skeleton-count="MENU_PAGE_SIZE"
         :cart-quantities="cartQuantities"
         :adding-pizza-ids="addingPizzaIds"

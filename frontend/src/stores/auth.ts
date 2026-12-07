@@ -1,18 +1,24 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { queryClient } from "@/plugins/vue-query";
 import * as authApi from "@/services/api/auth";
-import type { AuthStatus, SignInPayload, SignUpPayload } from "@/types/auth.types";
-import { Role, type User } from "@/types/user.types";
+import * as usersApi from "@/services/api/users";
+import type { SignInPayload, SignUpPayload } from "@/types/auth.types";
+import {
+  type ChangePasswordPayload,
+  Role,
+  type UpdateMePayload,
+  type User,
+} from "@/types/user.types";
 import { getErrorStatus } from "@/utils/errors";
 import { getInitials } from "@/utils/initials";
 import { logError } from "@/utils/logger";
 import { getUserDisplayName } from "@/utils/user";
 
+import { resetAllStores } from "./helpers/reset-stores";
+
 export const useAuthStore = defineStore("auth", () => {
   const user = ref<User | null>(null);
-  const status = ref<AuthStatus>("idle");
 
   const isAuthenticated = computed(() => user.value !== null);
   const isAdmin = computed(() => user.value?.role === Role.ADMIN);
@@ -24,12 +30,11 @@ export const useAuthStore = defineStore("auth", () => {
     const previousId = user.value?.id;
     user.value = nextUser;
     if (previousId !== undefined && previousId !== nextUser?.id) {
-      queryClient.clear();
+      resetAllStores();
     }
   }
 
   async function restoreSession(): Promise<void> {
-    status.value = "loading";
     try {
       setAuthenticatedUser(await authApi.me());
     } catch (error) {
@@ -37,8 +42,6 @@ export const useAuthStore = defineStore("auth", () => {
         throw error;
       }
       setAuthenticatedUser(null);
-    } finally {
-      status.value = "ready";
     }
   }
 
@@ -69,8 +72,19 @@ export const useAuthStore = defineStore("auth", () => {
     }
   }
 
-  function setUser(nextUser: User): void {
-    setAuthenticatedUser(nextUser);
+  async function updateProfile(payload: UpdateMePayload): Promise<User> {
+    const updatedUser = await usersApi.updateMe(payload);
+    setAuthenticatedUser(updatedUser);
+    return updatedUser;
+  }
+
+  async function changePassword(payload: ChangePasswordPayload): Promise<void> {
+    await usersApi.changePassword(payload);
+  }
+
+  async function deleteAccount(): Promise<void> {
+    await usersApi.deleteMe();
+    reset();
   }
 
   function reset(): void {
@@ -79,7 +93,6 @@ export const useAuthStore = defineStore("auth", () => {
 
   return {
     user,
-    status,
     isAuthenticated,
     isAdmin,
     isEmailVerified,
@@ -90,7 +103,9 @@ export const useAuthStore = defineStore("auth", () => {
     signIn,
     signUp,
     signOut,
-    setUser,
+    updateProfile,
+    changePassword,
+    deleteAccount,
     reset,
   };
 });

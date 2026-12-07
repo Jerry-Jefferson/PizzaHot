@@ -1,21 +1,21 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import PrimeVue from "primevue/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
-import { SEARCH_DEBOUNCE_MS } from "@/composables/catalog/useMenuFilters";
 import { routes } from "@/router/routes";
 import * as cartApi from "@/services/api/cart";
 import * as pizzasApi from "@/services/api/pizzas";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
+import { useCartStore } from "@/stores/cart";
 import type { Cart } from "@/types/cart.types";
 import type { Paginated } from "@/types/pagination.types";
 import type { Pizza, PizzaListQuery } from "@/types/pizza.types";
 import type { User } from "@/types/user.types";
 import { MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
+import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import MenuView from "@/views/MenuView.vue";
 
 vi.mock("@/services/api/pizzas", () => ({ listPizzas: vi.fn(), getPizza: vi.fn() }));
@@ -81,13 +81,14 @@ async function setup(path = "/", { signedIn = true } = {}) {
   const pinia = createPinia();
   setActivePinia(pinia);
   if (signedIn) {
-    useAuthStore().setUser({ id: "u1", role: "user", email: "a@b.c" } as User);
+    useAuthStore().user = { id: "u1", role: "user", email: "a@b.c" } as User;
+    await useCartStore().refresh();
+    vi.mocked(cartApi.getCart).mockClear();
   }
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   wrapper = mount(MenuView, {
-    global: { plugins: [pinia, router, PrimeVue, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [pinia, router, PrimeVue] },
   });
   await flushPromises();
   return { wrapper, router };

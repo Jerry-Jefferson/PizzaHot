@@ -22,7 +22,7 @@ vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: toastAdd }) }));
 async function setup() {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().setUser(USER);
+  useAuthStore().user = USER;
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/profile");
 

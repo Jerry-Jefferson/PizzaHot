@@ -1,4 +1,3 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import PrimeVue from "primevue/config";
@@ -8,7 +7,6 @@ import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
-import { SEARCH_DEBOUNCE_MS } from "@/composables/catalog/useMenuFilters";
 import { routes } from "@/router/routes";
 import * as ordersApi from "@/services/api/orders";
 import * as usersApi from "@/services/api/users";
@@ -16,6 +14,7 @@ import type { Order } from "@/types/order.types";
 import type { PaginationQuery } from "@/types/pagination.types";
 import type { User, UserListQuery } from "@/types/user.types";
 import { CUSTOMER_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";
+import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import { ADMIN_USERS_PAGE_SIZE } from "@/utils/constants/user.constants";
 import AdminUsersView from "@/views/admin/AdminUsersView.vue";
 
@@ -120,20 +119,13 @@ let wrapper: VueWrapper | undefined;
 async function setup(path = "/admin/users") {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const Host = defineComponent({
     setup: () => () => [h(AdminUsersView), h(BaseConfirmDialog)],
   });
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [
-        createPinia(),
-        router,
-        PrimeVue,
-        ConfirmationService,
-        [VueQueryPlugin, { queryClient }],
-      ],
+      plugins: [createPinia(), router, PrimeVue, ConfirmationService],
     },
   });
   await flushPromises();
@@ -179,7 +171,11 @@ describe("AdminUsersView", () => {
   it("lists users with email, role, verification and join date", async () => {
     const { wrapper } = await setup();
 
-    expect(usersApi.listUsers).toHaveBeenCalledWith({ page: 1, limit: ADMIN_USERS_PAGE_SIZE });
+    expect(usersApi.listUsers).toHaveBeenCalledWith({
+      page: 1,
+      limit: ADMIN_USERS_PAGE_SIZE,
+      search: "",
+    });
     expect(cells(wrapper, "user-name")).toEqual([
       "Ada Lovelace",
       "Alan Turing",

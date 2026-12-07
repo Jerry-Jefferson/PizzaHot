@@ -43,6 +43,22 @@ describe("users api", () => {
     expect(get).toHaveBeenCalledWith("/users", { params: { page: 1, limit: 1, search: "mar" } });
   });
 
+  it.each(["", "   "])("leaves out an empty search %j", async (search) => {
+    const get = vi.spyOn(apiClient, "get").mockResolvedValue(response({ data: [] }));
+
+    await listUsers({ page: 1, search });
+
+    expect(get).toHaveBeenCalledWith("/users", { params: { page: 1, search: undefined } });
+  });
+
+  it("trims the search", async () => {
+    const get = vi.spyOn(apiClient, "get").mockResolvedValue(response({ data: [] }));
+
+    await listUsers({ search: " ada " });
+
+    expect(get).toHaveBeenCalledWith("/users", { params: { search: "ada" } });
+  });
+
   it("gets one user through GET /users/:id", async () => {
     const user = { id: "u1" } as User;
     const get = vi.spyOn(apiClient, "get").mockResolvedValue(response(user));

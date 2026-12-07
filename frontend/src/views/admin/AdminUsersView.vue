@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import { computed, ref } from "vue";
 
@@ -13,63 +14,80 @@ import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BaseInput from "@/components/base/BaseInput.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
-import { useMenuFilters } from "@/composables/catalog/useMenuFilters";
 import { useAppToast } from "@/composables/common/useAppToast";
-import { useCustomerOrders } from "@/composables/orders/useAdminOrders";
+import { usePagedList } from "@/composables/common/usePagedList";
+import { useSearchPageQuery } from "@/composables/common/useSearchPageQuery";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
-import { useCustomersCount, useUsers } from "@/composables/profile/useUsers";
+import { useUserOrdersStore } from "@/stores/user-orders";
+import { useUsersStore } from "@/stores/users";
 import type { User } from "@/types/user.types";
-import { ADMIN_USERS_PAGE_SIZE, ROLE_META } from "@/utils/constants/user.constants";
-import { formatDate } from "@/utils/format";
+import { ROLE_META } from "@/utils/constants/user.constants";
+import { formatDate, pluralize } from "@/utils/format";
+import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
 import { getUserDisplayName } from "@/utils/user";
 
 const { showError } = useAppToast();
-const { searchInput, search, page, clearSearch } = useMenuFilters();
+const { searchInput, search, page, clearSearch } = useSearchPageQuery();
 
-const usersQuery = useUsers(() => ({
-  page: page.value,
-  limit: ADMIN_USERS_PAGE_SIZE,
-  search: search.value,
-}));
-const customersCount = useCustomersCount();
+const usersStore = useUsersStore();
+const { customersCount } = storeToRefs(usersStore);
 
-const users = computed(() => usersQuery.data.value?.data ?? []);
-const totalPages = computed(() => usersQuery.data.value?.totalPages ?? 0);
-const hasLoadError = computed(() => usersQuery.isError.value && !usersQuery.data.value);
+const {
+  rows: users,
+  totalPages,
+  isPending,
+  hasLoadError,
+  reload: loadUsers,
+} = usePagedList({
+  query: () => ({ page: page.value, search: search.value }),
+  fetch: usersStore.fetchList,
+  page: () => usersStore.page,
+  isLoading: () => usersStore.isListLoading,
+  error: () => usersStore.listError,
+});
+usersStore.fetchCustomersCount().catch(logError("Customers count load"));
 
 const subtitle = computed(() => {
-  const total = customersCount.data.value;
-  if (total === undefined) {
+  const total = customersCount.value;
+  if (total === null) {
     return undefined;
   }
-  return `${String(total)} registered ${total === 1 ? "customer" : "customers"}`;
+  return `${String(total)} registered ${pluralize(total, "customer")}`;
 });
 
 const selectedUser = ref<User | null>(null);
 const profileVisible = ref(false);
 
-const customerOrders = useCustomerOrders(() => selectedUser.value?.id ?? null);
-const customerOrderPages = computed(() => customerOrders.data.value?.pages ?? []);
-const customerOrderList = computed(() => customerOrderPages.value.flatMap((page) => page.data));
-const customerOrdersTotal = computed(() => customerOrderPages.value[0]?.total);
+const userOrders = useUserOrdersStore();
+const {
+  orders: userOrderList,
+  total: userOrderTotal,
+  isListLoading: isUserOrdersLoading,
+  listError: userOrdersError,
+  hasMore: hasMoreUserOrders,
+  isLoadingMore: isLoadingMoreUserOrders,
+} = storeToRefs(userOrders);
+
+function loadSelectedUserOrders(): Promise<void> {
+  const userId = selectedUser.value?.id;
+  return userId ? userOrders.fetchList(userId) : Promise.resolve();
+}
 
 const { selectedOrder, detailsVisible, updating, openOrder, changeStatus } = useOrderDetails();
 
 function openProfile(user: User): void {
   selectedUser.value = user;
   profileVisible.value = true;
+  loadSelectedUserOrders().catch(logError("Customer orders load"));
 }
 
 async function loadMoreOrders(): Promise<void> {
-  const result = await customerOrders.fetchNextPage();
-  if (result.isError) {
-    showError(result.error, "Couldn't load more orders");
+  try {
+    await userOrders.fetchMore();
+  } catch (error) {
+    showError(error, "Couldn't load more orders");
   }
-}
-
-async function retryOrders(): Promise<void> {
-  await customerOrders.refetch();
 }
 </script>
 
@@ -95,12 +113,12 @@ async function retryOrders(): Promise<void> {
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="usersQuery.refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="loadUsers" />
       </template>
     </BaseEmptyState>
 
     <template v-else>
-      <AdminTable :rows="users" data-key="id" :loading="usersQuery.isPending.value">
+      <AdminTable :rows="users" data-key="id" :loading="isPending">
         <Column header="User">
           <template #body="{ data }: { data: User }">
             <div class="flex items-center gap-3">
@@ -178,15 +196,15 @@ async function retryOrders(): Promise<void> {
       v-if="selectedUser"
       v-model:visible="profileVisible"
       :user="selectedUser"
-      :orders="customerOrderList"
-      :total-orders="customerOrdersTotal"
-      :loading="customerOrders.isPending.value && !customerOrders.isError.value"
-      :error="customerOrders.isError.value"
-      :has-more="customerOrders.hasNextPage.value"
-      :loading-more="customerOrders.isFetchingNextPage.value"
+      :orders="userOrderList"
+      :total-orders="userOrderTotal"
+      :loading="isUserOrdersLoading"
+      :error="userOrdersError !== null"
+      :has-more="hasMoreUserOrders"
+      :loading-more="isLoadingMoreUserOrders"
       @open-order="openOrder"
       @load-more="loadMoreOrders"
-      @retry="retryOrders"
+      @retry="loadSelectedUserOrders"
     />
 
     <AdminOrderDetailsModal
@@ -194,7 +212,7 @@ async function retryOrders(): Promise<void> {
       v-model:visible="detailsVisible"
       :order="selectedOrder"
       :customer="selectedUser"
-      :updating="updating"
+      :updating="updating()"
       @change-status="changeStatus"
     />
   </section>

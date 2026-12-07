@@ -1,10 +1,11 @@
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
-import { queryClient } from "@/plugins/vue-query";
 import * as authApi from "@/services/api/auth";
+import * as usersApi from "@/services/api/users";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
+import { registerStoreReset } from "@/stores/helpers/reset-stores";
 import type { User } from "@/types/user.types";
 
 vi.mock("@/services/api/auth", () => ({
@@ -12,6 +13,11 @@ vi.mock("@/services/api/auth", () => ({
   signIn: vi.fn(),
   signUp: vi.fn(),
   signOut: vi.fn(),
+}));
+vi.mock("@/services/api/users", () => ({
+  updateMe: vi.fn(),
+  changePassword: vi.fn(),
+  deleteMe: vi.fn(),
 }));
 
 const user = (overrides: Partial<User> = {}): User => ({
@@ -32,6 +38,12 @@ const httpError = (status: number): ApiError => new ApiError("Failed", { status 
 
 const CREDENTIALS = { email: "mario@x.io", password: "Secret1!" };
 
+function registeredStoreReset(): Mock<() => void> {
+  const resetStore = vi.fn<() => void>();
+  registerStoreReset("test-store", resetStore);
+  return resetStore;
+}
+
 beforeEach(() => {
   setActivePinia(createPinia());
   vi.resetAllMocks();
@@ -39,11 +51,10 @@ beforeEach(() => {
 });
 
 describe("auth store", () => {
-  it("starts signed out and idle", () => {
+  it("starts signed out", () => {
     const auth = useAuthStore();
 
     expect(auth.user).toBeNull();
-    expect(auth.status).toBe("idle");
     expect(auth.isAuthenticated).toBe(false);
     expect(auth.isAdmin).toBe(false);
     expect(auth.isEmailVerified).toBe(false);
@@ -56,46 +67,41 @@ describe("auth store", () => {
       vi.mocked(authApi.me).mockResolvedValue(user());
       const auth = useAuthStore();
 
-      const pending = auth.restoreSession();
-      expect(auth.status).toBe("loading");
-      await pending;
+      await auth.restoreSession();
 
       expect(auth.user).toEqual(user());
-      expect(auth.status).toBe("ready");
       expect(auth.isAuthenticated).toBe(true);
     });
 
     it("treats a 401 as a guest session", async () => {
       vi.mocked(authApi.me).mockRejectedValue(httpError(401));
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       await auth.restoreSession();
 
       expect(auth.user).toBeNull();
-      expect(auth.status).toBe("ready");
     });
 
-    it("clears the query cache when the previous user's session has expired", async () => {
+    it("resets the stores when the previous user's session has expired", async () => {
       vi.mocked(authApi.me).mockRejectedValue(httpError(401));
       const auth = useAuthStore();
-      auth.setUser(user());
-      const clear = vi.spyOn(queryClient, "clear");
+      auth.user = user();
+      const resetStore = registeredStoreReset();
 
       await auth.restoreSession();
 
-      expect(clear).toHaveBeenCalledOnce();
+      expect(resetStore).toHaveBeenCalledOnce();
     });
 
     it("keeps the current user and re-throws other errors", async () => {
       const error = httpError(500);
       vi.mocked(authApi.me).mockRejectedValue(error);
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       await expect(auth.restoreSession()).rejects.toBe(error);
       expect(auth.user).toEqual(user());
-      expect(auth.status).toBe("ready");
     });
   });
 
@@ -119,7 +125,6 @@ describe("auth store", () => {
       await expect(auth.ensureSession()).resolves.toBeUndefined();
 
       expect(auth.user).toBeNull();
-      expect(auth.status).toBe("ready");
       expect(consoleError).toHaveBeenCalled();
     });
   });
@@ -152,65 +157,65 @@ describe("auth store", () => {
     expect(auth.user).toEqual(user());
   });
 
-  describe("query cache scoping", () => {
-    it("clears the cache when a different user signs in", async () => {
+  describe("store reset scoping", () => {
+    it("resets the stores when a different user signs in", async () => {
       vi.mocked(authApi.signIn).mockResolvedValue({
         accessToken: "t",
         user: user({ id: "u2" }),
       });
       const auth = useAuthStore();
-      auth.setUser(user());
-      const clear = vi.spyOn(queryClient, "clear");
+      auth.user = user();
+      const resetStore = registeredStoreReset();
 
       await auth.signIn(CREDENTIALS);
 
-      expect(clear).toHaveBeenCalledOnce();
+      expect(resetStore).toHaveBeenCalledOnce();
     });
 
-    it("keeps the cache when the same user is refreshed", () => {
+    it("keeps the stores when the same user is refreshed", () => {
       const auth = useAuthStore();
-      auth.setUser(user());
-      const clear = vi.spyOn(queryClient, "clear");
+      auth.user = user();
+      const resetStore = registeredStoreReset();
 
-      auth.setUser(user({ isEmailVerified: false }));
+      auth.user = user({ isEmailVerified: false });
 
-      expect(clear).not.toHaveBeenCalled();
+      expect(resetStore).not.toHaveBeenCalled();
     });
 
-    it("keeps the cache when a guest signs in", async () => {
+    it("keeps the stores when a guest signs in", async () => {
       vi.mocked(authApi.signIn).mockResolvedValue({ accessToken: "t", user: user() });
       const auth = useAuthStore();
-      const clear = vi.spyOn(queryClient, "clear");
+      const resetStore = registeredStoreReset();
 
       await auth.signIn(CREDENTIALS);
 
-      expect(clear).not.toHaveBeenCalled();
+      expect(resetStore).not.toHaveBeenCalled();
     });
   });
 
   describe("signOut", () => {
-    it("clears the user and the query cache", async () => {
+    it("clears the user and resets the stores", async () => {
       vi.mocked(authApi.signOut).mockResolvedValue();
-      const clear = vi.spyOn(queryClient, "clear");
+      const resetStore = registeredStoreReset();
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       await auth.signOut();
 
       expect(auth.user).toBeNull();
-      expect(clear).toHaveBeenCalledOnce();
+      expect(resetStore).toHaveBeenCalledOnce();
     });
 
     it("still clears local state when the request fails", async () => {
       const error = httpError(500);
       vi.mocked(authApi.signOut).mockRejectedValue(error);
-      const clear = vi.spyOn(queryClient, "clear");
+      const resetStore = registeredStoreReset();
       const auth = useAuthStore();
-      auth.setUser(user());
+      auth.user = user();
 
       await expect(auth.signOut()).rejects.toBe(error);
       expect(auth.user).toBeNull();
-      expect(clear).toHaveBeenCalledOnce();
+      expect(resetStore).toHaveBeenCalledOnce();
     });
   });
 
@@ -219,14 +224,14 @@ describe("auth store", () => {
     ["admin", true],
   ] as const)("isAdmin for the %s role is %s", (role, expected) => {
     const auth = useAuthStore();
-    auth.setUser(user({ role }));
+    auth.user = user({ role });
 
     expect(auth.isAdmin).toBe(expected);
   });
 
   it("reflects an unverified email", () => {
     const auth = useAuthStore();
-    auth.setUser(user({ isEmailVerified: false }));
+    auth.user = user({ isEmailVerified: false });
 
     expect(auth.isEmailVerified).toBe(false);
   });
@@ -237,15 +242,110 @@ describe("auth store", () => {
     [{ name: null, surname: null }, "M", "mario@x.io"],
   ])("derives initials and display name from %o", (names, initials, displayName) => {
     const auth = useAuthStore();
-    auth.setUser(user(names));
+    auth.user = user(names);
 
     expect(auth.initials).toBe(initials);
     expect(auth.displayName).toBe(displayName);
   });
 
+  describe("updateProfile", () => {
+    it("sends the payload and stores the updated user", async () => {
+      const updatedUser = user({ name: "Luigi", surname: null });
+      vi.mocked(usersApi.updateMe).mockResolvedValue(updatedUser);
+      const auth = useAuthStore();
+      auth.user = user();
+
+      const result = await auth.updateProfile({ name: "Luigi", surname: null, gender: null });
+
+      expect(usersApi.updateMe).toHaveBeenCalledWith({
+        name: "Luigi",
+        surname: null,
+        gender: null,
+      });
+      expect(result).toEqual(updatedUser);
+      expect(auth.user).toEqual(updatedUser);
+    });
+
+    it("keeps the current user and re-throws when the update fails", async () => {
+      const error = httpError(400);
+      vi.mocked(usersApi.updateMe).mockRejectedValue(error);
+      const auth = useAuthStore();
+      auth.user = user();
+
+      await expect(auth.updateProfile({ name: "Luigi", surname: null, gender: null })).rejects.toBe(
+        error
+      );
+      expect(auth.user).toEqual(user());
+    });
+
+    it("keeps the stores when the same user is updated", async () => {
+      vi.mocked(usersApi.updateMe).mockResolvedValue(user({ name: "Luigi" }));
+      const auth = useAuthStore();
+      auth.user = user();
+      const resetStore = registeredStoreReset();
+
+      await auth.updateProfile({ name: "Luigi", surname: "Rossi", gender: null });
+
+      expect(resetStore).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("changePassword", () => {
+    const PASSWORDS = { currentPassword: "Secret1!", newPassword: "Secret2!" };
+
+    it("sends the payload and keeps the user signed in", async () => {
+      vi.mocked(usersApi.changePassword).mockResolvedValue();
+      const auth = useAuthStore();
+      auth.user = user();
+
+      await auth.changePassword(PASSWORDS);
+
+      expect(usersApi.changePassword).toHaveBeenCalledWith(PASSWORDS);
+      expect(auth.user).toEqual(user());
+    });
+
+    it("re-throws when the request fails", async () => {
+      const error = httpError(401);
+      vi.mocked(usersApi.changePassword).mockRejectedValue(error);
+      const auth = useAuthStore();
+      auth.user = user();
+
+      await expect(auth.changePassword(PASSWORDS)).rejects.toBe(error);
+      expect(auth.user).toEqual(user());
+    });
+  });
+
+  describe("deleteAccount", () => {
+    it("deletes the account, signs out locally and resets the stores", async () => {
+      vi.mocked(usersApi.deleteMe).mockResolvedValue();
+      const auth = useAuthStore();
+      auth.user = user();
+      const resetStore = registeredStoreReset();
+
+      await auth.deleteAccount();
+
+      expect(usersApi.deleteMe).toHaveBeenCalledOnce();
+      expect(auth.user).toBeNull();
+      expect(resetStore).toHaveBeenCalledOnce();
+      expect(authApi.signOut).not.toHaveBeenCalled();
+    });
+
+    it("keeps the user signed in and re-throws when deletion fails", async () => {
+      const error = httpError(500);
+      vi.mocked(usersApi.deleteMe).mockRejectedValue(error);
+      const auth = useAuthStore();
+      auth.user = user();
+      const resetStore = registeredStoreReset();
+
+      await expect(auth.deleteAccount()).rejects.toBe(error);
+      expect(auth.user).toEqual(user());
+      expect(resetStore).not.toHaveBeenCalled();
+    });
+  });
+
   it("reset signs the user out locally without calling the API", () => {
     const auth = useAuthStore();
-    auth.setUser(user());
+    auth.user = user();
 
     auth.reset();
 

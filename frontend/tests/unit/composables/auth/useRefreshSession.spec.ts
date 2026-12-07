@@ -24,7 +24,7 @@ const httpError = (status: number) => new ApiError("Failed", { status });
 async function setup() {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().setUser(user(false));
+  useAuthStore().user = user(false);
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/cart");
 
@@ -51,11 +51,11 @@ describe("useRefreshSession", () => {
     const { refreshSession, isRefreshing } = await setup();
 
     const pending = refreshSession();
-    expect(isRefreshing.value).toBe(true);
+    expect(isRefreshing()).toBe(true);
     await pending;
 
     expect(useAuthStore().isEmailVerified).toBe(true);
-    expect(isRefreshing.value).toBe(false);
+    expect(isRefreshing()).toBe(false);
     expect(toastAdd).toHaveBeenCalledWith(
       expect.objectContaining({ severity: "success", summary: "Email verified" })
     );

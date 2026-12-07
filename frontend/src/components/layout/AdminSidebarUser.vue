@@ -3,6 +3,7 @@ import { computed } from "vue";
 
 import BaseAvatar from "@/components/base/BaseAvatar.vue";
 import type { UserSummary } from "@/types/user.types";
+import { getFullName } from "@/utils/user";
 
 interface AdminSidebarUserProps {
   user: UserSummary | null;
@@ -15,10 +16,7 @@ interface AdminSidebarUserEmits {
 const { user } = defineProps<AdminSidebarUserProps>();
 const emit = defineEmits<AdminSidebarUserEmits>();
 
-const displayName = computed(() => {
-  const fullName = [user?.name, user?.surname].filter(Boolean).join(" ");
-  return fullName.length > 0 ? fullName : "Administrator";
-});
+const displayName = computed(() => getFullName(user ?? {}) || "Administrator");
 </script>
 
 <template>

@@ -1,40 +1,40 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
-import { computed } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { RouterLink } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import IconCircle from "@/components/icon/IconCircle.vue";
 import OrderListCard from "@/components/order/OrderListCard.vue";
-import { useMyOrders } from "@/composables/orders/useMyOrders";
-import { MY_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";
+import { usePagedList } from "@/composables/common/usePagedList";
+import { usePageQuery } from "@/composables/common/usePageQuery";
+import { usePolling } from "@/composables/common/usePolling";
+import { useMyOrdersStore } from "@/stores/my-orders";
+import { ORDER_POLL_INTERVAL_MS } from "@/utils/constants/order.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { logError } from "@/utils/logger";
 
-const route = useRoute();
-const router = useRouter();
+const page = usePageQuery();
 
-const page = computed({
-  get: () => {
-    const value = Number(route.query.page);
-    return Number.isInteger(value) && value > 1 ? value : 1;
-  },
-  set: (value: number) => {
-    router
-      .push({ query: { ...route.query, page: value > 1 ? String(value) : undefined } })
-      .catch(logError("My orders page navigation"));
-  },
+const myOrders = useMyOrdersStore();
+const { hasActiveOrders } = storeToRefs(myOrders);
+
+const {
+  rows: orders,
+  totalPages,
+  isPending,
+  hasLoadError,
+  isEmpty,
+  reload: loadOrders,
+} = usePagedList({
+  query: () => ({ page: page.value }),
+  fetch: myOrders.fetchList,
+  page: () => myOrders.page,
+  isLoading: () => myOrders.isListLoading,
+  error: () => myOrders.listError,
 });
-
-const ordersQuery = useMyOrders(() => ({ page: page.value, limit: MY_ORDERS_PAGE_SIZE }), {
-  pollWhileActive: true,
-});
-
-const orders = computed(() => ordersQuery.data.value?.data ?? []);
-const totalPages = computed(() => ordersQuery.data.value?.totalPages ?? 0);
-const isEmpty = computed(() => ordersQuery.isSuccess.value && orders.value.length === 0);
+usePolling(loadOrders, () => (hasActiveOrders.value ? ORDER_POLL_INTERVAL_MS : false));
 </script>
 
 <template>
@@ -42,7 +42,7 @@ const isEmpty = computed(() => ordersQuery.isSuccess.value && orders.value.lengt
     <h1 class="text-page-title">My Orders</h1>
 
     <div
-      v-if="ordersQuery.isPending.value"
+      v-if="isPending"
       class="flex flex-col gap-3"
       aria-hidden="true"
       data-test="orders-skeleton"
@@ -51,13 +51,13 @@ const isEmpty = computed(() => ordersQuery.isSuccess.value && orders.value.lengt
     </div>
 
     <BaseEmptyState
-      v-else-if="ordersQuery.isError.value && !ordersQuery.data.value"
+      v-else-if="hasLoadError"
       icon="pi pi-exclamation-circle"
       title="Couldn't load your orders"
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="ordersQuery.refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="loadOrders" />
       </template>
     </BaseEmptyState>
 

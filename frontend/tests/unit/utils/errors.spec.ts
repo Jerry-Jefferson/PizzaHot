@@ -8,6 +8,7 @@ import {
   getFieldErrors,
   getFirstFieldErrors,
   isEmailNotVerifiedError,
+  isNotFoundError,
 } from "@/utils/errors";
 
 describe("getFieldErrors", () => {
@@ -84,5 +85,20 @@ describe("isEmailNotVerifiedError", () => {
     ["a plain Error", new Error("Email is not verified")],
   ])("ignores %s", (_label, error) => {
     expect(isEmailNotVerifiedError(error)).toBe(false);
+  });
+});
+
+describe("isNotFoundError", () => {
+  it.each([400, 404])("treats a %i ApiError as not found", (status) => {
+    expect(isNotFoundError(new ApiError("Failed", { status }))).toBe(true);
+  });
+
+  it.each([
+    ["a server error", new ApiError("Failed", { status: 500 })],
+    ["a network error", new ApiError("Network Error", { status: 0 })],
+    ["a plain error", new Error("Failed")],
+    ["no error", null],
+  ])("does not treat %s as not found", (_label, error) => {
+    expect(isNotFoundError(error)).toBe(false);
   });
 });

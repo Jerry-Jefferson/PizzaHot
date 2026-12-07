@@ -1,23 +1,23 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import PrimeVue from "primevue/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
-import { CART_CLEAR_REFETCH_DELAY_MS } from "@/composables/orders/useCreateOrder";
 import { routes } from "@/router/routes";
 import * as authApi from "@/services/api/auth";
 import * as cartApi from "@/services/api/cart";
 import * as ordersApi from "@/services/api/orders";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
+import { useCartStore } from "@/stores/cart";
+import { resetAllStores } from "@/stores/helpers/reset-stores";
 import type { Cart, CartItem } from "@/types/cart.types";
 import type { FieldErrors } from "@/types/form.types";
 import type { Order } from "@/types/order.types";
 import { DiscountMode } from "@/types/promocode.types";
 import type { User } from "@/types/user.types";
-import { QUERY_KEYS } from "@/utils/constants/query-keys.constants";
+import { CART_CLEAR_REFETCH_DELAY_MS } from "@/utils/constants/order.constants";
 import CheckoutView from "@/views/CheckoutView.vue";
 
 vi.mock("@/services/api/cart", () => ({ getCart: vi.fn() }));
@@ -76,16 +76,15 @@ let wrapper: VueWrapper | undefined;
 async function setup() {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().setUser(USER);
+  useAuthStore().user = USER;
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/checkout");
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   wrapper = mount(CheckoutView, {
     attachTo: document.body,
-    global: { plugins: [pinia, router, PrimeVue, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [pinia, router, PrimeVue] },
   });
   await flushPromises();
-  return { wrapper, router, queryClient };
+  return { wrapper, router };
 }
 
 const placeOrder = async (target: VueWrapper) => {
@@ -100,6 +99,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  resetAllStores();
   vi.useRealTimers();
   wrapper?.unmount();
   wrapper = undefined;
@@ -155,7 +155,7 @@ describe("CheckoutView", () => {
   });
 
   it("places a delivery order and opens it with the placed banner", async () => {
-    const { wrapper, router, queryClient } = await setup();
+    const { wrapper, router } = await setup();
 
     await wrapper.get("#checkout-address").setValue(" 1 Pizza Street ");
     await wrapper.get("#checkout-comment").setValue("Ring twice");
@@ -173,7 +173,7 @@ describe("CheckoutView", () => {
     });
     expect(router.currentRoute.value.params.id).toBe(ORDER_ID);
     expect(router.currentRoute.value.query.placed).toBe("1");
-    expect(queryClient.getQueryData<Cart>(QUERY_KEYS.cart)?.cartItems).toEqual([]);
+    expect(useCartStore().cart?.cartItems).toEqual([]);
   });
 
   it("places a pickup order without an address", async () => {
@@ -189,21 +189,23 @@ describe("CheckoutView", () => {
     });
   });
 
-  it("invalidates my orders now and refetches the cart once the server cleared it", async () => {
-    const { wrapper, queryClient } = await setup();
-    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+  it("empties the cart at once and refetches it once the server cleared it", async () => {
+    const { wrapper } = await setup();
+    vi.mocked(cartApi.getCart).mockClear();
+    vi.mocked(cartApi.getCart).mockResolvedValue({ ...CART, cartItems: [] });
     vi.useFakeTimers();
 
     await wrapper.get("input[value='pickup']").setValue(true);
     await wrapper.get("form").trigger("submit");
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: QUERY_KEYS.myOrders.all });
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: QUERY_KEYS.cart });
+    expect(useCartStore().cart?.cartItems).toEqual([]);
+    expect(useCartStore().cart?.finalPrice).toBe(0);
+    expect(cartApi.getCart).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(CART_CLEAR_REFETCH_DELAY_MS);
 
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: QUERY_KEYS.cart });
+    expect(cartApi.getCart).toHaveBeenCalledOnce();
   });
 
   it("does not submit twice while the order is being placed", async () => {
@@ -224,7 +226,7 @@ describe("CheckoutView", () => {
       httpError(403, "Email is not verified. Please verify your email first.")
     );
     const { wrapper, router } = await setup();
-    useAuthStore().setUser({ ...USER, isEmailVerified: false });
+    useAuthStore().user = { ...USER, isEmailVerified: false };
 
     await wrapper.get("input[value='pickup']").setValue(true);
     await placeOrder(wrapper);

@@ -1,6 +1,6 @@
 ---
 name: integration-testing
-description: Write or change integration tests in PizzaHot that exercise several real units across a boundary — backend (Jest + @nestjs/testing + supertest, backend/test/*.e2e-spec.ts) HTTP → guards → pipes → gateway controller → client → RPC with the broker/DB/storage faked; frontend (Vitest, frontend/tests/unit/views) views and forms with real Pinia, router, vue-query, PrimeVue and Vuelidate and the network mocked at the API modules. Use for new routes, auth/validation rules, or user flows. For isolated units, see `unit-testing`.
+description: Write or change integration tests in PizzaHot that exercise several real units across a boundary — backend (Jest + @nestjs/testing + supertest, backend/test/*.e2e-spec.ts) HTTP → guards → pipes → gateway controller → client → RPC with the broker/DB/storage faked; frontend (Vitest, frontend/tests/unit/views) views and forms with real Pinia stores, router, PrimeVue and Vuelidate and the network mocked at the API modules. Use for new routes, auth/validation rules, or user flows. For isolated units, see `unit-testing`.
 ---
 
 # Integration Testing Skill
@@ -24,7 +24,7 @@ Wire the real modules together and fake only what leaves the process.
 |---|---|
 | Nest DI, global guards (`Throttler → JwtAuth → Permissions`), `ZodValidationPipe`, filters, interceptors, controllers, gateway clients, `rpc()` | RabbitMQ: override the `*_CLIENT` tokens from `libs/messaging/tokens.constant.ts` with `{ send, emit }` |
 | Service + its real helpers (`price-calculation`, schemas) | PostgreSQL/Mongo: provide fake `I*Repository` objects by token; uploads: a fake `IImageStorage` |
-| Vue views, child components, Pinia, router, vue-query, Vuelidate, PrimeVue | Network: `vi.mock("@/services/api/<domain>")`; toasts: `primevue/usetoast` |
+| Vue views, child components, Pinia stores, router, Vuelidate, PrimeVue | Network: `vi.mock("@/services/api/<domain>")`; toasts: `primevue/usetoast` |
 
 - One test = one user-visible flow. Assert what crosses the outer boundary (HTTP status and body, the RPC pattern and payload sent, rendered DOM, route, API call) — not internal calls between real units. Never mock axios or `fetch`.
 
@@ -64,12 +64,14 @@ it("returns the pizza from the catalog service for a guest", async () => {
 
 ```ts
 async function setup(path = "/cart") {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  useAuthStore().user = USER;
   const router = createRouter({ history: createMemoryHistory(), routes });
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await router.push(path);
   const wrapper = mount(CartView, {
     attachTo: document.body,
-    global: { plugins: [createPinia(), router, PrimeVue, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [pinia, router, PrimeVue] },
   });
   await flushPromises();
   return { wrapper, router };
@@ -78,6 +80,7 @@ async function setup(path = "/cart") {
 
 - Arrange the API mocks **before** `setup()`. Act like a user (`setValue`, `trigger("click" | "submit")`, `router.push`), then `await flushPromises()`.
 - Assert the outcome: the API was called with the form payload, the DOM shows the result or error text, the route changed, the store updated, the toast was shown.
+- **Stores:** use a fresh Pinia per test (`setActivePinia(pinia)` before seeding, e.g. `usePizzasStore().page = …` to simulate an already-loaded list). Stores that schedule timers (order placement, polling) need `resetAllStores()` and `vi.useRealTimers()` in `afterEach`; drive polling with `vi.useFakeTimers()` + `advanceTimersByTimeAsync`.
 - **Forms:** cover the invalid case (Vuelidate messages shown, API **not** called), a valid submit, and a server error (`mockRejectedValue` with the 4xx shape the interceptors produce → field or toast message).
 - **Overlays** (`Dialog`, `Select`, `Toast`) teleport: query `document.body` and call `wrapper.unmount()` in `afterEach`. Debounce: `vi.useFakeTimers()`, restored in `afterEach`.
 - Query by role, label, text or `data-test`; never by PrimeVue `.p-*` classes.

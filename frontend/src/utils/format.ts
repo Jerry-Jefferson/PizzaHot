@@ -79,3 +79,11 @@ export function formatMonthYear(value: string | Date): string {
 export function shortId(uuid: string): string {
   return `#${uuid.slice(0, SHORT_ID_LENGTH)}`;
 }
+
+export function pluralize(count: number, singular: string, plural = `${singular}s`): string {
+  return count === 1 ? singular : plural;
+}
+
+export function formatCount(count: number, singular: string, plural?: string): string {
+  return `${String(count)} ${pluralize(count, singular, plural)}`;
+}

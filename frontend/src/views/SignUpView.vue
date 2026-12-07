@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from "vue";
+import { nextTick, useTemplateRef } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 
 import SignUpForm from "@/components/auth/SignUpForm.vue";
 import { useSignUpForm } from "@/composables/auth/useSignUpForm";
+import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useAuthStore } from "@/stores/auth";
 import type { SignUpFormExpose } from "@/types/auth.types";
@@ -16,7 +17,14 @@ const { form, errors, formError, firstInvalidField, touch, validate, toPayload, 
   useSignUpForm();
 
 const signUpForm = useTemplateRef<SignUpFormExpose>("signUpForm");
-const isSubmitting = ref(false);
+
+async function signUpAndGoHome(): Promise<void> {
+  await auth.signUp(toPayload());
+  showSuccess("Account created", "Check your inbox to verify your email");
+  await router.push({ name: ROUTES.HOME.NAME });
+}
+
+const { run: signUp, isRunning: isSubmitting } = useAction(signUpAndGoHome);
 
 async function focusFirstInvalidField(): Promise<void> {
   await nextTick();
@@ -26,23 +34,18 @@ async function focusFirstInvalidField(): Promise<void> {
 }
 
 async function submit(): Promise<void> {
-  if (isSubmitting.value) {
+  if (isSubmitting()) {
     return;
   }
   if (!(await validate())) {
     await focusFirstInvalidField();
     return;
   }
-  isSubmitting.value = true;
   try {
-    await auth.signUp(toPayload());
-    showSuccess("Account created", "Check your inbox to verify your email");
-    await router.push({ name: ROUTES.HOME.NAME });
+    await signUp();
   } catch (error) {
     applyServerError(error);
     await focusFirstInvalidField();
-  } finally {
-    isSubmitting.value = false;
   }
 }
 </script>
@@ -63,7 +66,7 @@ async function submit(): Promise<void> {
       v-model:confirm-password="form.confirmPassword"
       :errors="errors"
       :form-error="formError"
-      :loading="isSubmitting"
+      :loading="isSubmitting()"
       @blur="touch"
       @submit="submit"
     />

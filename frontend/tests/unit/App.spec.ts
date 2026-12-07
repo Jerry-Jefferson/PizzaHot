@@ -1,4 +1,3 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import PrimeVue from "primevue/config";
@@ -25,14 +24,7 @@ async function mountAt(path: string) {
   wrapper = mount(App, {
     attachTo: document.body,
     global: {
-      plugins: [
-        createPinia(),
-        PrimeVue,
-        ToastService,
-        ConfirmationService,
-        router,
-        [VueQueryPlugin, { queryClient: new QueryClient() }],
-      ],
+      plugins: [createPinia(), PrimeVue, ToastService, ConfirmationService, router],
     },
   });
   await flushPromises();

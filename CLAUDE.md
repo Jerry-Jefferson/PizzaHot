@@ -19,3 +19,9 @@ Both projects share one Prettier style: double quotes, semicolons, width 100 (`f
 - **Do not write code comments** (in either English or Russian) if the code is self-explanatory.
 - Code must be self-documenting: use clear and descriptive names for variables, functions, and components.
 - Exception: complex algorithms, business logic with non-obvious constraints, or bug workarounds where explanations are strictly necessary.
+
+## Promises
+
+- **Never use the `void` operator to discard a function call's result** (e.g. `void store.fetchX()`, `void tick()`). It silences `no-floating-promises` without handling the rejection.
+- Fire-and-forget calls attach explicit error handling instead: `.catch(logError("<context>"))` in the frontend (`src/utils/logger.ts`); in the backend, catch and log through the service's logger.
+- In tests, keep the pending promise in a variable, settle it, and `await` it before the test ends.

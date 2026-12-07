@@ -5,42 +5,20 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
 import AdminProfileHeader from "@/components/admin/AdminProfileHeader.vue";
 import ChangePasswordForm from "@/components/profile/ChangePasswordForm.vue";
 import PersonalInfoForm from "@/components/profile/PersonalInfoForm.vue";
-import { useChangePasswordForm } from "@/composables/profile/useChangePasswordForm";
-import { usePersonalInfoForm } from "@/composables/profile/usePersonalInfoForm";
-import { useChangePassword, useUpdateMe } from "@/composables/profile/useProfileMutations";
+import { useProfileSettings } from "@/composables/profile/useProfileSettings";
 import { useAuthStore } from "@/stores/auth";
 import { ADMIN_EMAIL_HINT } from "@/utils/constants/user.constants";
 
 const { user } = storeToRefs(useAuthStore());
 
-const personalInfo = usePersonalInfoForm(user);
-const updateMe = useUpdateMe();
-
-const passwordForm = useChangePasswordForm();
-const changePassword = useChangePassword();
-
-async function savePersonalInfo(): Promise<void> {
-  if (updateMe.isPending.value || !(await personalInfo.validate())) {
-    return;
-  }
-  try {
-    await updateMe.mutateAsync(personalInfo.toPayload());
-  } catch (error) {
-    personalInfo.applyServerError(error);
-  }
-}
-
-async function updatePassword(): Promise<void> {
-  if (changePassword.isPending.value || !(await passwordForm.validate())) {
-    return;
-  }
-  try {
-    await changePassword.mutateAsync(passwordForm.toPayload());
-    passwordForm.reset();
-  } catch (error) {
-    passwordForm.applyServerError(error);
-  }
-}
+const {
+  personalInfo,
+  passwordForm,
+  isSavingPersonalInfo,
+  isChangingPassword,
+  savePersonalInfo,
+  updatePassword,
+} = useProfileSettings();
 </script>
 
 <template>
@@ -58,7 +36,7 @@ async function updatePassword(): Promise<void> {
         :email-hint="ADMIN_EMAIL_HINT"
         :errors="personalInfo.errors.value"
         :form-error="personalInfo.formError.value"
-        :loading="updateMe.isPending.value"
+        :loading="isSavingPersonalInfo()"
         @blur="personalInfo.touch"
         @submit="savePersonalInfo"
       />
@@ -69,7 +47,7 @@ async function updatePassword(): Promise<void> {
         v-model:confirm-password="passwordForm.form.confirmPassword"
         :errors="passwordForm.errors.value"
         :form-error="passwordForm.formError.value"
-        :loading="changePassword.isPending.value"
+        :loading="isChangingPassword()"
         @blur="passwordForm.touch"
         @submit="updatePassword"
       />

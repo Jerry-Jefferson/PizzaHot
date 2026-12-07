@@ -1,33 +1,27 @@
 import { computed, onWatcherCleanup, type Ref, ref, watch, type WritableComputedRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import { logError } from "@/utils/logger";
-import { firstQueryValue, parsePageQuery } from "@/utils/route-query";
+import { firstQueryValue } from "@/utils/route-query";
 
-export const SEARCH_DEBOUNCE_MS = 300;
+import { usePageQuery } from "./usePageQuery";
 
-interface MenuFilters {
+interface SearchPageQuery {
   searchInput: Ref<string>;
   search: Readonly<Ref<string>>;
   page: WritableComputedRef<number>;
   clearSearch: () => void;
 }
 
-export function useMenuFilters(): MenuFilters {
+export function useSearchPageQuery(): SearchPageQuery {
   const route = useRoute();
   const router = useRouter();
 
   const search = computed(() => firstQueryValue(route.query.search).trim());
   const searchInput = ref(search.value);
 
-  const page = computed({
-    get: () => parsePageQuery(route.query.page),
-    set: (value: number) => {
-      router
-        .push({ query: { ...route.query, page: value > 1 ? String(value) : undefined } })
-        .catch(logError("Menu page navigation"));
-    },
-  });
+  const page = usePageQuery();
 
   function applySearch(value: string): void {
     const nextSearch = value.trim();
@@ -36,7 +30,7 @@ export function useMenuFilters(): MenuFilters {
     }
     router
       .replace({ query: { ...route.query, search: nextSearch || undefined, page: undefined } })
-      .catch(logError("Menu search navigation"));
+      .catch(logError("Search navigation"));
   }
 
   watch(searchInput, (value) => {

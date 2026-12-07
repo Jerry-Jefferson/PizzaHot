@@ -1,4 +1,3 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import PrimeVue from "primevue/config";
@@ -8,12 +7,12 @@ import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
-import { SEARCH_DEBOUNCE_MS } from "@/composables/catalog/useMenuFilters";
 import { routes } from "@/router/routes";
 import * as pizzasApi from "@/services/api/pizzas";
 import type { Paginated } from "@/types/pagination.types";
 import type { Ingredient, Pizza, PizzaListQuery } from "@/types/pizza.types";
 import { ADMIN_PIZZAS_PAGE_SIZE } from "@/utils/constants/pizza.constants";
+import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import AdminPizzasView from "@/views/admin/AdminPizzasView.vue";
 
 vi.mock("@/services/api/pizzas", () => ({
@@ -66,20 +65,13 @@ let wrapper: VueWrapper | undefined;
 async function setup(path = "/admin/pizzas") {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const Host = defineComponent({
     setup: () => () => [h(AdminPizzasView), h(BaseConfirmDialog)],
   });
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [
-        createPinia(),
-        router,
-        PrimeVue,
-        ConfirmationService,
-        [VueQueryPlugin, { queryClient }],
-      ],
+      plugins: [createPinia(), router, PrimeVue, ConfirmationService],
     },
   });
   await flushPromises();

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import Skeleton from "primevue/skeleton";
 import { computed } from "vue";
@@ -13,43 +14,53 @@ import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
-import { useOrderSearch } from "@/composables/orders/useAdminOrders";
+import { usePagedList } from "@/composables/common/usePagedList";
+import { useOrderCustomers } from "@/composables/orders/useOrderCustomers";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
 import { useOrderFilters } from "@/composables/orders/useOrderFilters";
-import { useUsersByIds } from "@/composables/profile/useUsers";
+import { useAllOrdersStore } from "@/stores/all-orders";
 import type { Order } from "@/types/order.types";
-import type { User } from "@/types/user.types";
 import { DELIVERY_TYPE_LABELS, PAYMENT_METHOD_META } from "@/utils/constants/order.constants";
-import { formatDateTime, formatPrice, shortId } from "@/utils/format";
+import { formatDateTime, formatPrice, pluralize, shortId } from "@/utils/format";
+import { logError } from "@/utils/logger";
 import { getCustomerLabel } from "@/utils/user";
 
 const { status, delivery, paymentMethod, page, hasFilters, searchQuery, clearFilters } =
   useOrderFilters();
 
-const ordersQuery = useOrderSearch(searchQuery);
-const allOrdersQuery = useOrderSearch({ limit: 1 });
-const { selectedOrder, detailsVisible, updating, openOrder, changeStatus } = useOrderDetails();
+const allOrders = useAllOrdersStore();
+const { totalCount } = storeToRefs(allOrders);
 
-const orders = computed(() => ordersQuery.data.value?.data ?? []);
-const totalPages = computed(() => ordersQuery.data.value?.totalPages ?? 0);
-const hasLoadError = computed(() => ordersQuery.isError.value && !ordersQuery.data.value);
+const {
+  rows: orders,
+  totalPages,
+  isPending,
+  hasLoadError,
+  reload: loadOrders,
+} = usePagedList({
+  query: () => searchQuery.value,
+  fetch: allOrders.search,
+  page: () => allOrders.searchResult,
+  isLoading: () => allOrders.isSearchLoading,
+  error: () => allOrders.searchError,
+});
+allOrders.fetchTotalCount().catch(logError("Orders total count load"));
 
-const customers = useUsersByIds(() => [
-  ...orders.value.map((order) => order.userId),
-  selectedOrder.value?.userId ?? null,
-]);
-
-const subtitle = computed(() => {
-  const total = allOrdersQuery.data.value?.total;
-  if (total === undefined) {
-    return undefined;
-  }
-  return `${String(total)} total ${total === 1 ? "order" : "orders"}`;
+const { selectedOrder, detailsVisible, updating, openOrder, changeStatus } = useOrderDetails({
+  onStatusChanged: loadOrders,
 });
 
-function customerOf(order: Order): User | null | undefined {
-  return order.userId === null ? undefined : customers.value.get(order.userId);
-}
+const { customerOf } = useOrderCustomers(() =>
+  selectedOrder.value ? [...orders.value, selectedOrder.value] : orders.value
+);
+
+const subtitle = computed(() => {
+  const total = totalCount.value;
+  if (total === null) {
+    return undefined;
+  }
+  return `${String(total)} total ${pluralize(total, "order")}`;
+});
 </script>
 
 <template>
@@ -69,12 +80,12 @@ function customerOf(order: Order): User | null | undefined {
       description="Please check your connection and try again."
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="ordersQuery.refetch()" />
+        <BaseButton variant="secondary" label="Try again" @click="loadOrders" />
       </template>
     </BaseEmptyState>
 
     <template v-else>
-      <AdminTable :rows="orders" data-key="id" :loading="ordersQuery.isPending.value">
+      <AdminTable :rows="orders" data-key="id" :loading="isPending">
         <Column header="Order ID">
           <template #body="{ data }: { data: Order }">
             <span class="font-mono text-sm whitespace-nowrap" data-test="order-id">
@@ -165,7 +176,7 @@ function customerOf(order: Order): User | null | undefined {
       v-model:visible="detailsVisible"
       :order="selectedOrder"
       :customer="customerOf(selectedOrder)"
-      :updating="updating"
+      :updating="updating()"
       @change-status="changeStatus"
     />
   </section>

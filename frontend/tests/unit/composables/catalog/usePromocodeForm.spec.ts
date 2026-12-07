@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, type MaybeRefOrGetter, ref } from "vue";
 
 import { usePromocodeForm } from "@/composables/catalog/usePromocodeForm";
@@ -43,6 +43,10 @@ function fillValid(form: ReturnType<typeof usePromocodeForm>): void {
   form.form.discountMode = "fixed_amount";
   form.form.validTill = new Date(2026, 11, 1);
 }
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW });
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -99,7 +103,6 @@ describe("usePromocodeForm", () => {
   });
 
   it("requires a future expiry date when creating", async () => {
-    vi.useFakeTimers({ now: NOW });
     const form = withForm("create");
     fillValid(form);
     form.form.validTill = new Date(2026, 10, 18);
@@ -112,7 +115,6 @@ describe("usePromocodeForm", () => {
   });
 
   it("accepts a past expiry date when editing", async () => {
-    vi.useFakeTimers({ now: NOW });
     const form = withForm("edit");
     fillValid(form);
     form.form.validTill = new Date(2026, 0, 1);
@@ -121,7 +123,6 @@ describe("usePromocodeForm", () => {
   });
 
   it("follows a mode that changes after setup", async () => {
-    vi.useFakeTimers({ now: NOW });
     const mode = ref<PromocodeFormMode>("edit");
     const form = withForm(mode);
     fillValid(form);

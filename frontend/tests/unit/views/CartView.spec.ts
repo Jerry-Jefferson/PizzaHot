@@ -1,4 +1,3 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import PrimeVue from "primevue/config";
@@ -86,15 +85,14 @@ let wrapper: VueWrapper | undefined;
 async function setup() {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().setUser({ id: "u1", role: "user", email: "a@b.c" } as User);
+  useAuthStore().user = { id: "u1", role: "user", email: "a@b.c" } as User;
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/cart");
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const Host = defineComponent({ setup: () => () => [h(CartView), h(BaseConfirmDialog)] });
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [pinia, router, PrimeVue, ConfirmationService, [VueQueryPlugin, { queryClient }]],
+      plugins: [pinia, router, PrimeVue, ConfirmationService],
     },
   });
   await flushPromises();

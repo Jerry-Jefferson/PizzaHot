@@ -5,6 +5,7 @@ import { computed } from "vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import type { MostOrderedPizza } from "@/types/analytics.types";
+import { formatCount } from "@/utils/format";
 
 interface MostPopularPizzaCardProps {
   pizza?: MostOrderedPizza | null;
@@ -20,10 +21,9 @@ interface MostPopularPizzaCardEmits {
 const { pizza = null, periodLabel, loading, error } = defineProps<MostPopularPizzaCardProps>();
 const emit = defineEmits<MostPopularPizzaCardEmits>();
 
-const ordersLabel = computed(() => {
-  const count = pizza?.orderCount ?? 0;
-  return `${String(count)} ${count === 1 ? "order" : "orders"} in ${periodLabel}`;
-});
+const ordersLabel = computed(
+  () => `${formatCount(pizza?.orderCount ?? 0, "order")} in ${periodLabel}`
+);
 </script>
 
 <template>

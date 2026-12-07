@@ -12,7 +12,7 @@ import type { User } from "@/types/user.types";
 import { RECENT_ORDERS_LIMIT } from "@/utils/constants/order.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { formatPrice, shortId } from "@/utils/format";
-import { getCustomerLabel } from "@/utils/user";
+import { findOrderCustomer, getCustomerLabel } from "@/utils/user";
 
 interface RecentOrdersCardProps {
   orders: Order[];
@@ -29,7 +29,7 @@ const { orders, customers, loading, error } = defineProps<RecentOrdersCardProps>
 const emit = defineEmits<RecentOrdersCardEmits>();
 
 function customerOf(order: Order): User | null | undefined {
-  return order.userId === null ? undefined : customers.get(order.userId);
+  return findOrderCustomer(customers, order);
 }
 </script>
 
