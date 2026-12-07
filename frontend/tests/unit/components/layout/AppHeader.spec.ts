@@ -4,8 +4,11 @@ import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import AppHeader from "@/components/layout/AppHeader.vue";
+import LanguageSwitch from "@/components/layout/LanguageSwitch.vue";
 import { routes } from "@/router/routes";
+import type { Locale } from "@/types/locale.types";
 import type { UserSummary } from "@/types/user.types";
+import { LOCALE_OPTIONS } from "@/utils/constants/locale.constants";
 
 const USER: UserSummary = { name: "Mario", surname: "Rossi", email: "mario@x.io", image: null };
 
@@ -14,10 +17,11 @@ function setup(props: {
   cartCount?: number;
   currentRouteName?: string;
   showAdminLink?: boolean;
+  locale?: Locale;
 }) {
   const router = createRouter({ history: createMemoryHistory(), routes });
   return mount(AppHeader, {
-    props: { user: null, cartCount: 0, ...props },
+    props: { user: null, cartCount: 0, locale: "en", localeOptions: LOCALE_OPTIONS, ...props },
     global: { plugins: [PrimeVue, router] },
   });
 }
@@ -106,5 +110,21 @@ describe("AppHeader", () => {
     const link = setup({ user: USER, showAdminLink: true }).get("[data-test='admin-panel-link']");
     expect(link.attributes("href")).toBe("/admin");
     expect(link.text()).toBe("Admin panel");
+  });
+
+  it("shows the language switch first in the right cluster", () => {
+    const wrapper = setup({ user: USER, locale: "de" });
+
+    const cluster = wrapper.get("header > div > div.ml-auto");
+    expect(cluster.element.firstElementChild?.getAttribute("data-test")).toBe("language-switch");
+    expect(wrapper.get("[data-test='language-code']").text()).toBe("DE");
+  });
+
+  it("forwards a language change as update:locale", () => {
+    const wrapper = setup({});
+
+    wrapper.findComponent(LanguageSwitch).vm.$emit("update:modelValue", "de");
+
+    expect(wrapper.emitted("update:locale")).toEqual([["de"]]);
   });
 });

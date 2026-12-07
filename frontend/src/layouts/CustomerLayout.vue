@@ -10,6 +10,7 @@ import { useRefreshSession } from "@/composables/auth/useRefreshSession";
 import { useSignOut } from "@/composables/auth/useSignOut";
 import { useAuthStore } from "@/stores/auth";
 import { useCartStore } from "@/stores/cart";
+import { useLocaleStore } from "@/stores/locale";
 import { logError } from "@/utils/logger";
 
 const route = useRoute();
@@ -19,6 +20,9 @@ const { isRefreshing, refreshSession } = useRefreshSession();
 
 const cartStore = useCartStore();
 const { itemCount: cartCount } = storeToRefs(cartStore);
+
+const localeStore = useLocaleStore();
+const { locale } = storeToRefs(localeStore);
 
 watch(
   () => user.value?.id,
@@ -40,6 +44,9 @@ const currentRouteName = computed(() => (typeof route.name === "string" ? route.
       :cart-count="cartCount"
       :current-route-name="currentRouteName"
       :show-admin-link="isAdmin"
+      :locale="locale"
+      :locale-options="localeStore.options"
+      @update:locale="localeStore.setLocale"
       @sign-out="signOut"
     />
     <EmailVerificationBanner
