@@ -71,6 +71,8 @@ const ORDER_ID = "22222222-2222-4222-8222-222222222222";
 const httpError = (status: number, message: string, fieldErrors: FieldErrors = {}) =>
   new ApiError(message, { status, fieldErrors });
 
+const ROUTE_CHUNK_TIMEOUT = { timeout: 5_000 };
+
 let wrapper: VueWrapper | undefined;
 
 async function setup() {
@@ -127,7 +129,7 @@ describe("CheckoutView", () => {
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe("cart");
-    });
+    }, ROUTE_CHUNK_TIMEOUT);
   });
 
   it("shows the address only for delivery and switches the instructions label", async () => {
@@ -170,7 +172,7 @@ describe("CheckoutView", () => {
     });
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe("my-order-details");
-    });
+    }, ROUTE_CHUNK_TIMEOUT);
     expect(router.currentRoute.value.params.id).toBe(ORDER_ID);
     expect(router.currentRoute.value.query.placed).toBe("1");
     expect(useCartStore().cart?.cartItems).toEqual([]);

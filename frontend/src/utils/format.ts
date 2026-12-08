@@ -78,9 +78,40 @@ const longDateFormatter = perLocale(
     })
 );
 
+const percentFormatter = perLocale(
+  (intlLocale) => new Intl.NumberFormat(intlLocale, { style: "percent", maximumFractionDigits: 0 })
+);
+
+const NUMERIC_PART_TYPES: ReadonlySet<Intl.NumberFormatPartTypes> = new Set([
+  "integer",
+  "group",
+  "decimal",
+  "fraction",
+]);
+
+export interface NumberAffix {
+  prefix: string;
+  suffix: string;
+}
+
+function affixOf(formatter: Intl.NumberFormat, sample: number): NumberAffix {
+  const parts = formatter.formatToParts(sample);
+  const numericIndexes = parts.flatMap((part, index) =>
+    NUMERIC_PART_TYPES.has(part.type) ? [index] : []
+  );
+  const first = numericIndexes[0] ?? parts.length;
+  const last = numericIndexes[numericIndexes.length - 1] ?? parts.length;
+  const join = (slice: Intl.NumberFormatPart[]): string => slice.map((part) => part.value).join("");
+  return { prefix: join(parts.slice(0, first)), suffix: join(parts.slice(last + 1)) };
+}
+
 const monthYearFormatter = perLocale(
   (intlLocale) => new Intl.DateTimeFormat(intlLocale, { month: "short", year: "numeric" })
 );
+
+export function toIntlLocale(locale: Locale): string {
+  return INTL_LOCALES[locale];
+}
 
 export function formatPrice(value: number | string, locale: Locale): string {
   return priceFormatter(locale).format(Number(value));
@@ -88,6 +119,18 @@ export function formatPrice(value: number | string, locale: Locale): string {
 
 export function formatWholePrice(value: number | string, locale: Locale): string {
   return wholePriceFormatter(locale).format(Number(value));
+}
+
+export function formatPercent(value: number, locale: Locale): string {
+  return percentFormatter(locale).format(value / 100);
+}
+
+export function getCurrencyAffix(locale: Locale): NumberAffix {
+  return affixOf(wholePriceFormatter(locale), 1);
+}
+
+export function getPercentAffix(locale: Locale): NumberAffix {
+  return affixOf(percentFormatter(locale), 0.01);
 }
 
 export function formatDate(value: string | Date, locale: Locale): string {

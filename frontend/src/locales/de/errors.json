@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "genericTitle": "Etwas ist schiefgelaufen",
+    "tooManyAttempts": "Zu viele Versuche, versuche es in einer Minute erneut",
+    "pizzaNameTaken": "Eine Pizza mit diesem Namen existiert bereits",
+    "promocodeTaken": "Ein Aktionscode mit diesem Code existiert bereits",
+    "inactivePromocodeEdit": "Aktiviere den Code, um ihn zu bearbeiten",
+    "invalidCredentials": "E-Mail-Adresse oder Passwort ist falsch",
+    "emailTaken": "Ein Konto mit dieser E-Mail-Adresse existiert bereits",
+    "incorrectCurrentPassword": "Das aktuelle Passwort ist falsch",
+    "imageInvalidType": "Verwende ein JPG-, PNG- oder WebP-Bild.",
+    "imageTooLarge": "Das Bild darf höchstens {size} MB groß sein."
+  }
+}

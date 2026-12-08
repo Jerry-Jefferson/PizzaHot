@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
+import { useI18n } from "vue-i18n";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
 import AdminProfileHeader from "@/components/admin/AdminProfileHeader.vue";
@@ -7,7 +8,8 @@ import ChangePasswordForm from "@/components/profile/ChangePasswordForm.vue";
 import PersonalInfoForm from "@/components/profile/PersonalInfoForm.vue";
 import { useProfileSettings } from "@/composables/profile/useProfileSettings";
 import { useAuthStore } from "@/stores/auth";
-import { ADMIN_EMAIL_HINT } from "@/utils/constants/user.constants";
+
+const { t } = useI18n();
 
 const { user } = storeToRefs(useAuthStore());
 
@@ -23,7 +25,7 @@ const {
 
 <template>
   <section class="flex max-w-3xl flex-col gap-6">
-    <AdminPageHeader title="Profile" subtitle="Manage your account details" />
+    <AdminPageHeader :title="t('admin.profile.title')" :subtitle="t('admin.profile.subtitle')" />
 
     <template v-if="user">
       <AdminProfileHeader :user="user" />
@@ -33,7 +35,7 @@ const {
         v-model:surname="personalInfo.form.surname"
         v-model:gender="personalInfo.form.gender"
         :email="user.email"
-        :email-hint="ADMIN_EMAIL_HINT"
+        :email-hint="t('user.emailHint.admin')"
         :errors="personalInfo.errors.value"
         :form-error="personalInfo.formError.value"
         :loading="isSavingPersonalInfo()"

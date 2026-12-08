@@ -13,12 +13,14 @@ import { errorHandlerPlugin } from "./plugins/error-handler";
 import { primeVueOptions } from "./plugins/primevue";
 import router from "./router";
 
+const i18n = createAppI18n();
+
 createApp(App)
   .use(createPinia())
   .use(router)
-  .use(createAppI18n())
+  .use(i18n)
   .use(PrimeVue, primeVueOptions)
   .use(ToastService)
-  .use(errorHandlerPlugin)
+  .use(errorHandlerPlugin, i18n)
   .use(ConfirmationService)
   .mount("#app");

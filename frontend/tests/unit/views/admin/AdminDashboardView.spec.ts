@@ -4,9 +4,11 @@ import PrimeVue from "primevue/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
+import { createAppI18n } from "@/i18n";
 import * as analyticsApi from "@/services/api/analytics";
 import * as ordersApi from "@/services/api/orders";
 import * as usersApi from "@/services/api/users";
+import type { Locale } from "@/types/locale.types";
 import type { Order, OrderSearchQuery } from "@/types/order.types";
 import type { Paginated } from "@/types/pagination.types";
 import type { User } from "@/types/user.types";
@@ -37,7 +39,7 @@ function mockOrderSearch(pendingTotal: number, recent: Order[] = RECENT) {
   );
 }
 
-async function setup() {
+async function setup(locale: Locale = "en") {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -47,7 +49,7 @@ async function setup() {
   });
   await router.push("/admin");
   const wrapper = mount(AdminDashboardView, {
-    global: { plugins: [createPinia(), router, PrimeVue] },
+    global: { plugins: [createPinia(), router, PrimeVue, createAppI18n(locale)] },
   });
   await flushPromises();
   return wrapper;
@@ -134,5 +136,18 @@ describe("AdminDashboardView", () => {
     await flushPromises();
 
     expect(wrapper.findAll("[data-test='recent-order']")).toHaveLength(2);
+  });
+
+  describe("in German", () => {
+    it("translates the KPI labels and the order count", async () => {
+      const wrapper = await setup("de");
+
+      expect(wrapper.get("[data-test='kpi-customers']").text()).toContain("Kunden");
+      expect(wrapper.get("[data-test='kpi-pending']").text()).toContain("Offene Bestellungen");
+      expect(wrapper.get("[data-test='kpi-popular'] [data-test='kpi-caption']").text()).toBe(
+        "14 Bestellungen"
+      );
+      expect(wrapper.text()).toContain("Neueste Bestellungen");
+    });
   });
 });

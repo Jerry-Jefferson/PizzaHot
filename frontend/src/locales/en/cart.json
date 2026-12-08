@@ -1,5 +1,43 @@
 {
   "cart": {
-    "itemCount": "({count} item) | ({count} items)"
+    "itemCount": "({count} item) | ({count} items)",
+    "title": "Your Cart",
+    "clear": "Clear cart",
+    "clearConfirm": {
+      "title": "Clear cart?",
+      "message": "All pizzas will be removed from your cart.",
+      "error": "Couldn't clear the cart"
+    },
+    "loadError": {
+      "title": "Couldn't load your cart",
+      "description": "Please check your connection and try again."
+    },
+    "proceedToCheckout": "Proceed to checkout",
+    "continueShopping": "Continue shopping",
+    "addError": "Couldn't add to cart",
+    "updateQuantityError": "Couldn't update the quantity",
+    "removeItemError": "Couldn't remove the pizza",
+    "empty": {
+      "title": "Your cart is empty",
+      "description": "Browse our menu and add some delicious pizzas to your order.",
+      "browseMenu": "Browse menu"
+    },
+    "item": {
+      "unavailable": "This pizza is no longer available",
+      "remove": "Remove {name}",
+      "removeUnavailable": "Remove unavailable pizza",
+      "quantityOf": "Quantity of {name}"
+    },
+    "summary": {
+      "title": "Order Summary",
+      "discountWithCode": "Discount ({code})"
+    },
+    "promo": {
+      "label": "Promo code",
+      "placeholder": "Enter code",
+      "change": "Change",
+      "invalid": "Invalid or expired promo code.",
+      "removeError": "Couldn't remove the promo code"
+    }
   }
 }

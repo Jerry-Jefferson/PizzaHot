@@ -41,7 +41,7 @@ const popularPizzaName = computed(() => {
   if (popularPizzaError.value !== null) {
     return null;
   }
-  return popularPizza.value?.pizzaName ?? "No orders yet";
+  return popularPizza.value?.pizzaName ?? t("admin.common.noOrdersYet");
 });
 
 const popularPizzaCaption = computed(() => {
@@ -57,7 +57,7 @@ const popularPizzaCaption = computed(() => {
   <section class="flex flex-col gap-6">
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <AdminKpiCard
-        label="Customers"
+        :label="t('admin.dashboard.kpi.customers')"
         icon="pi pi-users"
         tone="info"
         :value="customersCount"
@@ -65,7 +65,7 @@ const popularPizzaCaption = computed(() => {
         data-test="kpi-customers"
       />
       <AdminKpiCard
-        label="Pending orders"
+        :label="t('admin.dashboard.kpi.pendingOrders')"
         icon="pi pi-clock"
         tone="warning"
         :value="pendingCount"
@@ -73,7 +73,7 @@ const popularPizzaCaption = computed(() => {
         data-test="kpi-pending"
       />
       <AdminKpiCard
-        label="Most popular this month"
+        :label="t('admin.dashboard.kpi.mostPopular')"
         icon="pi pi-star"
         tone="success"
         :value="popularPizzaName"

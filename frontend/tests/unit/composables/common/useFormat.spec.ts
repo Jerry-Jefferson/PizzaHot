@@ -13,7 +13,8 @@ function setup(locale: Locale) {
   let switchLocale: (next: Locale) => void = () => undefined;
   const Host = defineComponent({
     setup() {
-      const { formatPrice, formatMonthYear } = useFormat();
+      const { formatPrice, formatMonthYear, formatPercent, intlLocale, currencyAffix } =
+        useFormat();
       const { locale: i18nLocale } = useI18n();
       switchLocale = (next) => {
         i18nLocale.value = next;
@@ -22,6 +23,9 @@ function setup(locale: Locale) {
         h("div", [
           h("span", { "data-test": "price" }, formatPrice(30)),
           h("span", { "data-test": "month" }, formatMonthYear(new Date(2024, 2, 15))),
+          h("span", { "data-test": "percent" }, formatPercent(20)),
+          h("span", { "data-test": "intl-locale" }, intlLocale.value),
+          h("span", { "data-test": "currency-suffix" }, currencyAffix.value.suffix),
         ]);
     },
   });
@@ -40,6 +44,8 @@ describe("useFormat", () => {
 
     expect(wrapper.get("[data-test='price']").text()).toBe("$30.00");
     expect(wrapper.get("[data-test='month']").text()).toBe("Mar 2024");
+    expect(wrapper.get("[data-test='percent']").text()).toBe("20%");
+    expect(wrapper.get("[data-test='intl-locale']").text()).toBe("en-US");
   });
 
   it("formats in German, keeping US dollars", () => {
@@ -47,6 +53,9 @@ describe("useFormat", () => {
 
     expect(wrapper.get("[data-test='price']").text()).toBe(`30,00${NBSP}$`);
     expect(wrapper.get("[data-test='month']").text()).toBe("März 2024");
+    expect(wrapper.get("[data-test='percent']").text()).toBe(`20${NBSP}%`);
+    expect(wrapper.get("[data-test='intl-locale']").text()).toBe("de-DE");
+    expect(wrapper.get("[data-test='currency-suffix']").element.textContent).toBe(`${NBSP}$`);
   });
 
   it("re-renders when the locale changes", async () => {

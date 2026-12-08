@@ -2,6 +2,7 @@ import ToastService from "primevue/toastservice";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { createApp, defineComponent } from "vue";
 
+import { createAppI18n } from "@/i18n";
 import { errorHandlerPlugin } from "@/plugins/error-handler";
 
 const { toastAdd } = vi.hoisted(() => ({
@@ -28,7 +29,7 @@ afterEach(() => {
 
 describe("errorHandlerPlugin", () => {
   it("logs an unhandled component error and shows a generic toast", () => {
-    const app = createApp(FailingComponent).use(ToastService).use(errorHandlerPlugin);
+    const app = createApp(FailingComponent).use(ToastService).use(errorHandlerPlugin, createAppI18n("en"));
 
     app.mount(document.createElement("div"));
 

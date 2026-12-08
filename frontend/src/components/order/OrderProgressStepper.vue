@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { type DeliveryType, OrderStatus } from "@/types/order.types";
 import { getProgressSteps, getStepState } from "@/utils/order";
@@ -10,6 +11,8 @@ interface OrderProgressStepperProps {
 }
 
 const { status, delivery } = defineProps<OrderProgressStepperProps>();
+
+const { t } = useI18n();
 
 const steps = computed(() =>
   getProgressSteps(delivery).map((step) => ({ ...step, state: getStepState(step, status) }))
@@ -26,7 +29,7 @@ const CIRCLE_CLASSES = {
   <ol
     v-if="status !== OrderStatus.CANCELLED"
     class="flex flex-col min-[480px]:flex-row"
-    aria-label="Order progress"
+    :aria-label="t('orders.progress.label')"
   >
     <li
       v-for="(step, index) in steps"
@@ -64,7 +67,7 @@ const CIRCLE_CLASSES = {
           step.state === 'upcoming' ? 'text-muted-foreground' : 'text-primary',
         ]"
       >
-        {{ step.label }}
+        {{ t(step.labelKey) }}
       </span>
     </li>
   </ol>

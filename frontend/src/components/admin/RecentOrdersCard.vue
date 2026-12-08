@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Skeleton from "primevue/skeleton";
+import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 
 import BaseAvatar from "@/components/base/BaseAvatar.vue";
@@ -31,6 +32,8 @@ const emit = defineEmits<RecentOrdersCardEmits>();
 
 const { formatPrice } = useFormat();
 
+const { t } = useI18n();
+
 function customerOf(order: Order): User | null | undefined {
   return findOrderCustomer(customers, order);
 }
@@ -40,13 +43,14 @@ function customerOf(order: Order): User | null | undefined {
   <BaseCard>
     <template #header>
       <div class="flex items-center justify-between gap-4">
-        <h2 class="text-section-title">Recent orders</h2>
+        <h2 class="text-section-title">{{ t("admin.dashboard.recentOrders.title") }}</h2>
         <RouterLink
           :to="{ name: ROUTES.ADMIN_ORDERS.NAME }"
           class="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
           data-test="view-all-orders"
         >
-          View all <i class="pi pi-angle-right text-xs" aria-hidden="true" />
+          {{ t("admin.dashboard.recentOrders.viewAll") }}
+          <i class="pi pi-angle-right text-xs" aria-hidden="true" />
         </RouterLink>
       </div>
     </template>
@@ -58,18 +62,23 @@ function customerOf(order: Order): User | null | undefined {
     <BaseEmptyState
       v-else-if="error"
       icon="pi pi-exclamation-circle"
-      title="Couldn't load recent orders"
+      :title="t('admin.dashboard.recentOrders.loadError')"
     >
       <template #actions>
-        <BaseButton variant="secondary" size="sm" label="Try again" @click="emit('retry')" />
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          :label="t('common.retry')"
+          @click="emit('retry')"
+        />
       </template>
     </BaseEmptyState>
 
     <BaseEmptyState
       v-else-if="orders.length === 0"
       icon="pi pi-receipt"
-      title="No orders yet"
-      description="New orders will show up here."
+      :title="t('admin.common.noOrdersYet')"
+      :description="t('admin.common.newOrdersHint')"
     />
 
     <ul v-else class="flex flex-col divide-y divide-border">
@@ -87,11 +96,11 @@ function customerOf(order: Order): User | null | undefined {
         />
         <div class="flex min-w-0 flex-1 flex-col">
           <span
-            v-if="getCustomerLabel(order.userId, customerOf(order)) !== undefined"
+            v-if="getCustomerLabel(order.userId, customerOf(order), t) !== undefined"
             class="truncate text-sm font-medium text-foreground"
             data-test="customer-name"
           >
-            {{ getCustomerLabel(order.userId, customerOf(order)) }}
+            {{ getCustomerLabel(order.userId, customerOf(order), t) }}
           </span>
           <Skeleton v-else width="8rem" height="1rem" data-test="customer-skeleton" />
           <span class="font-mono text-xs text-muted-foreground">{{ shortId(order.id) }}</span>

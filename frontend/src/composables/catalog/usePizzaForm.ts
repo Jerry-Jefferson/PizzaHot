@@ -9,6 +9,7 @@ import {
   toValue,
   watch,
 } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { useValidatedForm } from "@/composables/common/useValidatedForm";
 import type {
@@ -18,7 +19,6 @@ import type {
   PizzaFormValues,
   PizzaPayload,
 } from "@/types/pizza.types";
-import { PIZZA_NAME_TAKEN_MESSAGE } from "@/utils/constants/pizza.constants";
 import { getErrorStatus } from "@/utils/errors";
 
 const PIZZA_FIELDS: readonly PizzaField[] = ["name", "description", "price"];
@@ -58,15 +58,18 @@ function sameIds(left: readonly string[], right: readonly string[]): boolean {
 }
 
 export function usePizzaForm(pizza?: MaybeRefOrGetter<Pizza | undefined>): PizzaForm {
+  const { t } = useI18n();
   const form = reactive<PizzaFormValues>({ name: "", description: "", price: null });
   const ingredientIds = ref<string[]>([]);
   const saved = ref<PizzaFormSnapshot>(snapshotOf(undefined));
   const loadedPizzaId = ref<string | null>(null);
 
   const rules = {
-    name: { required: helpers.withMessage("Name cannot be empty", isFilled) },
-    description: { required: helpers.withMessage("Description cannot be empty", isFilled) },
-    price: { positive: helpers.withMessage("Price must be greater than 0", isPositivePrice) },
+    name: { required: helpers.withMessage(() => t("validation.pizzaNameRequired"), isFilled) },
+    description: {
+      required: helpers.withMessage(() => t("validation.descriptionRequired"), isFilled),
+    },
+    price: { positive: helpers.withMessage(() => t("validation.pricePositive"), isPositivePrice) },
   };
 
   const { v$, server, errors, touch, validate, formError } = useValidatedForm(
@@ -119,7 +122,7 @@ export function usePizzaForm(pizza?: MaybeRefOrGetter<Pizza | undefined>): Pizza
 
   function applyServerError(error: unknown): void {
     if (getErrorStatus(error) === 409) {
-      server.setFieldError("name", PIZZA_NAME_TAKEN_MESSAGE);
+      server.setFieldError("name", t("errors.pizzaNameTaken"));
       return;
     }
     server.apply(error);

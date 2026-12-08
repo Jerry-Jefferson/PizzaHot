@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
 import BaseQuantityStepper from "@/components/base/BaseQuantityStepper.vue";
 import { useFormat } from "@/composables/common/useFormat";
 import type { CartItem } from "@/types/cart.types";
@@ -17,6 +19,7 @@ interface CartItemRowEmits {
 const { item, disabled } = defineProps<CartItemRowProps>();
 const emit = defineEmits<CartItemRowEmits>();
 
+const { t } = useI18n();
 const { formatPrice } = useFormat();
 </script>
 
@@ -39,15 +42,21 @@ const { formatPrice } = useFormat();
       <div class="flex items-start justify-between gap-2">
         <div v-if="item.pizza" class="flex min-w-0 flex-col gap-0.5">
           <h3 class="truncate text-card-title">{{ item.pizza.name }}</h3>
-          <p class="text-caption">{{ formatPrice(item.pizza.price) }} each</p>
+          <p class="text-caption">
+            {{ t("common.each", { price: formatPrice(item.pizza.price) }) }}
+          </p>
         </div>
         <p v-else class="self-center text-sm text-muted-foreground" data-test="unavailable-item">
-          This pizza is no longer available
+          {{ t("cart.item.unavailable") }}
         </p>
         <button
           type="button"
           class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
-          :aria-label="item.pizza ? `Remove ${item.pizza.name}` : 'Remove unavailable pizza'"
+          :aria-label="
+            item.pizza
+              ? t('cart.item.remove', { name: item.pizza.name })
+              : t('cart.item.removeUnavailable')
+          "
           :disabled="disabled"
           @click="emit('remove')"
         >
@@ -60,7 +69,7 @@ const { formatPrice } = useFormat();
           :model-value="item.quantity"
           :min="0"
           :disabled="disabled"
-          :label="`Quantity of ${item.pizza.name}`"
+          :label="t('cart.item.quantityOf', { name: item.pizza.name })"
           @update:model-value="emit('updateQuantity', $event)"
         />
         <span class="font-semibold" data-test="line-total">

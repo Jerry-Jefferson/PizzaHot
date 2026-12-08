@@ -1,0 +1,57 @@
+{
+  "orders": {
+    "title": "My Orders",
+    "loadError": {
+      "title": "Couldn't load your orders",
+      "description": "Please check your connection and try again."
+    },
+    "empty": {
+      "title": "No orders yet",
+      "description": "Once you place an order, you'll be able to track it here.",
+      "browseMenu": "Browse menu"
+    },
+    "orderNumber": "Order {id}",
+    "itemsSummaryMore": "{items} +{count} more",
+    "backToOrders": "Back to orders",
+    "notFound": {
+      "title": "Order not found",
+      "description": "This order doesn't exist or doesn't belong to your account."
+    },
+    "detailsLoadError": {
+      "title": "Couldn't load this order",
+      "description": "Please check your connection and try again."
+    },
+    "progress": {
+      "title": "Order Progress",
+      "label": "Order progress",
+      "cancelled": "This order was cancelled",
+      "pending": "Waiting for the restaurant to confirm your order"
+    },
+    "placed": {
+      "title": "Order placed!",
+      "description": "We've received your order and will confirm it shortly."
+    },
+    "items": {
+      "title": "Items ordered",
+      "quantityEach": "Qty {quantity} · {price} each",
+      "discountWithCode": "Discount ({code})"
+    },
+    "deliveryDetails": {
+      "title": "Delivery details",
+      "method": "Method",
+      "payment": "Payment",
+      "address": "Address",
+      "instructions": "Instructions",
+      "delivery": "Delivery",
+      "pickup": "Pick up"
+    },
+    "statusUpdate": {
+      "success": "Order status updated",
+      "error": "Couldn't update the order status",
+      "cancelTitle": "Cancel this order?",
+      "cancelMessage": "Order {id} will be marked as cancelled. This can't be undone.",
+      "cancelConfirm": "Cancel order",
+      "keep": "Keep order"
+    }
+  }
+}

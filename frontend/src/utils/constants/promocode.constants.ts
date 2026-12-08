@@ -1,3 +1,4 @@
+import type { MessageKey } from "@/locales/en";
 import { DiscountMode, type PromocodeState } from "@/types/promocode.types";
 import type { StatusTone } from "@/types/ui.types";
 
@@ -7,19 +8,18 @@ export const PROMOCODE_CODE_MAX_LENGTH = 50;
 
 export const MAX_PERCENTAGE_DISCOUNT = 100;
 
-export const PROMOCODE_CODE_TAKEN_MESSAGE = "A promo code with this code already exists";
-
-export const INACTIVE_PROMOCODE_EDIT_MESSAGE = "Turn the code on to edit it";
-
-export const PROMOCODE_STATE_META: Record<PromocodeState, { label: string; tone: StatusTone }> = {
-  active: { label: "Active", tone: "success" },
-  expired: { label: "Expired", tone: "danger" },
-  inactive: { label: "Inactive", tone: "processing" },
+export const PROMOCODE_STATE_META: Record<
+  PromocodeState,
+  { labelKey: MessageKey; tone: StatusTone }
+> = {
+  active: { labelKey: "status.promocode.active", tone: "success" },
+  expired: { labelKey: "status.promocode.expired", tone: "danger" },
+  inactive: { labelKey: "status.promocode.inactive", tone: "processing" },
 };
 
-export const DISCOUNT_MODE_LABELS: Record<DiscountMode, string> = {
-  [DiscountMode.PERCENTAGE]: "Percentage (%)",
-  [DiscountMode.FIXED_AMOUNT]: "Fixed amount ($)",
+export const DISCOUNT_MODE_LABEL_KEYS: Record<DiscountMode, MessageKey> = {
+  [DiscountMode.PERCENTAGE]: "status.discountMode.percentage",
+  [DiscountMode.FIXED_AMOUNT]: "status.discountMode.fixedAmount",
 };
 
 export const DISCOUNT_MODES = Object.values(DiscountMode);

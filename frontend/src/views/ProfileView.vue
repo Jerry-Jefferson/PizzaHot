@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
 import AccountSummaryCard from "@/components/profile/AccountSummaryCard.vue";
@@ -14,6 +15,8 @@ import { useAuthStore } from "@/stores/auth";
 import { useMyOrdersStore } from "@/stores/my-orders";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { logError } from "@/utils/logger";
+
+const { t } = useI18n();
 
 const auth = useAuthStore();
 const { user } = storeToRefs(auth);
@@ -37,16 +40,15 @@ myOrders.fetchOrderCount().catch(logError("Profile order count load"));
 async function deleteAccount(): Promise<void> {
   await auth.deleteAccount();
   await router.push({ name: ROUTES.SIGN_IN.NAME });
-  showSuccess("Account deleted", "We're sorry to see you go");
+  showSuccess(t("profile.deleteAccount.success"), t("profile.deleteAccount.successDetail"));
 }
 
 function confirmDeleteAccount(): void {
   confirmDanger({
-    title: "Delete account?",
-    message:
-      "This will permanently delete your account and sign you out. This action cannot be undone.",
-    confirmLabel: "Delete account",
-    errorSummary: "Couldn't delete your account",
+    title: t("profile.deleteAccount.title"),
+    message: t("profile.deleteAccount.message"),
+    confirmLabel: t("profile.deleteAccount.confirm"),
+    errorSummary: t("profile.deleteAccount.error"),
     onConfirm: deleteAccount,
   });
 }
@@ -54,7 +56,7 @@ function confirmDeleteAccount(): void {
 
 <template>
   <section class="mx-auto flex w-full max-w-2xl flex-col gap-6">
-    <h1 class="text-page-title">My Profile</h1>
+    <h1 class="text-page-title">{{ t("profile.title") }}</h1>
 
     <template v-if="user">
       <ProfileHeaderCard :user="user" />

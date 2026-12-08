@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
+import type { MessageKey } from "@/locales/en";
+
 type TableAction = "view" | "edit" | "delete";
 
 interface TableActionButtonsProps {
@@ -20,10 +24,12 @@ const {
 } = defineProps<TableActionButtonsProps>();
 const emit = defineEmits<TableActionButtonsEmits>();
 
-const ACTION_META: Record<TableAction, { icon: string; verb: string }> = {
-  view: { icon: "pi pi-eye", verb: "View" },
-  edit: { icon: "pi pi-pencil", verb: "Edit" },
-  delete: { icon: "pi pi-trash", verb: "Delete" },
+const { t } = useI18n();
+
+const ACTION_META: Record<TableAction, { icon: string; labelKey: MessageKey }> = {
+  view: { icon: "pi pi-eye", labelKey: "admin.table.view" },
+  edit: { icon: "pi pi-pencil", labelKey: "admin.table.edit" },
+  delete: { icon: "pi pi-trash", labelKey: "admin.table.delete" },
 };
 
 function trigger(action: TableAction): void {
@@ -43,7 +49,7 @@ function trigger(action: TableAction): void {
       v-for="action in actions"
       :key="action"
       type="button"
-      :aria-label="`${ACTION_META[action].verb} ${itemLabel}`"
+      :aria-label="t(ACTION_META[action].labelKey, { item: itemLabel })"
       :data-test="`action-${action}`"
       :disabled="disabled"
       class="flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"

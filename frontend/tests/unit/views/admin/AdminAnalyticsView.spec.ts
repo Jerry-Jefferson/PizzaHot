@@ -5,9 +5,11 @@ import DatePicker from "primevue/datepicker";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
+import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as analyticsApi from "@/services/api/analytics";
 import type { UserAboveAverageCheck } from "@/types/analytics.types";
+import type { Locale } from "@/types/locale.types";
 import AdminAnalyticsView from "@/views/admin/AdminAnalyticsView.vue";
 
 vi.mock("@/services/api/analytics", () => ({
@@ -59,12 +61,12 @@ function servePopularPizza(): void {
 
 let wrapper: VueWrapper | undefined;
 
-async function setup(path = "/admin/analytics") {
+async function setup(path = "/admin/analytics", locale: Locale = "en") {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   wrapper = mount(AdminAnalyticsView, {
     attachTo: document.body,
-    global: { plugins: [createPinia(), router, PrimeVue] },
+    global: { plugins: [createPinia(), router, PrimeVue, createAppI18n(locale)] },
   });
   await flushPromises();
   return { wrapper, router };
@@ -169,5 +171,20 @@ describe("AdminAnalyticsView", () => {
     await flushPromises();
 
     expect(wrapper.findAll("[data-test='customer-name']")).toHaveLength(2);
+  });
+
+  describe("in German", () => {
+    it("translates the page and formats the month and prices in German", async () => {
+      const { wrapper } = await setup("/admin/analytics", "de");
+
+      expect(text(wrapper, "page-subtitle")).toBe("Monatliche Leistungsübersicht");
+      expect(text(wrapper, "popular-pizza-orders")).toBe("12 Bestellungen im Nov. 2026");
+      expect(wrapper.get("[data-test='global-average']").text()).toBe(
+        "Gesamter Zeitraum · Gesamtdurchschnitt 30,00 $"
+      );
+      expect(document.querySelector("#analytics-month")?.getAttribute("aria-label")).toBe(
+        "Monat auswählen"
+      );
+    });
   });
 });

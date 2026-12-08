@@ -7,12 +7,14 @@ import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
+import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as cartApi from "@/services/api/cart";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
 import type { Cart, CartItem } from "@/types/cart.types";
 import type { FieldErrors } from "@/types/form.types";
+import type { Locale } from "@/types/locale.types";
 import { DiscountMode } from "@/types/promocode.types";
 import type { User } from "@/types/user.types";
 import { FALLBACK_ERROR_MESSAGE } from "@/utils/constants/errors.constants";
@@ -27,7 +29,12 @@ vi.mock("@/services/api/cart", () => ({
   applyPromocode: vi.fn(),
   removePromocode: vi.fn(),
 }));
-vi.mock("@/services/api/auth", () => ({ me: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), signOut: vi.fn() }));
+vi.mock("@/services/api/auth", () => ({
+  me: vi.fn(),
+  signIn: vi.fn(),
+  signUp: vi.fn(),
+  signOut: vi.fn(),
+}));
 
 const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }));
 vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: toastAdd }) }));
@@ -82,7 +89,7 @@ const httpError = (status: number, message: string, fieldErrors: FieldErrors = {
 
 let wrapper: VueWrapper | undefined;
 
-async function setup() {
+async function setup(locale: Locale = "en") {
   const pinia = createPinia();
   setActivePinia(pinia);
   useAuthStore().user = { id: "u1", role: "user", email: "a@b.c" } as User;
@@ -92,7 +99,7 @@ async function setup() {
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [pinia, router, PrimeVue, ConfirmationService],
+      plugins: [pinia, router, PrimeVue, ConfirmationService, createAppI18n(locale)],
     },
   });
   await flushPromises();
@@ -256,9 +263,7 @@ describe("CartView", () => {
     });
 
     it("shows the backend error and clears it when the code is edited", async () => {
-      vi.mocked(cartApi.applyPromocode).mockRejectedValue(
-        httpError(404, "Promocode not found")
-      );
+      vi.mocked(cartApi.applyPromocode).mockRejectedValue(httpError(404, "Promocode not found"));
       const { wrapper } = await setup();
 
       await promoInput(wrapper).setValue("NOPE");
@@ -321,6 +326,19 @@ describe("CartView", () => {
 
       expect(cartApi.clearCart).toHaveBeenCalledOnce();
       expect(wrapper.find("[data-test='empty-cart']").exists()).toBe(true);
+    });
+  });
+
+  describe("in German", () => {
+    it("translates the heading, the summary and the checkout link", async () => {
+      const { wrapper } = await setup("de");
+
+      expect(wrapper.get("h1").text()).toBe("Dein Warenkorb");
+      expect(wrapper.get("[data-test='cart-item-count']").text()).toBe("(3 Artikel)");
+      expect(wrapper.text()).toContain("Bestellübersicht");
+      expect(wrapper.text()).toContain("Aktionscode");
+      const checkout = wrapper.findAll("a").find((link) => link.text() === "Zur Kasse");
+      expect(checkout?.attributes("href")).toBe("/checkout");
     });
   });
 });

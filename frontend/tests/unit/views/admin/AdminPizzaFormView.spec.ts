@@ -12,7 +12,6 @@ import * as ingredientsApi from "@/services/api/ingredients";
 import * as pizzasApi from "@/services/api/pizzas";
 import { ApiError } from "@/services/errors";
 import type { Ingredient, Pizza } from "@/types/pizza.types";
-import { PIZZA_NAME_TAKEN_MESSAGE } from "@/utils/constants/pizza.constants";
 
 vi.mock("@/services/api/pizzas", () => ({
   listPizzas: vi.fn(),
@@ -236,7 +235,7 @@ describe("AdminPizzaFormView — add", () => {
     await fillBasics(wrapper);
     await submit(wrapper);
 
-    expect(wrapper.text()).toContain(PIZZA_NAME_TAKEN_MESSAGE);
+    expect(wrapper.text()).toContain("A pizza with this name already exists");
     expect(router.currentRoute.value.name).toBe("admin-pizza-new");
   });
 

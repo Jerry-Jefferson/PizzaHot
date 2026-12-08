@@ -3,6 +3,7 @@ import DatePicker from "primevue/datepicker";
 import InputNumber from "primevue/inputnumber";
 import ToggleSwitch from "primevue/toggleswitch";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseFormAlert from "@/components/base/BaseFormAlert.vue";
@@ -10,6 +11,8 @@ import BaseFormField from "@/components/base/BaseFormField.vue";
 import BaseInput from "@/components/base/BaseInput.vue";
 import BaseModal from "@/components/base/BaseModal.vue";
 import BaseSelect from "@/components/base/BaseSelect.vue";
+import { useFormat } from "@/composables/common/useFormat";
+import type { Locale } from "@/types/locale.types";
 import {
   DiscountMode,
   type PromocodeField,
@@ -18,7 +21,7 @@ import {
 } from "@/types/promocode.types";
 import type { DatePickerValue } from "@/types/ui.types";
 import {
-  DISCOUNT_MODE_LABELS,
+  DISCOUNT_MODE_LABEL_KEYS,
   DISCOUNT_MODES,
   MAX_PERCENTAGE_DISCOUNT,
   PROMOCODE_CODE_MAX_LENGTH,
@@ -48,14 +51,25 @@ const discountMode = defineModel<DiscountMode>("discountMode", { required: true 
 const validTill = defineModel<Date | null>("validTill", { required: true });
 const isActive = defineModel<boolean>("isActive", { default: true });
 
-const DISCOUNT_MODE_OPTIONS = DISCOUNT_MODES.map((value) => ({
-  label: DISCOUNT_MODE_LABELS[value],
-  value,
-}));
+const DATE_PICKER_FORMATS: Record<Locale, string> = { en: "M d, yy", de: "d. M yy" };
+
+const { t } = useI18n();
+const { locale, intlLocale, currencyAffix, percentAffix, formatPercent, formatWholePrice } =
+  useFormat();
+
+const discountModeOptions = computed(() =>
+  DISCOUNT_MODES.map((value) => ({ label: t(DISCOUNT_MODE_LABEL_KEYS[value]), value }))
+);
 
 const isEditing = computed(() => mode === "edit");
 const isPercentage = computed(() => discountMode.value === DiscountMode.PERCENTAGE);
 const minDate = computed(() => (isEditing.value ? undefined : startOfTomorrow()));
+const discountAffix = computed(() =>
+  isPercentage.value ? percentAffix.value : currencyAffix.value
+);
+const discountPlaceholder = computed(() =>
+  isPercentage.value ? formatPercent(20) : formatWholePrice(10)
+);
 
 function updateCode(value: string): void {
   code.value = value.toUpperCase();
@@ -69,7 +83,9 @@ function updateValidTill(value: DatePickerValue): void {
 <template>
   <BaseModal
     v-model:visible="visible"
-    :header="isEditing ? 'Edit Promo Code' : 'New Promo Code'"
+    :header="
+      isEditing ? t('admin.promocodes.form.editTitle') : t('admin.promocodes.form.createTitle')
+    "
     width-class="max-w-md"
     :persistent="saving"
   >
@@ -84,7 +100,7 @@ function updateValidTill(value: DatePickerValue): void {
       <BaseFormField
         v-slot="{ id, invalid, describedBy }"
         input-id="promocode-code"
-        label="Code"
+        :label="t('admin.promocodes.form.code')"
         required
         :error="errors.code"
       >
@@ -92,7 +108,7 @@ function updateValidTill(value: DatePickerValue): void {
           :id="id"
           :model-value="code"
           icon="pi pi-tag"
-          placeholder="e.g. WELCOME20"
+          :placeholder="t('admin.promocodes.form.codePlaceholder')"
           :maxlength="PROMOCODE_CODE_MAX_LENGTH"
           :invalid="invalid"
           :disabled="saving"
@@ -107,7 +123,7 @@ function updateValidTill(value: DatePickerValue): void {
         <BaseFormField
           v-slot="{ id, invalid, describedBy }"
           input-id="promocode-discount"
-          label="Discount value"
+          :label="t('admin.promocodes.form.discountValue')"
           required
           :error="errors.discount"
         >
@@ -118,9 +134,10 @@ function updateValidTill(value: DatePickerValue): void {
             :max="isPercentage ? MAX_PERCENTAGE_DISCOUNT : undefined"
             :max-fraction-digits="0"
             :use-grouping="false"
-            :suffix="isPercentage ? '%' : undefined"
-            :prefix="isPercentage ? undefined : '$'"
-            :placeholder="isPercentage ? '20%' : '$10'"
+            :locale="intlLocale"
+            :prefix="discountAffix.prefix || undefined"
+            :suffix="discountAffix.suffix || undefined"
+            :placeholder="discountPlaceholder"
             :invalid="invalid"
             :disabled="saving"
             :aria-describedby="describedBy"
@@ -129,11 +146,14 @@ function updateValidTill(value: DatePickerValue): void {
           />
         </BaseFormField>
 
-        <BaseFormField input-id="promocode-discount-mode" label="Discount type">
+        <BaseFormField
+          input-id="promocode-discount-mode"
+          :label="t('admin.promocodes.form.discountType')"
+        >
           <BaseSelect
             id="promocode-discount-mode"
             :model-value="discountMode"
-            :options="DISCOUNT_MODE_OPTIONS"
+            :options="discountModeOptions"
             :disabled="saving"
             @update:model-value="discountMode = $event ?? discountMode"
           />
@@ -143,7 +163,7 @@ function updateValidTill(value: DatePickerValue): void {
       <BaseFormField
         v-slot="{ id, invalid, describedBy }"
         input-id="promocode-valid-till"
-        label="Expires on"
+        :label="t('admin.promocodes.form.expiresOn')"
         required
         :error="errors.validTill"
       >
@@ -152,8 +172,8 @@ function updateValidTill(value: DatePickerValue): void {
           :input-id="id"
           show-icon
           icon-display="input"
-          date-format="M d, yy"
-          placeholder="Pick a date"
+          :date-format="DATE_PICKER_FORMATS[locale]"
+          :placeholder="t('admin.promocodes.form.datePlaceholder')"
           :min-date="minDate"
           :invalid="invalid"
           :disabled="saving"
@@ -170,8 +190,8 @@ function updateValidTill(value: DatePickerValue): void {
         data-test="promocode-active"
       >
         <label for="promocode-active" class="flex flex-col">
-          <span class="text-label">Active</span>
-          <span class="text-caption">Inactive codes can't be applied to a cart.</span>
+          <span class="text-label">{{ t("admin.promocodes.form.active") }}</span>
+          <span class="text-caption">{{ t("admin.promocodes.form.activeHint") }}</span>
         </label>
         <ToggleSwitch v-model="isActive" input-id="promocode-active" :disabled="saving" />
       </div>
@@ -179,13 +199,13 @@ function updateValidTill(value: DatePickerValue): void {
       <div class="flex justify-end gap-2 pt-2">
         <BaseButton
           variant="secondary"
-          label="Cancel"
+          :label="t('common.cancel')"
           :disabled="saving"
           @click="visible = false"
         />
         <BaseButton
           type="submit"
-          :label="isEditing ? 'Save changes' : 'Create code'"
+          :label="isEditing ? t('common.saveChanges') : t('admin.promocodes.form.submitCreate')"
           :loading="saving"
           data-test="promocode-submit"
         />

@@ -1,5 +1,6 @@
 import { helpers } from "@vuelidate/validators";
 import { type ComputedRef, type MaybeRefOrGetter, reactive, type Ref, ref, toValue } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { useValidatedForm } from "@/composables/common/useValidatedForm";
 import {
@@ -12,10 +13,8 @@ import {
   type PromocodePayload,
 } from "@/types/promocode.types";
 import {
-  INACTIVE_PROMOCODE_EDIT_MESSAGE,
   MAX_PERCENTAGE_DISCOUNT,
   PROMOCODE_CODE_MAX_LENGTH,
-  PROMOCODE_CODE_TAKEN_MESSAGE,
 } from "@/utils/constants/promocode.constants";
 import { getErrorStatus } from "@/utils/errors";
 import { startOfTomorrow, toExpiryDay, toExpiryTimestamp } from "@/utils/promocode";
@@ -46,6 +45,7 @@ const isPositiveWholeNumber = (value: number | null): boolean =>
 const isPicked = (value: Date | null): boolean => value !== null;
 
 export function usePromocodeForm(mode: MaybeRefOrGetter<PromocodeFormMode>): PromocodeForm {
+  const { t } = useI18n();
   const form = reactive<PromocodeFormValues>({
     code: "",
     discount: null,
@@ -65,26 +65,23 @@ export function usePromocodeForm(mode: MaybeRefOrGetter<PromocodeFormMode>): Pro
 
   const rules = {
     code: {
-      required: helpers.withMessage("Code cannot be empty", isFilled),
+      required: helpers.withMessage(() => t("validation.codeRequired"), isFilled),
       maxLength: helpers.withMessage(
-        `Code cannot exceed ${String(PROMOCODE_CODE_MAX_LENGTH)} characters`,
+        () => t("validation.codeMaxLength", { max: PROMOCODE_CODE_MAX_LENGTH }),
         fitsCodeLength
       ),
     },
     discount: {
-      positive: helpers.withMessage(
-        "Discount must be a positive whole number",
-        isPositiveWholeNumber
-      ),
+      positive: helpers.withMessage(() => t("validation.discountPositive"), isPositiveWholeNumber),
       percentage: helpers.withMessage(
-        `Percentage discount cannot exceed ${String(MAX_PERCENTAGE_DISCOUNT)}`,
+        () => t("validation.percentageMax", { max: MAX_PERCENTAGE_DISCOUNT }),
         fitsPercentage
       ),
     },
     discountMode: {},
     validTill: {
-      required: helpers.withMessage("Choose an expiry date", isPicked),
-      future: helpers.withMessage("Expiry date must be in the future", isFutureOnCreate),
+      required: helpers.withMessage(() => t("validation.expiryRequired"), isPicked),
+      future: helpers.withMessage(() => t("validation.expiryFuture"), isFutureOnCreate),
     },
   };
 
@@ -117,11 +114,11 @@ export function usePromocodeForm(mode: MaybeRefOrGetter<PromocodeFormMode>): Pro
   function applyServerError(error: unknown): void {
     const status = getErrorStatus(error);
     if (status === 409) {
-      server.setFieldError("code", PROMOCODE_CODE_TAKEN_MESSAGE);
+      server.setFieldError("code", t("errors.promocodeTaken"));
       return;
     }
     if (status === 404 && !wasActive.value && !isActive.value) {
-      formError.value = INACTIVE_PROMOCODE_EDIT_MESSAGE;
+      formError.value = t("errors.inactivePromocodeEdit");
       return;
     }
     server.apply(error);

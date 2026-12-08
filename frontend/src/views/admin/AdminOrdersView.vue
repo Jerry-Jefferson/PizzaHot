@@ -22,7 +22,7 @@ import { useOrderDetails } from "@/composables/orders/useOrderDetails";
 import { useOrderFilters } from "@/composables/orders/useOrderFilters";
 import { useAllOrdersStore } from "@/stores/all-orders";
 import type { Order } from "@/types/order.types";
-import { DELIVERY_TYPE_LABELS, PAYMENT_METHOD_META } from "@/utils/constants/order.constants";
+import { DELIVERY_TYPE_LABEL_KEYS, PAYMENT_METHOD_META } from "@/utils/constants/order.constants";
 import { shortId } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { getCustomerLabel } from "@/utils/user";
@@ -71,7 +71,7 @@ const subtitle = computed(() => {
 
 <template>
   <section class="flex flex-col gap-6">
-    <AdminPageHeader title="Orders" :subtitle="subtitle" />
+    <AdminPageHeader :title="t('admin.orders.title')" :subtitle="subtitle" />
 
     <OrderFilters
       v-model:status="status"
@@ -82,31 +82,31 @@ const subtitle = computed(() => {
     <BaseEmptyState
       v-if="hasLoadError"
       icon="pi pi-exclamation-circle"
-      title="Couldn't load orders"
-      description="Please check your connection and try again."
+      :title="t('admin.orders.loadError')"
+      :description="t('admin.common.loadErrorDescription')"
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="loadOrders" />
+        <BaseButton variant="secondary" :label="t('common.retry')" @click="loadOrders" />
       </template>
     </BaseEmptyState>
 
     <template v-else>
       <AdminTable :rows="orders" data-key="id" :loading="isPending">
-        <Column header="Order ID">
+        <Column :header="t('admin.orders.columns.id')">
           <template #body="{ data }: { data: Order }">
             <span class="font-mono text-sm whitespace-nowrap" data-test="order-id">
               {{ shortId(data.id) }}
             </span>
           </template>
         </Column>
-        <Column header="Customer">
+        <Column :header="t('admin.orders.columns.customer')">
           <template #body="{ data }: { data: Order }">
             <div
-              v-if="getCustomerLabel(data.userId, customerOf(data)) !== undefined"
+              v-if="getCustomerLabel(data.userId, customerOf(data), t) !== undefined"
               class="flex min-w-0 flex-col"
             >
               <span class="font-medium text-foreground" data-test="order-customer-name">
-                {{ getCustomerLabel(data.userId, customerOf(data)) }}
+                {{ getCustomerLabel(data.userId, customerOf(data), t) }}
               </span>
               <span v-if="customerOf(data)" class="text-caption">
                 {{ customerOf(data)?.email }}
@@ -115,32 +115,32 @@ const subtitle = computed(() => {
             <Skeleton v-else width="8rem" height="1rem" />
           </template>
         </Column>
-        <Column header="Date">
+        <Column :header="t('admin.orders.columns.date')">
           <template #body="{ data }: { data: Order }">
             <span class="whitespace-nowrap text-muted-foreground">
               {{ formatDateTime(data.createdAt) }}
             </span>
           </template>
         </Column>
-        <Column header="Total">
+        <Column :header="t('common.total')">
           <template #body="{ data }: { data: Order }">
             <span class="font-semibold whitespace-nowrap">{{ formatPrice(data.finalPrice) }}</span>
           </template>
         </Column>
-        <Column header="Payment">
+        <Column :header="t('admin.orders.columns.payment')">
           <template #body="{ data }: { data: Order }">
             <span class="flex items-center gap-2 whitespace-nowrap">
               <i :class="PAYMENT_METHOD_META[data.paymentMethod].icon" aria-hidden="true" />
-              {{ PAYMENT_METHOD_META[data.paymentMethod].label }}
+              {{ t(PAYMENT_METHOD_META[data.paymentMethod].labelKey) }}
             </span>
           </template>
         </Column>
-        <Column header="Delivery">
+        <Column :header="t('admin.orders.columns.delivery')">
           <template #body="{ data }: { data: Order }">
-            <BaseStatusBadge>{{ DELIVERY_TYPE_LABELS[data.delivery] }}</BaseStatusBadge>
+            <BaseStatusBadge>{{ t(DELIVERY_TYPE_LABEL_KEYS[data.delivery]) }}</BaseStatusBadge>
           </template>
         </Column>
-        <Column header="Status">
+        <Column :header="t('admin.orders.columns.status')">
           <template #body="{ data }: { data: Order }">
             <OrderStatusBadge :status="data.status" />
           </template>
@@ -148,7 +148,7 @@ const subtitle = computed(() => {
         <Column header="" :pt="{ columnHeaderContent: { class: 'justify-end' } }">
           <template #body="{ data }: { data: Order }">
             <TableActionButtons
-              :item-label="`order ${shortId(data.id)}`"
+              :item-label="t('admin.orders.itemLabel', { id: shortId(data.id) })"
               :actions="['view']"
               @view="openOrder(data)"
             />
@@ -158,18 +158,22 @@ const subtitle = computed(() => {
           <BaseEmptyState
             v-if="hasFilters"
             icon="pi pi-filter-slash"
-            title="No orders match these filters"
-            description="Try a different combination."
+            :title="t('admin.orders.noMatchesTitle')"
+            :description="t('admin.orders.noMatchesDescription')"
           >
             <template #actions>
-              <BaseButton variant="secondary" label="Clear filters" @click="clearFilters" />
+              <BaseButton
+                variant="secondary"
+                :label="t('admin.common.clearFilters')"
+                @click="clearFilters"
+              />
             </template>
           </BaseEmptyState>
           <BaseEmptyState
             v-else
             icon="pi pi-receipt"
-            title="No orders yet"
-            description="New orders will show up here."
+            :title="t('admin.common.noOrdersYet')"
+            :description="t('admin.common.newOrdersHint')"
           />
         </template>
       </AdminTable>

@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { MAX_IMAGE_BYTES } from "@/utils/constants/limits.constants";
 import {
-  getImageFileError,
-  IMAGE_TOO_LARGE_MESSAGE,
-  INVALID_IMAGE_TYPE_MESSAGE,
+  getImageFileErrorKey,
   MEDIA_PLACEHOLDER_URL,
   toMediaUrl,
 } from "@/utils/media";
@@ -35,7 +33,7 @@ describe("toMediaUrl", () => {
   });
 });
 
-describe("getImageFileError", () => {
+describe("getImageFileErrorKey", () => {
   const fileOf = (type: string, size = 1024) => {
     const file = new File(["x"], "pizza", { type });
     Object.defineProperty(file, "size", { value: size });
@@ -43,17 +41,15 @@ describe("getImageFileError", () => {
   };
 
   it.each(["image/jpeg", "image/png", "image/webp"])("accepts %s", (type) => {
-    expect(getImageFileError(fileOf(type))).toBeNull();
+    expect(getImageFileErrorKey(fileOf(type))).toBeNull();
   });
 
   it.each(["image/gif", "image/svg+xml", "application/pdf", ""])("rejects the type %j", (type) => {
-    expect(getImageFileError(fileOf(type))).toBe(INVALID_IMAGE_TYPE_MESSAGE);
+    expect(getImageFileErrorKey(fileOf(type))).toBe("errors.imageInvalidType");
   });
 
   it("accepts exactly 5 MB and rejects anything larger", () => {
-    expect(getImageFileError(fileOf("image/png", MAX_IMAGE_BYTES))).toBeNull();
-    expect(getImageFileError(fileOf("image/png", MAX_IMAGE_BYTES + 1))).toBe(
-      IMAGE_TOO_LARGE_MESSAGE
-    );
+    expect(getImageFileErrorKey(fileOf("image/png", MAX_IMAGE_BYTES))).toBeNull();
+    expect(getImageFileErrorKey(fileOf("image/png", MAX_IMAGE_BYTES + 1))).toBe("errors.imageTooLarge");
   });
 });

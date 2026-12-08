@@ -5,10 +5,6 @@ import { defineComponent, type MaybeRefOrGetter, ref } from "vue";
 import { usePromocodeForm } from "@/composables/catalog/usePromocodeForm";
 import { ApiError } from "@/services/errors";
 import type { Promocode, PromocodeFormMode } from "@/types/promocode.types";
-import {
-  INACTIVE_PROMOCODE_EDIT_MESSAGE,
-  PROMOCODE_CODE_TAKEN_MESSAGE,
-} from "@/utils/constants/promocode.constants";
 
 const NOW = new Date(2026, 10, 18, 15, 30);
 
@@ -178,7 +174,7 @@ describe("usePromocodeForm", () => {
 
     form.applyServerError(new ApiError("Promocode with this code already exists", { status: 409 }));
 
-    expect(form.errors.value.code).toBe(PROMOCODE_CODE_TAKEN_MESSAGE);
+    expect(form.errors.value.code).toBe("A promo code with this code already exists");
   });
 
   it("asks to switch an inactive code on before editing it", () => {
@@ -187,7 +183,7 @@ describe("usePromocodeForm", () => {
 
     form.applyServerError(new ApiError("Promocode not found", { status: 404 }));
 
-    expect(form.formError.value).toBe(INACTIVE_PROMOCODE_EDIT_MESSAGE);
+    expect(form.formError.value).toBe("Turn the code on to edit it");
   });
 
   it("reports a missing active code as a plain error", () => {

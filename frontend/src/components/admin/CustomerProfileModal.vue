@@ -50,7 +50,11 @@ const avatarSrc = computed(() => (user.image ? toMediaUrl(user.image) : null));
 </script>
 
 <template>
-  <BaseModal v-model:visible="visible" header="Customer profile" width-class="max-w-xl">
+  <BaseModal
+    v-model:visible="visible"
+    :header="t('admin.users.profile.title')"
+    width-class="max-w-xl"
+  >
     <div class="flex flex-col gap-5" data-test="customer-profile">
       <BaseSubtlePanel>
         <div class="flex items-center gap-4">
@@ -74,19 +78,19 @@ const avatarSrc = computed(() => (user.image ? toMediaUrl(user.image) : null));
 
       <div class="grid grid-cols-2 gap-4">
         <BaseStatTile
-          :value="totalOrders ?? '—'"
-          label="Total orders"
+          :value="totalOrders ?? t('admin.common.emptyValue')"
+          :label="t('admin.users.profile.totalOrders')"
           data-test="customer-total-orders"
         />
         <BaseStatTile
           :value="formatMonthYear(user.createdAt)"
-          label="Member since"
+          :label="t('admin.users.profile.memberSince')"
           data-test="customer-member-since"
         />
       </div>
 
       <section class="flex flex-col gap-3">
-        <h3 class="text-card-title">Order history</h3>
+        <h3 class="text-card-title">{{ t("admin.users.profile.orderHistory") }}</h3>
 
         <div v-if="loading" class="flex flex-col gap-2" aria-hidden="true">
           <Skeleton v-for="index in CUSTOMER_ORDERS_PAGE_SIZE" :key="index" height="3rem" />
@@ -95,18 +99,23 @@ const avatarSrc = computed(() => (user.image ? toMediaUrl(user.image) : null));
         <BaseEmptyState
           v-else-if="error && orders.length === 0"
           icon="pi pi-exclamation-circle"
-          title="Couldn't load orders"
+          :title="t('admin.users.profile.loadError')"
         >
           <template #actions>
-            <BaseButton variant="secondary" size="sm" label="Try again" @click="emit('retry')" />
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              :label="t('common.retry')"
+              @click="emit('retry')"
+            />
           </template>
         </BaseEmptyState>
 
         <BaseEmptyState
           v-else-if="orders.length === 0"
           icon="pi pi-receipt"
-          title="No orders yet"
-          description="This customer hasn't placed an order."
+          :title="t('admin.common.noOrdersYet')"
+          :description="t('admin.users.profile.emptyDescription')"
         />
 
         <template v-else>
@@ -115,15 +124,19 @@ const avatarSrc = computed(() => (user.image ? toMediaUrl(user.image) : null));
               <button
                 type="button"
                 class="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                :aria-label="`View order ${shortId(order.id)}`"
+                :aria-label="t('admin.users.profile.viewOrder', { id: shortId(order.id) })"
                 data-test="customer-order"
                 @click="emit('openOrder', order)"
               >
                 <div class="flex min-w-0 flex-1 flex-col">
                   <span class="font-mono text-sm">{{ shortId(order.id) }}</span>
                   <span class="text-caption">
-                    {{ formatDate(order.createdAt) }} ·
-                    {{ t("format.count.items", countOrderItems(order.orderItems)) }}
+                    {{
+                      t("admin.users.profile.orderMeta", {
+                        date: formatDate(order.createdAt),
+                        items: t("format.count.items", countOrderItems(order.orderItems)),
+                      })
+                    }}
                   </span>
                 </div>
                 <span class="text-sm font-semibold whitespace-nowrap">
@@ -137,7 +150,7 @@ const avatarSrc = computed(() => (user.image ? toMediaUrl(user.image) : null));
             v-if="hasMore"
             variant="secondary"
             size="sm"
-            label="Load more"
+            :label="t('admin.users.profile.loadMore')"
             :loading="loadingMore"
             class="self-center"
             data-test="load-more-orders"

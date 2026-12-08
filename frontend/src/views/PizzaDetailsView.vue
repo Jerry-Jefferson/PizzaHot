@@ -74,7 +74,7 @@ async function submit(action: PendingAction): Promise<void> {
     if (action === "order") {
       await router.push({ name: ROUTES.CHECKOUT.NAME });
     } else {
-      showSuccess(`${currentPizza.name} ×${String(addedQuantity)} added to cart`);
+      showSuccess(t("pizza.addedToCart", { name: currentPizza.name, quantity: addedQuantity }));
     }
   } finally {
     pendingAction.value = null;
@@ -84,21 +84,21 @@ async function submit(action: PendingAction): Promise<void> {
 
 <template>
   <section class="flex flex-col gap-6">
-    <BaseBackLink :to="menuLink" label="Back to menu" />
+    <BaseBackLink :to="menuLink" :label="t('menu.backToMenu')" />
 
     <PizzaDetailsSkeleton v-if="isPending" />
 
     <BaseEmptyState
       v-else-if="isNotFound"
       icon="pi pi-search"
-      title="This pizza is no longer on the menu"
-      description="It may have been removed. Take a look at what else we have."
+      :title="t('pizza.notFound.title')"
+      :description="t('pizza.notFound.description')"
     >
       <template #actions>
         <BaseButton
           variant="secondary"
           icon="pi pi-arrow-left"
-          label="Back to menu"
+          :label="t('menu.backToMenu')"
           @click="router.push(menuLink)"
         />
       </template>
@@ -107,8 +107,8 @@ async function submit(action: PendingAction): Promise<void> {
     <BaseEmptyState
       v-else-if="!pizza"
       icon="pi pi-exclamation-circle"
-      title="Couldn't load this pizza"
-      description="Please check your connection and try again."
+      :title="t('pizza.loadError.title')"
+      :description="t('pizza.loadError.description')"
     />
 
     <div v-else class="grid gap-10 lg:grid-cols-2">

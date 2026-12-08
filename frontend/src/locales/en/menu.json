@@ -1,5 +1,29 @@
 {
   "menu": {
-    "resultsFor": "{count} result for “{query}” | {count} results for “{query}”"
+    "resultsFor": "{count} result for “{query}” | {count} results for “{query}”",
+    "title": "Our Menu",
+    "subtitle": "{count} artisan pizza, handcrafted fresh every day. | {count} artisan pizzas, handcrafted fresh every day.",
+    "search": {
+      "placeholder": "Search pizzas…",
+      "label": "Search pizzas",
+      "clear": "Clear search"
+    },
+    "loadError": {
+      "title": "Couldn't load the menu",
+      "description": "Please check your connection and try again."
+    },
+    "noResults": {
+      "title": "No pizzas found",
+      "description": "Try a different search term."
+    },
+    "empty": {
+      "title": "No pizzas yet",
+      "description": "Our menu is being prepared. Check back soon."
+    },
+    "added": "Added {name}",
+    "backToMenu": "Back to menu",
+    "notFound": {
+      "description": "The page you are looking for doesn't exist or has been moved."
+    }
   }
 }

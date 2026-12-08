@@ -6,9 +6,13 @@ import {
   formatLongDate,
   formatMonthYear,
   formatOrderDateTime,
+  formatPercent,
   formatPrice,
   formatWholePrice,
+  getCurrencyAffix,
+  getPercentAffix,
   shortId,
+  toIntlLocale,
 } from "@/utils/format";
 
 const NBSP = " ";
@@ -96,6 +100,42 @@ describe("formatLongDate", () => {
     ["de", "Samstag, 20. September 2025"],
   ] as const)("spells out the weekday and month in %s", (locale, expected) => {
     expect(formatLongDate(new Date(2025, 8, 20, 18, 32), locale)).toBe(expected);
+  });
+});
+
+describe("formatPercent", () => {
+  it.each([
+    ["en", "20%"],
+    ["de", `20${NBSP}%`],
+  ] as const)("formats a whole percentage in %s", (locale, expected) => {
+    expect(formatPercent(20, locale)).toBe(expected);
+  });
+});
+
+describe("getCurrencyAffix", () => {
+  it.each([
+    ["en", { prefix: "$", suffix: "" }],
+    ["de", { prefix: "", suffix: `${NBSP}$` }],
+  ] as const)("places the dollar sign for %s", (locale, expected) => {
+    expect(getCurrencyAffix(locale)).toEqual(expected);
+  });
+});
+
+describe("getPercentAffix", () => {
+  it.each([
+    ["en", { prefix: "", suffix: "%" }],
+    ["de", { prefix: "", suffix: `${NBSP}%` }],
+  ] as const)("places the percent sign for %s", (locale, expected) => {
+    expect(getPercentAffix(locale)).toEqual(expected);
+  });
+});
+
+describe("toIntlLocale", () => {
+  it.each([
+    ["en", "en-US"],
+    ["de", "de-DE"],
+  ] as const)("maps %s to %s", (locale, expected) => {
+    expect(toIntlLocale(locale)).toBe(expected);
   });
 });
 

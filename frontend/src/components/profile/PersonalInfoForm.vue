@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseCard from "@/components/base/BaseCard.vue";
 import BaseFormAlert from "@/components/base/BaseFormAlert.vue";
@@ -6,7 +9,7 @@ import BaseFormField from "@/components/base/BaseFormField.vue";
 import BaseInput from "@/components/base/BaseInput.vue";
 import BaseSelect from "@/components/base/BaseSelect.vue";
 import type { Gender, PersonalInfoErrors, PersonalInfoField } from "@/types/user.types";
-import { CUSTOMER_EMAIL_HINT, GENDER_LABELS, GENDERS } from "@/utils/constants/user.constants";
+import { GENDER_LABEL_KEYS, GENDERS } from "@/utils/constants/user.constants";
 
 interface PersonalInfoFormProps {
   email: string;
@@ -23,7 +26,7 @@ interface PersonalInfoFormEmits {
 
 const {
   email,
-  emailHint = CUSTOMER_EMAIL_HINT,
+  emailHint,
   errors = {},
   formError = null,
   loading,
@@ -34,16 +37,20 @@ const name = defineModel<string>("name", { required: true });
 const surname = defineModel<string>("surname", { required: true });
 const gender = defineModel<Gender | "">("gender", { required: true });
 
-const GENDER_OPTIONS: { label: string; value: Gender | "" }[] = [
-  { label: "Not specified", value: "" },
-  ...GENDERS.map((value) => ({ label: GENDER_LABELS[value], value })),
-];
+const { t } = useI18n();
+
+const resolvedEmailHint = computed(() => emailHint ?? t("user.emailHint.customer"));
+
+const genderOptions = computed<{ label: string; value: Gender | "" }[]>(() => [
+  { label: t("profile.personalInfo.genderNotSpecified"), value: "" },
+  ...GENDERS.map((value) => ({ label: t(GENDER_LABEL_KEYS[value]), value })),
+]);
 </script>
 
 <template>
   <BaseCard>
     <template #header>
-      <h2 class="text-section-title">Personal information</h2>
+      <h2 class="text-section-title">{{ t("profile.personalInfo.title") }}</h2>
     </template>
 
     <form class="flex flex-col gap-5" novalidate @submit.prevent="emit('submit')">
@@ -53,7 +60,7 @@ const GENDER_OPTIONS: { label: string; value: Gender | "" }[] = [
         <BaseFormField
           v-slot="{ id, invalid, describedBy }"
           input-id="profile-name"
-          label="First name"
+          :label="t('profile.personalInfo.firstName')"
           :error="errors.name"
         >
           <BaseInput
@@ -70,7 +77,7 @@ const GENDER_OPTIONS: { label: string; value: Gender | "" }[] = [
         <BaseFormField
           v-slot="{ id, invalid, describedBy }"
           input-id="profile-surname"
-          label="Last name"
+          :label="t('profile.personalInfo.lastName')"
           :error="errors.surname"
         >
           <BaseInput
@@ -87,17 +94,17 @@ const GENDER_OPTIONS: { label: string; value: Gender | "" }[] = [
       <BaseFormField
         v-slot="{ id, invalid }"
         input-id="profile-gender"
-        label="Gender"
+        :label="t('profile.personalInfo.gender')"
         :error="errors.gender"
       >
-        <BaseSelect :id="id" v-model="gender" :options="GENDER_OPTIONS" :invalid="invalid" />
+        <BaseSelect :id="id" v-model="gender" :options="genderOptions" :invalid="invalid" />
       </BaseFormField>
 
       <BaseFormField
         v-slot="{ id, describedBy }"
         input-id="profile-email"
-        label="Email"
-        :hint="emailHint"
+        :label="t('profile.personalInfo.email')"
+        :hint="resolvedEmailHint"
       >
         <BaseInput
           :id="id"
@@ -111,7 +118,7 @@ const GENDER_OPTIONS: { label: string; value: Gender | "" }[] = [
       </BaseFormField>
 
       <div class="flex justify-end">
-        <BaseButton type="submit" label="Save changes" :loading="loading" />
+        <BaseButton type="submit" :label="t('common.saveChanges')" :loading="loading" />
       </div>
     </form>
   </BaseCard>

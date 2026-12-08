@@ -1,6 +1,23 @@
 {
   "pizza": {
     "ingredients": "Zutaten",
-    "removeIngredient": "{name} entfernen"
+    "removeIngredient": "{name} entfernen",
+    "addToCart": "In den Warenkorb",
+    "addNamedToCart": "{name} in den Warenkorb legen",
+    "inCart": "Im Warenkorb · {count}",
+    "orderNow": "Jetzt bestellen",
+    "price": "Preis",
+    "alreadyInCart": "Bereits im Warenkorb: {count}",
+    "limitReached": "Du hast bereits die maximale Menge von {max} im Warenkorb.",
+    "limitRemaining": "Du kannst noch bis zu {remaining} hinzufügen (maximal {max} pro Pizza).",
+    "addedToCart": "{name} ×{quantity} zum Warenkorb hinzugefügt",
+    "notFound": {
+      "title": "Diese Pizza ist nicht mehr auf der Speisekarte",
+      "description": "Sie wurde möglicherweise entfernt. Schau dir an, was wir sonst noch haben."
+    },
+    "loadError": {
+      "title": "Diese Pizza konnte nicht geladen werden",
+      "description": "Bitte prüfe deine Verbindung und versuche es erneut."
+    }
   }
 }

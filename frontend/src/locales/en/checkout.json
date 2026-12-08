@@ -1,0 +1,29 @@
+{
+  "checkout": {
+    "title": "Checkout",
+    "backToCart": "Back to cart",
+    "reviewCart": "Review your cart",
+    "placeOrder": "Place order",
+    "placeOrderWithTotal": "Place order · {total}",
+    "terms": "By placing your order you agree to our terms of service.",
+    "placeOrderError": "Couldn't place your order",
+    "deliveryMethod": {
+      "legend": "Delivery method",
+      "delivery": "Delivery",
+      "pickup": "Pick up"
+    },
+    "paymentMethod": {
+      "legend": "Payment method"
+    },
+    "address": {
+      "label": "Delivery address",
+      "placeholder": "Street, building, apartment"
+    },
+    "instructions": {
+      "deliveryLabel": "Delivery instructions (optional)",
+      "pickupLabel": "Notes for pickup (optional)",
+      "deliveryPlaceholder": "Gate code, floor, leave at the door…",
+      "pickupPlaceholder": "Anything we should know?"
+    }
+  }
+}

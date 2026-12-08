@@ -1,0 +1,57 @@
+{
+  "orders": {
+    "title": "Meine Bestellungen",
+    "loadError": {
+      "title": "Deine Bestellungen konnten nicht geladen werden",
+      "description": "Bitte prüfe deine Verbindung und versuche es erneut."
+    },
+    "empty": {
+      "title": "Noch keine Bestellungen",
+      "description": "Sobald du eine Bestellung aufgibst, kannst du sie hier verfolgen.",
+      "browseMenu": "Zur Speisekarte"
+    },
+    "orderNumber": "Bestellung {id}",
+    "itemsSummaryMore": "{items} +{count} weitere",
+    "backToOrders": "Zurück zu den Bestellungen",
+    "notFound": {
+      "title": "Bestellung nicht gefunden",
+      "description": "Diese Bestellung existiert nicht oder gehört nicht zu deinem Konto."
+    },
+    "detailsLoadError": {
+      "title": "Diese Bestellung konnte nicht geladen werden",
+      "description": "Bitte prüfe deine Verbindung und versuche es erneut."
+    },
+    "progress": {
+      "title": "Bestellfortschritt",
+      "label": "Bestellfortschritt",
+      "cancelled": "Diese Bestellung wurde storniert",
+      "pending": "Wir warten darauf, dass das Restaurant deine Bestellung bestätigt"
+    },
+    "placed": {
+      "title": "Bestellung aufgegeben!",
+      "description": "Wir haben deine Bestellung erhalten und bestätigen sie in Kürze."
+    },
+    "items": {
+      "title": "Bestellte Artikel",
+      "quantityEach": "Menge {quantity} · {price} pro Stück",
+      "discountWithCode": "Rabatt ({code})"
+    },
+    "deliveryDetails": {
+      "title": "Lieferdetails",
+      "method": "Lieferart",
+      "payment": "Zahlung",
+      "address": "Adresse",
+      "instructions": "Hinweise",
+      "delivery": "Lieferung",
+      "pickup": "Abholung"
+    },
+    "statusUpdate": {
+      "success": "Bestellstatus aktualisiert",
+      "error": "Der Bestellstatus konnte nicht aktualisiert werden",
+      "cancelTitle": "Diese Bestellung stornieren?",
+      "cancelMessage": "Bestellung {id} wird als storniert markiert. Das kann nicht rückgängig gemacht werden.",
+      "cancelConfirm": "Bestellung stornieren",
+      "keep": "Bestellung behalten"
+    }
+  }
+}

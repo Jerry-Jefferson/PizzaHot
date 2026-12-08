@@ -25,8 +25,6 @@ import { logError } from "@/utils/logger";
 
 const { t } = useI18n();
 
-const INVALID_PROMO_MESSAGE = "Invalid or expired promo code.";
-
 const { showError } = useAppToast();
 const confirmDanger = useConfirmDanger();
 
@@ -54,7 +52,7 @@ watch(promoInput, () => {
 
 function promoErrorMessage(error: unknown): string {
   const message = getErrorMessage(error);
-  return message === FALLBACK_ERROR_MESSAGE ? INVALID_PROMO_MESSAGE : message;
+  return message === FALLBACK_ERROR_MESSAGE ? t("cart.promo.invalid") : message;
 }
 
 function updateQuantity(item: CartItem, quantity: number): void {
@@ -62,7 +60,7 @@ function updateQuantity(item: CartItem, quantity: number): void {
     return;
   }
   cartStore.updateQuantity({ pizzaId: item.pizza.id, quantity }).catch((updateError: unknown) => {
-    showError(updateError, "Couldn't update the quantity");
+    showError(updateError, t("cart.updateQuantityError"));
   });
 }
 
@@ -74,7 +72,7 @@ async function remove(item: CartItem): Promise<void> {
   try {
     await cartStore.removeItem(item.pizza.id);
   } catch (error) {
-    showError(error, "Couldn't remove the pizza");
+    showError(error, t("cart.removeItemError"));
   }
 }
 
@@ -98,16 +96,16 @@ async function changeCode(): Promise<void> {
   try {
     await removePromocode();
   } catch (error) {
-    showError(error, "Couldn't remove the promo code");
+    showError(error, t("cart.promo.removeError"));
   }
 }
 
 function confirmClearCart(): void {
   confirmDanger({
-    title: "Clear cart?",
-    message: "All pizzas will be removed from your cart.",
-    confirmLabel: "Clear cart",
-    errorSummary: "Couldn't clear the cart",
+    title: t("cart.clearConfirm.title"),
+    message: t("cart.clearConfirm.message"),
+    confirmLabel: t("cart.clear"),
+    errorSummary: t("cart.clearConfirm.error"),
     onConfirm: () => clearCart(),
   });
 }
@@ -116,7 +114,7 @@ function confirmClearCart(): void {
 <template>
   <section class="flex flex-col gap-6">
     <template v-if="isEmpty">
-      <h1 class="text-page-title">Your Cart</h1>
+      <h1 class="text-page-title">{{ t("cart.title") }}</h1>
       <EmptyCartState />
     </template>
 
@@ -124,12 +122,12 @@ function confirmClearCart(): void {
       <header class="flex flex-wrap items-center gap-3">
         <RouterLink
           :to="{ name: ROUTES.HOME.NAME }"
-          aria-label="Back to menu"
+          :aria-label="t('menu.backToMenu')"
           class="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <i class="pi pi-arrow-left" aria-hidden="true" />
         </RouterLink>
-        <h1 class="text-page-title">Your Cart</h1>
+        <h1 class="text-page-title">{{ t("cart.title") }}</h1>
         <span v-if="cart" class="text-muted-foreground" data-test="cart-item-count">
           {{ itemCountCaption }}
         </span>
@@ -139,7 +137,7 @@ function confirmClearCart(): void {
           variant="ghost"
           size="sm"
           icon="pi pi-trash"
-          label="Clear cart"
+          :label="t('cart.clear')"
           :disabled="isClearing()"
           @click="confirmClearCart"
         />
@@ -148,11 +146,11 @@ function confirmClearCart(): void {
       <BaseEmptyState
         v-if="hasLoadError"
         icon="pi pi-exclamation-circle"
-        title="Couldn't load your cart"
-        description="Please check your connection and try again."
+        :title="t('cart.loadError.title')"
+        :description="t('cart.loadError.description')"
       >
         <template #actions>
-          <BaseButton variant="secondary" label="Try again" @click="cartStore.refresh" />
+          <BaseButton variant="secondary" :label="t('common.retry')" @click="cartStore.refresh" />
         </template>
       </BaseEmptyState>
 
@@ -205,13 +203,13 @@ function confirmClearCart(): void {
               :to="{ name: ROUTES.CHECKOUT.NAME }"
               class="inline-flex h-12 w-full items-center justify-center rounded-control bg-primary px-6 text-base font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
             >
-              Proceed to checkout
+              {{ t("cart.proceedToCheckout") }}
             </RouterLink>
             <RouterLink
               :to="{ name: ROUTES.HOME.NAME }"
               class="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              Continue shopping
+              {{ t("cart.continueShopping") }}
             </RouterLink>
           </template>
         </OrderSummaryCard>

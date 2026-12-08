@@ -1,4 +1,5 @@
 import { type Ref, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
@@ -7,8 +8,6 @@ import { useAllOrdersStore } from "@/stores/all-orders";
 import { type NextOrderStatus, type Order, OrderStatus } from "@/types/order.types";
 import { shortId } from "@/utils/format";
 import { logError } from "@/utils/logger";
-
-const STATUS_UPDATE_ERROR = "Couldn't update the order status";
 
 interface OrderDetailsOptions {
   onStatusChanged?: () => Promise<void>;
@@ -23,6 +22,7 @@ interface OrderDetails {
 }
 
 export function useOrderDetails({ onStatusChanged }: OrderDetailsOptions = {}): OrderDetails {
+  const { t } = useI18n();
   const { showSuccess, showError } = useAppToast();
   const confirmDanger = useConfirmDanger();
   const allOrders = useAllOrdersStore();
@@ -38,7 +38,7 @@ export function useOrderDetails({ onStatusChanged }: OrderDetailsOptions = {}): 
 
   async function applyStatus(order: Order, nextStatus: NextOrderStatus): Promise<void> {
     selectedOrder.value = await updateStatus(order.id, nextStatus);
-    showSuccess("Order status updated");
+    showSuccess(t("orders.statusUpdate.success"));
     onStatusChanged?.().catch(logError("Orders refresh after status change"));
   }
 
@@ -49,11 +49,11 @@ export function useOrderDetails({ onStatusChanged }: OrderDetailsOptions = {}): 
     }
     if (nextStatus === OrderStatus.CANCELLED) {
       confirmDanger({
-        title: "Cancel this order?",
-        message: `Order ${shortId(order.id)} will be marked as cancelled. This can't be undone.`,
-        confirmLabel: "Cancel order",
-        cancelLabel: "Keep order",
-        errorSummary: STATUS_UPDATE_ERROR,
+        title: t("orders.statusUpdate.cancelTitle"),
+        message: t("orders.statusUpdate.cancelMessage", { id: shortId(order.id) }),
+        confirmLabel: t("orders.statusUpdate.cancelConfirm"),
+        cancelLabel: t("orders.statusUpdate.keep"),
+        errorSummary: t("orders.statusUpdate.error"),
         onConfirm: () => applyStatus(order, nextStatus),
       });
       return;
@@ -61,7 +61,7 @@ export function useOrderDetails({ onStatusChanged }: OrderDetailsOptions = {}): 
     try {
       await applyStatus(order, nextStatus);
     } catch (error) {
-      showError(error, STATUS_UPDATE_ERROR);
+      showError(error, t("orders.statusUpdate.error"));
     }
   }
 

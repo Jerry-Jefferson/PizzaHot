@@ -64,6 +64,8 @@ const cartWith = (quantity: number): Cart => ({
 
 const httpError = (status: number, message: string) => new ApiError(message, { status });
 
+const ROUTE_CHUNK_TIMEOUT = { timeout: 5_000 };
+
 let wrapper: VueWrapper | undefined;
 
 async function setup({
@@ -197,7 +199,7 @@ describe("PizzaDetailsView", () => {
     expect(cartApi.addItem).toHaveBeenCalledWith({ pizzaId: PIZZA_ID, quantity: 1 });
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe("checkout");
-    });
+    }, ROUTE_CHUNK_TIMEOUT);
   });
 
   it("shows the backend error when adding fails", async () => {
@@ -237,7 +239,7 @@ describe("PizzaDetailsView", () => {
     expect(cartApi.addItem).not.toHaveBeenCalled();
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe("sign-in");
-    });
+    }, ROUTE_CHUNK_TIMEOUT);
     expect(router.currentRoute.value.query.redirect).toBe(`/pizzas/${PIZZA_ID}`);
   });
 

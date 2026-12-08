@@ -4,16 +4,23 @@ import PrimeVue from "primevue/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
+import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as authApi from "@/services/api/auth";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
 import type { FieldErrors } from "@/types/form.types";
+import type { Locale } from "@/types/locale.types";
 import type { User } from "@/types/user.types";
 import { NETWORK_ERROR_MESSAGE } from "@/utils/constants/errors.constants";
 import SignInView from "@/views/SignInView.vue";
 
-vi.mock("@/services/api/auth", () => ({ signIn: vi.fn(), signUp: vi.fn(), me: vi.fn(), signOut: vi.fn() }));
+vi.mock("@/services/api/auth", () => ({
+  signIn: vi.fn(),
+  signUp: vi.fn(),
+  me: vi.fn(),
+  signOut: vi.fn(),
+}));
 
 const user = (role: User["role"]): User => ({
   id: "u1",
@@ -33,12 +40,14 @@ const httpError = (status: number, message = "Failed", fieldErrors: FieldErrors 
 
 const ROUTE_CHUNK_TIMEOUT = { timeout: 5_000 };
 
-async function setup(path = "/sign-in") {
+async function setup(path = "/sign-in", locale: Locale = "en") {
   const pinia = createPinia();
   setActivePinia(pinia);
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
-  const wrapper = mount(SignInView, { global: { plugins: [pinia, router, PrimeVue] } });
+  const wrapper = mount(SignInView, {
+    global: { plugins: [pinia, router, PrimeVue, createAppI18n(locale)] },
+  });
   return { wrapper, router };
 }
 
@@ -166,7 +175,9 @@ describe("SignInView", () => {
   });
 
   it("shows the network message when the server is unreachable", async () => {
-    vi.mocked(authApi.signIn).mockRejectedValue(new ApiError(NETWORK_ERROR_MESSAGE, { status: undefined }));
+    vi.mocked(authApi.signIn).mockRejectedValue(
+      new ApiError(NETWORK_ERROR_MESSAGE, { status: undefined })
+    );
     const { wrapper } = await setup();
 
     await submitWith(wrapper, "mario@x.io", "Secret1!");
@@ -192,5 +203,24 @@ describe("SignInView", () => {
 
     const link = wrapper.get("a[href='/sign-up']");
     expect(link.text()).toBe("Create one");
+  });
+
+  describe("in German", () => {
+    it("translates the heading and the sign-up link", async () => {
+      const { wrapper } = await setup("/sign-in", "de");
+
+      expect(wrapper.get("h1").text()).toBe("Willkommen zurück");
+      expect(wrapper.get("a[href='/sign-up']").text()).toBe("Jetzt erstellen");
+    });
+
+    it("shows the required-field messages in German", async () => {
+      const { wrapper } = await setup("/sign-in", "de");
+
+      await wrapper.get("form").trigger("submit");
+      await flushPromises();
+
+      expect(fieldError(wrapper, "sign-in-email").text()).toBe("E-Mail-Adresse ist erforderlich");
+      expect(fieldError(wrapper, "sign-in-password").text()).toBe("Passwort ist erforderlich");
+    });
   });
 });

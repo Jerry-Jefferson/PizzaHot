@@ -1,26 +1,17 @@
+import type { MessageKey } from "@/locales/en";
 import type { StatusTone } from "@/types/ui.types";
 import { Gender, Role } from "@/types/user.types";
 
-export const GENDER_LABELS: Record<Gender, string> = {
-  [Gender.MALE]: "Male",
-  [Gender.FEMALE]: "Female",
+export const GENDER_LABEL_KEYS: Record<Gender, MessageKey> = {
+  [Gender.MALE]: "status.gender.male",
+  [Gender.FEMALE]: "status.gender.female",
 };
 
 export const GENDERS = Object.values(Gender);
 
-export const DELETED_USER_LABEL = "Deleted user";
-
-export const UNKNOWN_USER_LABEL = "Unknown customer";
-
 export const ADMIN_USERS_PAGE_SIZE = 10;
 
-export const ROLE_META: Record<Role, { label: string; tone: StatusTone }> = {
-  [Role.ADMIN]: { label: "Admin", tone: "primary" },
-  [Role.USER]: { label: "Customer", tone: "neutral" },
+export const ROLE_META: Record<Role, { labelKey: MessageKey; tone: StatusTone }> = {
+  [Role.ADMIN]: { labelKey: "status.role.admin", tone: "primary" },
+  [Role.USER]: { labelKey: "status.role.customer", tone: "neutral" },
 };
-
-export const CUSTOMER_EMAIL_HINT = "Email cannot be changed";
-
-export const ADMIN_EMAIL_HINT = "Contact technical support to change the admin email.";
-
-export const ADMIN_ROLE_BADGE_LABEL = "Administrator";

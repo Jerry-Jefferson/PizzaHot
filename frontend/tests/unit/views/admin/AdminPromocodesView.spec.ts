@@ -9,11 +9,7 @@ import { routes } from "@/router/routes";
 import * as promocodesApi from "@/services/api/promocodes";
 import { ApiError } from "@/services/errors";
 import type { Promocode } from "@/types/promocode.types";
-import {
-  ADMIN_PROMOCODES_PAGE_SIZE,
-  INACTIVE_PROMOCODE_EDIT_MESSAGE,
-  PROMOCODE_CODE_TAKEN_MESSAGE,
-} from "@/utils/constants/promocode.constants";
+import { ADMIN_PROMOCODES_PAGE_SIZE } from "@/utils/constants/promocode.constants";
 import AdminPromocodesView from "@/views/admin/AdminPromocodesView.vue";
 
 vi.mock("@/services/api/promocodes", () => ({
@@ -313,7 +309,7 @@ describe("AdminPromocodesView", () => {
       await flushPromises();
       await submitForm();
 
-      expect(document.body.textContent).toContain(PROMOCODE_CODE_TAKEN_MESSAGE);
+      expect(document.body.textContent).toContain("A promo code with this code already exists");
       expect(formModal(view).props("visible")).toBe(true);
     });
 
@@ -402,7 +398,7 @@ describe("AdminPromocodesView", () => {
       await submitForm();
 
       expect(document.querySelector("[data-test='form-error']")?.textContent).toContain(
-        INACTIVE_PROMOCODE_EDIT_MESSAGE
+        "Turn the code on to edit it"
       );
       expect(promocodesApi.restorePromocode).not.toHaveBeenCalled();
       expect(formModal(view).props("visible")).toBe(true);

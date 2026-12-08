@@ -2,6 +2,7 @@
 import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -24,6 +25,8 @@ import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage } from "@/utils/errors";
 import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
+
+const { t } = useI18n();
 
 const route = useRoute();
 const router = useRouter();
@@ -78,13 +81,17 @@ const currentImageUrl = computed(() =>
   editedPizza.value?.image ? toMediaUrl(editedPizza.value.image) : null
 );
 
-const title = computed(() => (isEditing.value ? "Edit Pizza" : "Add New Pizza"));
+const title = computed(() =>
+  isEditing.value ? t("admin.pizzaForm.editTitle") : t("admin.pizzaForm.addTitle")
+);
 const subtitle = computed(() =>
   isEditing.value
-    ? `Editing: ${originalName.value}`
-    : "Fill in the details to add a new pizza to the menu."
+    ? t("admin.pizzaForm.editSubtitle", { name: originalName.value })
+    : t("admin.pizzaForm.addSubtitle")
 );
-const submitLabel = computed(() => (isEditing.value ? "Save changes" : "Add pizza"));
+const submitLabel = computed(() =>
+  isEditing.value ? t("common.saveChanges") : t("admin.pizzaForm.submitAdd")
+);
 const canSubmit = computed(() => !isEditing.value || hasUnsavedChanges.value);
 
 function selectIngredient(id: string): void {
@@ -128,8 +135,8 @@ async function savePizza(): Promise<Pizza> {
 
 async function handleImageFailure(savedPizza: Pizza | null, error: unknown): Promise<void> {
   const summary = isEditing.value
-    ? "Changes saved, but the image wasn't uploaded"
-    : "Pizza added, but the image wasn't uploaded";
+    ? t("admin.pizzaForm.imageFailedAfterUpdate")
+    : t("admin.pizzaForm.imageFailedAfterAdd");
   showError(error, summary);
   if (!savedPizza) {
     return;
@@ -154,7 +161,7 @@ async function saveAndLeave(): Promise<void> {
       return;
     }
   }
-  showSuccess(wasEditing ? "Pizza updated" : "Pizza added");
+  showSuccess(wasEditing ? t("admin.pizzaForm.updated") : t("admin.pizzaForm.added"));
   await leaveTo({ name: ROUTES.ADMIN_PIZZAS.NAME });
 }
 
@@ -178,10 +185,10 @@ async function cancel(): Promise<void> {
 function confirmDiscard(): Promise<boolean> {
   return new Promise((resolve) => {
     confirmDanger({
-      title: "Discard unsaved changes?",
-      message: "Your changes to this pizza haven't been saved and will be lost.",
-      confirmLabel: "Discard changes",
-      cancelLabel: "Keep editing",
+      title: t("admin.pizzaForm.discard.title"),
+      message: t("admin.pizzaForm.discard.message"),
+      confirmLabel: t("admin.pizzaForm.discard.confirm"),
+      cancelLabel: t("admin.pizzaForm.discard.cancel"),
       onConfirm: () => {
         resolve(true);
       },
@@ -202,7 +209,10 @@ onBeforeRouteLeave(() => {
 
 <template>
   <section class="flex flex-col gap-6">
-    <BaseBackLink :to="{ name: ROUTES.ADMIN_PIZZAS.NAME }" label="Back to pizzas" />
+    <BaseBackLink
+      :to="{ name: ROUTES.ADMIN_PIZZAS.NAME }"
+      :label="t('admin.pizzaForm.backToList')"
+    />
 
     <div v-if="isLoadingPizza" class="grid gap-6 lg:grid-cols-[3fr_2fr]" data-test="form-skeleton">
       <Skeleton height="24rem" border-radius="1rem" />
@@ -212,8 +222,8 @@ onBeforeRouteLeave(() => {
     <BaseEmptyState
       v-else-if="isPizzaMissing"
       icon="pi pi-exclamation-circle"
-      title="Pizza not found"
-      description="It may have been deleted. Go back to the list and try again."
+      :title="t('admin.pizzaForm.notFoundTitle')"
+      :description="t('admin.pizzaForm.notFoundDescription')"
     />
 
     <form v-else class="flex flex-col gap-6" novalidate @submit.prevent="submit">
@@ -250,7 +260,12 @@ onBeforeRouteLeave(() => {
       </div>
 
       <div class="flex justify-end gap-3 border-t border-border pt-6">
-        <BaseButton variant="secondary" label="Cancel" :disabled="isSaving()" @click="cancel" />
+        <BaseButton
+          variant="secondary"
+          :label="t('common.cancel')"
+          :disabled="isSaving()"
+          @click="cancel"
+        />
         <BaseButton
           type="submit"
           :label="submitLabel"

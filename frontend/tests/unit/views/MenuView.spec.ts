@@ -4,6 +4,7 @@ import PrimeVue from "primevue/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
+import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as cartApi from "@/services/api/cart";
 import * as pizzasApi from "@/services/api/pizzas";
@@ -11,6 +12,7 @@ import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
 import { useCartStore } from "@/stores/cart";
 import type { Cart } from "@/types/cart.types";
+import type { Locale } from "@/types/locale.types";
 import type { Paginated } from "@/types/pagination.types";
 import type { Pizza, PizzaListQuery } from "@/types/pizza.types";
 import type { User } from "@/types/user.types";
@@ -28,7 +30,12 @@ vi.mock("@/services/api/cart", () => ({
   applyPromocode: vi.fn(),
   removePromocode: vi.fn(),
 }));
-vi.mock("@/services/api/auth", () => ({ me: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), signOut: vi.fn() }));
+vi.mock("@/services/api/auth", () => ({
+  me: vi.fn(),
+  signIn: vi.fn(),
+  signUp: vi.fn(),
+  signOut: vi.fn(),
+}));
 
 const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }));
 vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: toastAdd }) }));
@@ -77,7 +84,10 @@ function respondWithCatalog(totalPages = 1) {
 
 let wrapper: VueWrapper | undefined;
 
-async function setup(path = "/", { signedIn = true } = {}) {
+async function setup(
+  path = "/",
+  { signedIn = true, locale = "en" }: { signedIn?: boolean; locale?: Locale } = {}
+) {
   const pinia = createPinia();
   setActivePinia(pinia);
   if (signedIn) {
@@ -88,7 +98,7 @@ async function setup(path = "/", { signedIn = true } = {}) {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   wrapper = mount(MenuView, {
-    global: { plugins: [pinia, router, PrimeVue] },
+    global: { plugins: [pinia, router, PrimeVue, createAppI18n(locale)] },
   });
   await flushPromises();
   return { wrapper, router };
@@ -250,5 +260,19 @@ describe("MenuView", () => {
       expect(router.currentRoute.value.name).toBe("sign-in");
     });
     expect(router.currentRoute.value.query.redirect).toBe("/?page=1");
+  });
+
+  describe("in German", () => {
+    it("translates the heading, the catalog size and the add buttons", async () => {
+      const { wrapper } = await setup("/", { locale: "de" });
+
+      expect(wrapper.get("h1").text()).toBe("Unsere Speisekarte");
+      expect(wrapper.get("[data-test='menu-subtitle']").text()).toBe(
+        "3 handgemachte Pizzen, jeden Tag frisch zubereitet."
+      );
+      expect(wrapper.find("button[aria-label='Margherita in den Warenkorb legen']").exists()).toBe(
+        true
+      );
+    });
   });
 });

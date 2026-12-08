@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+
 import BaseSelect from "@/components/base/BaseSelect.vue";
 import type { DeliveryType, OrderStatus, PaymentMethod } from "@/types/order.types";
 import {
-  DELIVERY_TYPE_LABELS,
+  DELIVERY_TYPE_LABEL_KEYS,
   DELIVERY_TYPES,
   ORDER_STATUS_META,
   ORDER_STATUSES,
@@ -14,42 +17,44 @@ const status = defineModel<OrderStatus | "">("status", { required: true });
 const delivery = defineModel<DeliveryType | "">("delivery", { required: true });
 const paymentMethod = defineModel<PaymentMethod | "">("paymentMethod", { required: true });
 
-const STATUS_OPTIONS = [
-  { label: "All statuses", value: "" as const },
-  ...ORDER_STATUSES.map((value) => ({ label: ORDER_STATUS_META[value].label, value })),
-];
+const { t } = useI18n();
 
-const DELIVERY_OPTIONS = [
-  { label: "All delivery types", value: "" as const },
-  ...DELIVERY_TYPES.map((value) => ({ label: DELIVERY_TYPE_LABELS[value], value })),
-];
+const statusOptions = computed(() => [
+  { label: t("admin.orders.filters.allStatuses"), value: "" as const },
+  ...ORDER_STATUSES.map((value) => ({ label: t(ORDER_STATUS_META[value].labelKey), value })),
+]);
 
-const PAYMENT_OPTIONS = [
-  { label: "All payment methods", value: "" as const },
-  ...PAYMENT_METHODS.map((value) => ({ label: PAYMENT_METHOD_META[value].label, value })),
-];
+const deliveryOptions = computed(() => [
+  { label: t("admin.orders.filters.allDeliveryTypes"), value: "" as const },
+  ...DELIVERY_TYPES.map((value) => ({ label: t(DELIVERY_TYPE_LABEL_KEYS[value]), value })),
+]);
+
+const paymentOptions = computed(() => [
+  { label: t("admin.orders.filters.allPaymentMethods"), value: "" as const },
+  ...PAYMENT_METHODS.map((value) => ({ label: t(PAYMENT_METHOD_META[value].labelKey), value })),
+]);
 </script>
 
 <template>
   <div class="grid gap-3 sm:grid-cols-3">
     <BaseSelect
       :model-value="status"
-      :options="STATUS_OPTIONS"
-      aria-label="Filter by status"
+      :options="statusOptions"
+      :aria-label="t('admin.orders.filters.byStatus')"
       data-test="filter-status"
       @update:model-value="status = $event ?? ''"
     />
     <BaseSelect
       :model-value="delivery"
-      :options="DELIVERY_OPTIONS"
-      aria-label="Filter by delivery type"
+      :options="deliveryOptions"
+      :aria-label="t('admin.orders.filters.byDelivery')"
       data-test="filter-delivery"
       @update:model-value="delivery = $event ?? ''"
     />
     <BaseSelect
       :model-value="paymentMethod"
-      :options="PAYMENT_OPTIONS"
-      aria-label="Filter by payment method"
+      :options="paymentOptions"
+      :aria-label="t('admin.orders.filters.byPayment')"
       data-test="filter-payment"
       @update:model-value="paymentMethod = $event ?? ''"
     />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Skeleton from "primevue/skeleton";
+import { useI18n } from "vue-i18n";
 
 import type { StatusTone } from "@/types/ui.types";
 
@@ -13,6 +14,8 @@ interface AdminKpiCardProps {
 }
 
 const { label, icon, tone, value = null, caption, loading } = defineProps<AdminKpiCardProps>();
+
+const { t } = useI18n();
 
 const ICON_CHIP_CLASSES: Record<StatusTone, string> = {
   success: "bg-status-success-bg text-status-success-fg",
@@ -47,7 +50,7 @@ const ICON_CHIP_CLASSES: Record<StatusTone, string> = {
           class="truncate font-display text-2xl font-bold text-foreground"
           data-test="kpi-value"
         >
-          {{ value ?? "—" }}
+          {{ value ?? t("admin.common.emptyValue") }}
         </span>
         <span v-if="caption" class="text-caption" data-test="kpi-caption">{{ caption }}</span>
       </template>

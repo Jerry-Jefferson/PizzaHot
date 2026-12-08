@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "genericTitle": "Something went wrong",
+    "tooManyAttempts": "Too many attempts, try again in a minute",
+    "pizzaNameTaken": "A pizza with this name already exists",
+    "promocodeTaken": "A promo code with this code already exists",
+    "inactivePromocodeEdit": "Turn the code on to edit it",
+    "invalidCredentials": "Invalid email or password",
+    "emailTaken": "An account with this email already exists",
+    "incorrectCurrentPassword": "Current password is incorrect",
+    "imageInvalidType": "Use a JPG, PNG or WebP image.",
+    "imageTooLarge": "The image must be {size} MB or smaller."
+  }
+}

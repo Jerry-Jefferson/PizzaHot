@@ -1,5 +1,29 @@
 {
   "menu": {
-    "resultsFor": "{count} Ergebnis für „{query}“ | {count} Ergebnisse für „{query}“"
+    "resultsFor": "{count} Ergebnis für „{query}“ | {count} Ergebnisse für „{query}“",
+    "title": "Unsere Speisekarte",
+    "subtitle": "{count} handgemachte Pizza, jeden Tag frisch zubereitet. | {count} handgemachte Pizzen, jeden Tag frisch zubereitet.",
+    "search": {
+      "placeholder": "Pizzen suchen…",
+      "label": "Pizzen suchen",
+      "clear": "Suche zurücksetzen"
+    },
+    "loadError": {
+      "title": "Die Speisekarte konnte nicht geladen werden",
+      "description": "Bitte prüfe deine Verbindung und versuche es erneut."
+    },
+    "noResults": {
+      "title": "Keine Pizzen gefunden",
+      "description": "Versuche es mit einem anderen Suchbegriff."
+    },
+    "empty": {
+      "title": "Noch keine Pizzen",
+      "description": "Unsere Speisekarte wird gerade vorbereitet. Schau bald wieder vorbei."
+    },
+    "added": "{name} hinzugefügt",
+    "backToMenu": "Zurück zur Speisekarte",
+    "notFound": {
+      "description": "Die gesuchte Seite existiert nicht oder wurde verschoben."
+    }
   }
 }

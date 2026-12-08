@@ -7,19 +7,30 @@ import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
+import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as ordersApi from "@/services/api/orders";
 import * as usersApi from "@/services/api/users";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
 import { registerStoreReset } from "@/stores/helpers/reset-stores";
+import type { Locale } from "@/types/locale.types";
 import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import ProfileView from "@/views/ProfileView.vue";
 
-vi.mock("@/services/api/users", () => ({ updateMe: vi.fn(), changePassword: vi.fn(), deleteMe: vi.fn() }));
+vi.mock("@/services/api/users", () => ({
+  updateMe: vi.fn(),
+  changePassword: vi.fn(),
+  deleteMe: vi.fn(),
+}));
 vi.mock("@/services/api/orders", () => ({ listMyOrders: vi.fn() }));
-vi.mock("@/services/api/auth", () => ({ me: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), signOut: vi.fn() }));
+vi.mock("@/services/api/auth", () => ({
+  me: vi.fn(),
+  signIn: vi.fn(),
+  signUp: vi.fn(),
+  signOut: vi.fn(),
+}));
 
 const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }));
 vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: toastAdd }) }));
@@ -51,7 +62,7 @@ vi.stubGlobal(
   }))
 );
 
-async function setup() {
+async function setup(locale: Locale = "en") {
   const pinia = createPinia();
   setActivePinia(pinia);
   useAuthStore().user = USER;
@@ -61,7 +72,7 @@ async function setup() {
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [pinia, router, PrimeVue, ConfirmationService],
+      plugins: [pinia, router, PrimeVue, ConfirmationService, createAppI18n(locale)],
     },
   });
   await flushPromises();
@@ -304,6 +315,17 @@ describe("ProfileView", () => {
       expect(toastAdd).toHaveBeenCalledWith(
         expect.objectContaining({ severity: "error", detail: "Boom" })
       );
+    });
+  });
+
+  describe("in German", () => {
+    it("translates the headings, the gender and the email hint", async () => {
+      const { wrapper } = await setup("de");
+
+      expect(wrapper.get("h1").text()).toBe("Mein Profil");
+      expect(wrapper.text()).toContain("Persönliche Daten");
+      expect(wrapper.text()).toContain("Passwort ändern");
+      expect(wrapper.text()).toContain("Männlich");
     });
   });
 });

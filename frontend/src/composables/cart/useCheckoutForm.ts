@@ -1,5 +1,6 @@
 import { helpers, required } from "@vuelidate/validators";
 import { computed, type ComputedRef, reactive, type Ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { useValidatedForm } from "@/composables/common/useValidatedForm";
 import {
@@ -36,6 +37,7 @@ const fitsLength =
     value.trim().length <= max;
 
 export function useCheckoutForm(): CheckoutForm {
+  const { t } = useI18n();
   const form = reactive<CheckoutFormValues>({
     delivery: DeliveryType.DELIVERY,
     paymentMethod: PaymentMethod.CARD_ONLINE,
@@ -46,21 +48,23 @@ export function useCheckoutForm(): CheckoutForm {
   const isDelivery = computed(() => form.delivery === DeliveryType.DELIVERY);
 
   const rules = {
-    delivery: { required: helpers.withMessage("Choose how to get your order", required) },
-    paymentMethod: { required: helpers.withMessage("Choose a payment method", required) },
+    delivery: { required: helpers.withMessage(() => t("validation.deliveryRequired"), required) },
+    paymentMethod: {
+      required: helpers.withMessage(() => t("validation.paymentMethodRequired"), required),
+    },
     address: {
       requiredForDelivery: helpers.withMessage(
-        "Address is required for delivery",
+        () => t("validation.addressRequired"),
         (value: string) => !isDelivery.value || value.trim().length > 0
       ),
       maxLength: helpers.withMessage(
-        `Address must be at most ${String(ADDRESS_MAX)} characters`,
+        () => t("validation.addressMaxLength", { max: ADDRESS_MAX }),
         (value: string) => !isDelivery.value || fitsLength(ADDRESS_MAX)(value)
       ),
     },
     comment: {
       maxLength: helpers.withMessage(
-        `Comment must be at most ${String(ORDER_COMMENT_MAX)} characters`,
+        () => t("validation.commentMaxLength", { max: ORDER_COMMENT_MAX }),
         fitsLength(ORDER_COMMENT_MAX)
       ),
     },

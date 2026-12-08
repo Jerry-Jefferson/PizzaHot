@@ -2,6 +2,7 @@
 import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
 import { computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import BaseBackLink from "@/components/base/BaseBackLink.vue";
@@ -23,6 +24,7 @@ import { ROUTES } from "@/utils/constants/routes.constants";
 import { isNotFoundError } from "@/utils/errors";
 import { shortId } from "@/utils/format";
 
+const { t } = useI18n();
 const { formatLongDate } = useFormat();
 
 const route = useRoute();
@@ -53,7 +55,7 @@ const isAwaitingConfirmation = computed(() => order.value?.status === OrderStatu
 
 <template>
   <section class="mx-auto flex w-full max-w-2xl flex-col gap-6">
-    <BaseBackLink :to="{ name: ROUTES.MY_ORDERS.NAME }" label="Back to orders" />
+    <BaseBackLink :to="{ name: ROUTES.MY_ORDERS.NAME }" :label="t('orders.backToOrders')" />
 
     <div v-if="isPending" class="flex flex-col gap-6" aria-hidden="true" data-test="order-skeleton">
       <Skeleton width="50%" height="2.5rem" />
@@ -64,14 +66,14 @@ const isAwaitingConfirmation = computed(() => order.value?.status === OrderStatu
     <BaseEmptyState
       v-else-if="isNotFound"
       icon="pi pi-search"
-      title="Order not found"
-      description="This order doesn't exist or doesn't belong to your account."
+      :title="t('orders.notFound.title')"
+      :description="t('orders.notFound.description')"
     >
       <template #actions>
         <BaseButton
           variant="secondary"
           icon="pi pi-arrow-left"
-          label="Back to orders"
+          :label="t('orders.backToOrders')"
           @click="router.push({ name: ROUTES.MY_ORDERS.NAME })"
         />
       </template>
@@ -80,18 +82,20 @@ const isAwaitingConfirmation = computed(() => order.value?.status === OrderStatu
     <BaseEmptyState
       v-else-if="!order"
       icon="pi pi-exclamation-circle"
-      title="Couldn't load this order"
-      description="Please check your connection and try again."
+      :title="t('orders.detailsLoadError.title')"
+      :description="t('orders.detailsLoadError.description')"
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="loadOrder" />
+        <BaseButton variant="secondary" :label="t('common.retry')" @click="loadOrder" />
       </template>
     </BaseEmptyState>
 
     <template v-else>
       <header class="flex flex-col gap-1">
         <div class="flex items-center justify-between gap-3">
-          <h1 class="text-page-title">Order {{ shortId(order.id) }}</h1>
+          <h1 class="text-page-title">
+            {{ t("orders.orderNumber", { id: shortId(order.id) }) }}
+          </h1>
           <OrderStatusBadge :status="order.status" />
         </div>
         <time :datetime="order.createdAt" class="text-muted-foreground">
@@ -102,7 +106,7 @@ const isAwaitingConfirmation = computed(() => order.value?.status === OrderStatu
       <OrderPlacedBanner v-if="isJustPlaced" />
 
       <BaseCard>
-        <h2 class="text-section-title">Order Progress</h2>
+        <h2 class="text-section-title">{{ t("orders.progress.title") }}</h2>
         <p
           v-if="isCancelled"
           class="flex items-center gap-2 rounded-control bg-primary/5 px-3 py-2.5 text-sm text-primary"
@@ -110,11 +114,11 @@ const isAwaitingConfirmation = computed(() => order.value?.status === OrderStatu
           data-test="order-cancelled"
         >
           <i class="pi pi-times-circle" aria-hidden="true" />
-          This order was cancelled
+          {{ t("orders.progress.cancelled") }}
         </p>
         <template v-else>
           <p v-if="isAwaitingConfirmation" class="text-caption" data-test="order-pending">
-            Waiting for the restaurant to confirm your order
+            {{ t("orders.progress.pending") }}
           </p>
           <OrderProgressStepper :status="order.status" :delivery="order.delivery" />
         </template>

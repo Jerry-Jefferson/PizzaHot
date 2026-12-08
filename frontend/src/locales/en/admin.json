@@ -1,19 +1,223 @@
 {
   "admin": {
+    "common": {
+      "loadErrorDescription": "Please check your connection and try again.",
+      "clearFilters": "Clear filters",
+      "clearSearch": "Clear search",
+      "noOrdersYet": "No orders yet",
+      "newOrdersHint": "New orders will show up here.",
+      "emptyValue": "—"
+    },
+    "table": {
+      "view": "View {item}",
+      "edit": "Edit {item}",
+      "delete": "Delete {item}"
+    },
     "dashboard": {
-      "ordersInPeriod": "{count} order in {period} | {count} orders in {period}"
+      "ordersInPeriod": "{count} order in {period} | {count} orders in {period}",
+      "kpi": {
+        "customers": "Customers",
+        "pendingOrders": "Pending orders",
+        "mostPopular": "Most popular this month"
+      },
+      "recentOrders": {
+        "title": "Recent orders",
+        "viewAll": "View all",
+        "loadError": "Couldn't load recent orders"
+      }
+    },
+    "analytics": {
+      "title": "Analytics",
+      "subtitle": "Monthly performance overview",
+      "chooseMonth": "Choose month",
+      "popularPizza": {
+        "title": "Most popular pizza",
+        "loadError": "Couldn't load the most popular pizza",
+        "emptyDescription": "Nothing was ordered in {period}."
+      },
+      "aboveAverage": {
+        "title": "Customers above average check",
+        "allTime": "All time",
+        "allTimeWithAverage": "All time · Global average {average}",
+        "loadError": "Couldn't load customers",
+        "emptyTitle": "No customers above average yet",
+        "emptyDescription": "Customers show up here after more than three orders above the average check."
+      }
     },
     "orders": {
-      "totalCount": "{count} total order | {count} total orders"
+      "title": "Orders",
+      "totalCount": "{count} total order | {count} total orders",
+      "loadError": "Couldn't load orders",
+      "itemLabel": "order {id}",
+      "noMatchesTitle": "No orders match these filters",
+      "noMatchesDescription": "Try a different combination.",
+      "columns": {
+        "id": "Order ID",
+        "customer": "Customer",
+        "date": "Date",
+        "payment": "Payment",
+        "delivery": "Delivery",
+        "status": "Status"
+      },
+      "filters": {
+        "allStatuses": "All statuses",
+        "allDeliveryTypes": "All delivery types",
+        "allPaymentMethods": "All payment methods",
+        "byStatus": "Filter by status",
+        "byDelivery": "Filter by delivery type",
+        "byPayment": "Filter by payment method"
+      },
+      "details": {
+        "title": "Order {id}",
+        "quantity": "×{quantity}",
+        "discountWithCode": "Discount ({code})",
+        "discountAmount": "−{amount}",
+        "delivery": "Delivery",
+        "address": "Address",
+        "payment": "Payment",
+        "comment": "Comment"
+      },
+      "statusActions": {
+        "title": "Update status",
+        "closed": "This order is closed."
+      }
     },
     "pizzas": {
-      "totalCount": "{count} pizza on the menu | {count} pizzas on the menu"
+      "title": "Pizza Management",
+      "totalCount": "{count} pizza on the menu | {count} pizzas on the menu",
+      "add": "Add Pizza",
+      "loadError": "Couldn't load pizzas",
+      "columns": {
+        "pizza": "Pizza",
+        "ingredients": "Ingredients",
+        "price": "Price",
+        "actions": "Actions"
+      },
+      "noMatchesTitle": "No pizzas match “{search}”",
+      "noMatchesDescription": "Try a different search term.",
+      "emptyTitle": "No pizzas yet",
+      "emptyDescription": "Add your first pizza to the menu.",
+      "deleted": "Pizza deleted",
+      "deleteConfirm": {
+        "title": "Delete \"{name}\"?",
+        "message": "This pizza will be permanently removed from your menu. Existing orders will not be affected.",
+        "confirm": "Delete pizza",
+        "error": "Couldn't delete the pizza"
+      }
+    },
+    "pizzaForm": {
+      "addTitle": "Add New Pizza",
+      "editTitle": "Edit Pizza",
+      "addSubtitle": "Fill in the details to add a new pizza to the menu.",
+      "editSubtitle": "Editing: {name}",
+      "submitAdd": "Add pizza",
+      "backToList": "Back to pizzas",
+      "notFoundTitle": "Pizza not found",
+      "notFoundDescription": "It may have been deleted. Go back to the list and try again.",
+      "added": "Pizza added",
+      "updated": "Pizza updated",
+      "imageFailedAfterAdd": "Pizza added, but the image wasn't uploaded",
+      "imageFailedAfterUpdate": "Changes saved, but the image wasn't uploaded",
+      "discard": {
+        "title": "Discard unsaved changes?",
+        "message": "Your changes to this pizza haven't been saved and will be lost.",
+        "confirm": "Discard changes",
+        "cancel": "Keep editing"
+      },
+      "basicInfo": {
+        "title": "Basic information",
+        "name": "Name",
+        "namePlaceholder": "e.g. Margherita",
+        "description": "Description",
+        "descriptionPlaceholder": "What makes this pizza special?",
+        "price": "Price"
+      },
+      "image": {
+        "title": "Pizza image",
+        "previewAlt": "Pizza image preview",
+        "replace": "Replace image",
+        "dropHint": "Drag an image here or {browse}",
+        "browse": "browse",
+        "requirements": "JPG, PNG or WebP · up to {size} MB"
+      },
+      "ingredients": {
+        "title": "Ingredients",
+        "search": "Search ingredients",
+        "choose": "Choose ingredients",
+        "selectedCount": "{count} selected",
+        "selected": "Selected",
+        "empty": "No ingredients added yet",
+        "addNew": "Add a new ingredient",
+        "newPlaceholder": "e.g. Truffle oil"
+      }
     },
     "promocodes": {
-      "activeCount": "{count} active code | {count} active codes"
+      "title": "Promo Codes",
+      "activeCount": "{count} active code | {count} active codes",
+      "new": "New Promo Code",
+      "loadError": "Couldn't load promo codes",
+      "columns": {
+        "code": "Code",
+        "discount": "Discount",
+        "expires": "Expires",
+        "status": "Status",
+        "active": "Active"
+      },
+      "toggleLabel": "Active {code}",
+      "emptyTitle": "No promo codes yet",
+      "emptyDescription": "Create a code to offer customers a discount.",
+      "created": "Promo code created",
+      "updated": "Promo code updated",
+      "updateError": "Couldn't update the promo code",
+      "discountOff": "{amount} off",
+      "form": {
+        "createTitle": "New Promo Code",
+        "editTitle": "Edit Promo Code",
+        "code": "Code",
+        "codePlaceholder": "e.g. WELCOME20",
+        "discountValue": "Discount value",
+        "discountType": "Discount type",
+        "expiresOn": "Expires on",
+        "datePlaceholder": "Pick a date",
+        "active": "Active",
+        "activeHint": "Inactive codes can't be applied to a cart.",
+        "submitCreate": "Create code"
+      }
     },
     "users": {
-      "totalCount": "{count} registered customer | {count} registered customers"
+      "title": "Users",
+      "totalCount": "{count} registered customer | {count} registered customers",
+      "searchPlaceholder": "Search by name…",
+      "searchLabel": "Search users by name",
+      "loadError": "Couldn't load users",
+      "columns": {
+        "user": "User",
+        "email": "Email",
+        "role": "Role",
+        "verified": "Verified",
+        "memberSince": "Member since"
+      },
+      "verified": "Verified",
+      "notVerified": "Not verified",
+      "noMatchesTitle": "No users match “{search}”",
+      "noMatchesDescription": "Search matches first and last names.",
+      "emptyTitle": "No users yet",
+      "loadMoreError": "Couldn't load more orders",
+      "profile": {
+        "title": "Customer profile",
+        "totalOrders": "Total orders",
+        "memberSince": "Member since",
+        "orderHistory": "Order history",
+        "loadError": "Couldn't load orders",
+        "emptyDescription": "This customer hasn't placed an order.",
+        "viewOrder": "View order {id}",
+        "orderMeta": "{date} · {items}",
+        "loadMore": "Load more"
+      }
+    },
+    "profile": {
+      "title": "Profile",
+      "subtitle": "Manage your account details"
     }
   }
 }

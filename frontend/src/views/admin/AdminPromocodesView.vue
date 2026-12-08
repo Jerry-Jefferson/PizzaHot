@@ -100,7 +100,7 @@ async function submit(): Promise<void> {
   try {
     await savePromocode({ payload: toPayload(), existing, active: isActive.value });
     formVisible.value = false;
-    showSuccess(existing ? "Promo code updated" : "Promo code created");
+    showSuccess(existing ? t("admin.promocodes.updated") : t("admin.promocodes.created"));
   } catch (error) {
     applyServerError(error);
   }
@@ -113,35 +113,39 @@ function isToggling(promocode: Promocode): boolean {
 async function toggleActive(promocode: Promocode, active: boolean): Promise<void> {
   try {
     await setActive(promocode.id, active);
-    showSuccess("Promo code updated");
+    showSuccess(t("admin.promocodes.updated"));
   } catch (toggleError) {
-    showError(toggleError, "Couldn't update the promo code");
+    showError(toggleError, t("admin.promocodes.updateError"));
   }
 }
 </script>
 
 <template>
   <section class="flex flex-col gap-6">
-    <AdminPageHeader title="Promo Codes" :subtitle="subtitle">
+    <AdminPageHeader :title="t('admin.promocodes.title')" :subtitle="subtitle">
       <template #actions>
-        <BaseButton icon="pi pi-plus" label="New Promo Code" @click="openCreate" />
+        <BaseButton icon="pi pi-plus" :label="t('admin.promocodes.new')" @click="openCreate" />
       </template>
     </AdminPageHeader>
 
     <BaseEmptyState
       v-if="hasLoadError"
       icon="pi pi-exclamation-circle"
-      title="Couldn't load promo codes"
-      description="Please check your connection and try again."
+      :title="t('admin.promocodes.loadError')"
+      :description="t('admin.common.loadErrorDescription')"
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="promocodesStore.fetchAll" />
+        <BaseButton
+          variant="secondary"
+          :label="t('common.retry')"
+          @click="promocodesStore.fetchAll"
+        />
       </template>
     </BaseEmptyState>
 
     <template v-else>
       <AdminTable :rows="visiblePromocodes" data-key="id" :loading="isPending">
-        <Column header="Code">
+        <Column :header="t('admin.promocodes.columns.code')">
           <template #body="{ data }: { data: Promocode }">
             <span class="flex items-center gap-2 whitespace-nowrap">
               <i class="pi pi-tag text-muted-foreground" aria-hidden="true" />
@@ -151,14 +155,14 @@ async function toggleActive(promocode: Promocode, active: boolean): Promise<void
             </span>
           </template>
         </Column>
-        <Column header="Discount">
+        <Column :header="t('admin.promocodes.columns.discount')">
           <template #body="{ data }: { data: Promocode }">
             <BaseStatusBadge tone="warning" data-test="promocode-discount">
-              {{ formatDiscount(data, locale) }}
+              {{ formatDiscount(data, locale, t) }}
             </BaseStatusBadge>
           </template>
         </Column>
-        <Column header="Expires">
+        <Column :header="t('admin.promocodes.columns.expires')">
           <template #body="{ data }: { data: Promocode }">
             <span
               :class="[
@@ -171,23 +175,23 @@ async function toggleActive(promocode: Promocode, active: boolean): Promise<void
             </span>
           </template>
         </Column>
-        <Column header="Status">
+        <Column :header="t('admin.promocodes.columns.status')">
           <template #body="{ data }: { data: Promocode }">
             <BaseStatusBadge
               :tone="PROMOCODE_STATE_META[getPromocodeState(data)].tone"
               dot
               data-test="promocode-status"
             >
-              {{ PROMOCODE_STATE_META[getPromocodeState(data)].label }}
+              {{ t(PROMOCODE_STATE_META[getPromocodeState(data)].labelKey) }}
             </BaseStatusBadge>
           </template>
         </Column>
-        <Column header="Active">
+        <Column :header="t('admin.promocodes.columns.active')">
           <template #body="{ data }: { data: Promocode }">
             <ToggleSwitch
               :model-value="data.deletedAt === null"
               :disabled="isToggling(data)"
-              :aria-label="`Active ${data.code}`"
+              :aria-label="t('admin.promocodes.toggleLabel', { code: data.code })"
               :data-test="`promocode-toggle-${data.code}`"
               @update:model-value="toggleActive(data, $event)"
             />
@@ -205,8 +209,8 @@ async function toggleActive(promocode: Promocode, active: boolean): Promise<void
         <template #empty>
           <BaseEmptyState
             icon="pi pi-tag"
-            title="No promo codes yet"
-            description="Create a code to offer customers a discount."
+            :title="t('admin.promocodes.emptyTitle')"
+            :description="t('admin.promocodes.emptyDescription')"
           />
         </template>
       </AdminTable>

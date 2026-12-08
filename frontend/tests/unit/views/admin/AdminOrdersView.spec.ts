@@ -8,9 +8,11 @@ import { createMemoryHistory, createRouter } from "vue-router";
 
 import OrderFilters from "@/components/admin/OrderFilters.vue";
 import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
+import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as ordersApi from "@/services/api/orders";
 import * as usersApi from "@/services/api/users";
+import type { Locale } from "@/types/locale.types";
 import type { Order, OrderSearchQuery } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import { ADMIN_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";
@@ -98,7 +100,7 @@ function serveStatusUpdates(): void {
 
 let wrapper: VueWrapper | undefined;
 
-async function setup(path = "/admin/orders") {
+async function setup(path = "/admin/orders", locale: Locale = "en") {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   const Host = defineComponent({
@@ -107,7 +109,7 @@ async function setup(path = "/admin/orders") {
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [createPinia(), router, PrimeVue, ConfirmationService],
+      plugins: [createPinia(), router, PrimeVue, ConfirmationService, createAppI18n(locale)],
     },
   });
   await flushPromises();
@@ -363,5 +365,23 @@ describe("AdminOrdersView", () => {
     await flushPromises();
 
     expect(rowIds(wrapper)).toHaveLength(3);
+  });
+
+  describe("in German", () => {
+    it("translates the columns, the enum labels and the prices", async () => {
+      const { wrapper } = await setup("/admin/orders", "de");
+
+      expect(wrapper.findAll("th").map((cell) => cell.text())).toContain("Bestell-ID");
+      expect(wrapper.findAll("[data-test='order-customer-name']")[1]?.text()).toBe(
+        "Gelöschter Benutzer"
+      );
+      const firstRow = wrapper.findAll("tbody tr")[0];
+      expect(firstRow?.text()).toContain("25,00 $");
+      expect(firstRow?.text()).toContain("Bar");
+      expect(firstRow?.get("[data-test='order-status']").text()).toBe("Ausstehend");
+      expect(firstRow?.get("[data-test='action-view']").attributes("aria-label")).toBe(
+        "Bestellung #aaaaaaaa ansehen"
+      );
+    });
   });
 });

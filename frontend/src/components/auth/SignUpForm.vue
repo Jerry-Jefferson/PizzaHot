@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseFormAlert from "@/components/base/BaseFormAlert.vue";
@@ -20,6 +21,8 @@ interface SignUpFormEmits {
 
 const { errors = {}, formError = null, loading } = defineProps<SignUpFormProps>();
 const emit = defineEmits<SignUpFormEmits>();
+
+const { t } = useI18n();
 
 const name = defineModel<string>("name", { required: true });
 const surname = defineModel<string>("surname", { required: true });
@@ -52,14 +55,14 @@ defineExpose<SignUpFormExpose>({ focusField });
       <BaseFormField
         v-slot="{ id, invalid, describedBy }"
         :input-id="FIELD_IDS.name"
-        label="First name"
+        :label="t('auth.fields.firstName')"
         :error="errors.name"
       >
         <BaseInput
           :id="id"
           v-model="name"
           icon="pi pi-user"
-          placeholder="Mario"
+          :placeholder="t('auth.fields.firstNamePlaceholder')"
           autocomplete="given-name"
           :invalid="invalid"
           :aria-describedby="describedBy"
@@ -70,13 +73,13 @@ defineExpose<SignUpFormExpose>({ focusField });
       <BaseFormField
         v-slot="{ id, invalid, describedBy }"
         :input-id="FIELD_IDS.surname"
-        label="Last name"
+        :label="t('auth.fields.lastName')"
         :error="errors.surname"
       >
         <BaseInput
           :id="id"
           v-model="surname"
-          placeholder="Rossi"
+          :placeholder="t('auth.fields.lastNamePlaceholder')"
           autocomplete="family-name"
           :invalid="invalid"
           :aria-describedby="describedBy"
@@ -88,7 +91,7 @@ defineExpose<SignUpFormExpose>({ focusField });
     <BaseFormField
       v-slot="{ id, invalid, describedBy }"
       :input-id="FIELD_IDS.email"
-      label="Email"
+      :label="t('auth.fields.email')"
       :error="errors.email"
     >
       <BaseInput
@@ -96,7 +99,7 @@ defineExpose<SignUpFormExpose>({ focusField });
         v-model="email"
         type="email"
         icon="pi pi-envelope"
-        placeholder="you@example.com"
+        :placeholder="t('auth.fields.emailPlaceholder')"
         autocomplete="email"
         :invalid="invalid"
         :aria-describedby="describedBy"
@@ -107,14 +110,14 @@ defineExpose<SignUpFormExpose>({ focusField });
     <BaseFormField
       v-slot="{ id, invalid, describedBy }"
       :input-id="FIELD_IDS.password"
-      label="Password"
+      :label="t('auth.fields.password')"
       :error="errors.password"
     >
       <BaseInput
         :id="id"
         v-model="password"
         is-password
-        placeholder="Create a password"
+        :placeholder="t('auth.signUp.passwordPlaceholder')"
         autocomplete="new-password"
         :invalid="invalid"
         :aria-describedby="describedBy"
@@ -125,14 +128,14 @@ defineExpose<SignUpFormExpose>({ focusField });
     <BaseFormField
       v-slot="{ id, invalid, describedBy }"
       :input-id="FIELD_IDS.confirmPassword"
-      label="Confirm password"
+      :label="t('auth.fields.confirmPassword')"
       :error="errors.confirmPassword"
     >
       <BaseInput
         :id="id"
         v-model="confirmPassword"
         is-password
-        placeholder="Repeat your password"
+        :placeholder="t('auth.signUp.confirmPasswordPlaceholder')"
         autocomplete="new-password"
         :invalid="invalid"
         :aria-describedby="describedBy"
@@ -140,6 +143,6 @@ defineExpose<SignUpFormExpose>({ focusField });
       />
     </BaseFormField>
 
-    <BaseButton type="submit" label="Create account" size="lg" block :loading="loading" />
+    <BaseButton type="submit" :label="t('auth.signUp.submit')" size="lg" block :loading="loading" />
   </form>
 </template>

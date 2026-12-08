@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseFormAlert from "@/components/base/BaseFormAlert.vue";
 import BaseFormField from "@/components/base/BaseFormField.vue";
@@ -19,6 +21,8 @@ interface SignInFormEmits {
 const { errors = {}, formError = null, loading } = defineProps<SignInFormProps>();
 const emit = defineEmits<SignInFormEmits>();
 
+const { t } = useI18n();
+
 const email = defineModel<string>("email", { required: true });
 const password = defineModel<string>("password", { required: true });
 </script>
@@ -30,7 +34,7 @@ const password = defineModel<string>("password", { required: true });
     <BaseFormField
       v-slot="{ id, invalid, describedBy }"
       input-id="sign-in-email"
-      label="Email"
+      :label="t('auth.fields.email')"
       :error="errors.email"
     >
       <BaseInput
@@ -38,7 +42,7 @@ const password = defineModel<string>("password", { required: true });
         v-model="email"
         type="email"
         icon="pi pi-envelope"
-        placeholder="you@example.com"
+        :placeholder="t('auth.fields.emailPlaceholder')"
         autocomplete="email"
         :invalid="invalid"
         :aria-describedby="describedBy"
@@ -49,14 +53,14 @@ const password = defineModel<string>("password", { required: true });
     <BaseFormField
       v-slot="{ id, invalid, describedBy }"
       input-id="sign-in-password"
-      label="Password"
+      :label="t('auth.fields.password')"
       :error="errors.password"
     >
       <BaseInput
         :id="id"
         v-model="password"
         is-password
-        placeholder="Enter your password"
+        :placeholder="t('auth.signIn.passwordPlaceholder')"
         autocomplete="current-password"
         :invalid="invalid"
         :aria-describedby="describedBy"
@@ -64,6 +68,6 @@ const password = defineModel<string>("password", { required: true });
       />
     </BaseFormField>
 
-    <BaseButton type="submit" label="Sign in" size="lg" block :loading="loading" />
+    <BaseButton type="submit" :label="t('auth.signIn.submit')" size="lg" block :loading="loading" />
   </form>
 </template>

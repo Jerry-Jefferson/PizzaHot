@@ -19,7 +19,7 @@ const emit = defineEmits<AdminSidebarUserEmits>();
 
 const { t } = useI18n();
 
-const displayName = computed(() => getFullName(user ?? {}) || t("nav.administrator"));
+const displayName = computed(() => getFullName(user ?? {}) || t("user.administrator"));
 </script>
 
 <template>

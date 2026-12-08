@@ -1,0 +1,39 @@
+{
+  "validation": {
+    "emailRequired": "Email is required",
+    "emailInvalid": "Please enter a valid email",
+    "passwordRequired": "Password is required",
+    "firstNameRequired": "First name is required",
+    "firstNameMaxLength": "First name must be at most {max} characters",
+    "lastNameRequired": "Last name is required",
+    "lastNameMaxLength": "Last name must be at most {max} characters",
+    "confirmPasswordRequired": "Please confirm your password",
+    "passwordsMismatch": "Passwords do not match",
+    "currentPasswordRequired": "Current password is required",
+    "newPasswordRequired": "New password is required",
+    "newPasswordUnchanged": "New password must be different from the current password",
+    "confirmNewPasswordRequired": "Please confirm your new password",
+    "password": {
+      "minLength": "Password must be at least {min} characters",
+      "uppercase": "Password must contain at least one uppercase letter",
+      "lowercase": "Password must contain at least one lowercase letter",
+      "digit": "Password must contain at least one digit",
+      "special": "Password must contain at least one special character",
+      "maxLength": "Password must be at most {max} characters"
+    },
+    "deliveryRequired": "Choose how to get your order",
+    "paymentMethodRequired": "Choose a payment method",
+    "addressRequired": "Address is required for delivery",
+    "addressMaxLength": "Address must be at most {max} characters",
+    "commentMaxLength": "Comment must be at most {max} characters",
+    "pizzaNameRequired": "Name cannot be empty",
+    "descriptionRequired": "Description cannot be empty",
+    "pricePositive": "Price must be greater than 0",
+    "codeRequired": "Code cannot be empty",
+    "codeMaxLength": "Code cannot exceed {max} characters",
+    "discountPositive": "Discount must be a positive whole number",
+    "percentageMax": "Percentage discount cannot exceed {max}",
+    "expiryRequired": "Choose an expiry date",
+    "expiryFuture": "Expiry date must be in the future"
+  }
+}

@@ -2,11 +2,10 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { defineComponent, nextTick } from "vue";
 
-import { EMAIL_TAKEN_MESSAGE, useSignUpForm } from "@/composables/auth/useSignUpForm";
+import { useSignUpForm } from "@/composables/auth/useSignUpForm";
 import { ApiError } from "@/services/errors";
 import type { SignUpFormValues } from "@/types/auth.types";
 import type { FieldErrors } from "@/types/form.types";
-import { TOO_MANY_ATTEMPTS_MESSAGE } from "@/utils/constants/auth.constants";
 
 const VALID: SignUpFormValues = {
   name: "Mario",
@@ -108,7 +107,7 @@ describe("useSignUpForm", () => {
 
     form.applyServerError(httpError(409, "exists"));
 
-    expect(form.errors.value.email).toBe(EMAIL_TAKEN_MESSAGE);
+    expect(form.errors.value.email).toBe("An account with this email already exists");
     expect(form.firstInvalidField.value).toBe("email");
     expect(form.formError.value).toBeNull();
 
@@ -121,9 +120,7 @@ describe("useSignUpForm", () => {
   it("maps server field errors onto the fields", () => {
     const form = setup();
 
-    form.applyServerError(
-      httpError(400, "Too weak", { password: ["Too weak"], other: ["x"] })
-    );
+    form.applyServerError(httpError(400, "Too weak", { password: ["Too weak"], other: ["x"] }));
 
     expect(form.errors.value).toEqual({ password: "Too weak" });
   });
@@ -133,7 +130,7 @@ describe("useSignUpForm", () => {
 
     form.applyServerError(httpError(429));
 
-    expect(form.formError.value).toBe(TOO_MANY_ATTEMPTS_MESSAGE);
+    expect(form.formError.value).toBe("Too many attempts, try again in a minute");
   });
 
   it("clears server errors on the next validation", async () => {
