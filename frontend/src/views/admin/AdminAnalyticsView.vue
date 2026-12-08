@@ -7,13 +7,15 @@ import AboveAverageCustomersCard from "@/components/admin/AboveAverageCustomersC
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
 import MostPopularPizzaCard from "@/components/admin/MostPopularPizzaCard.vue";
 import { useAnalyticsMonth } from "@/composables/analytics/useAnalyticsMonth";
+import { useFormat } from "@/composables/common/useFormat";
 import { useLoadState } from "@/composables/common/useLoadState";
 import { useAnalyticsStore } from "@/stores/analytics";
 import type { DatePickerValue } from "@/types/ui.types";
 import { toSingleDate } from "@/utils/date";
-import { formatMonthYear } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { startOfMonth } from "@/utils/route-query";
+
+const { formatMonthYear } = useFormat();
 
 const { month, monthNumber, year, latestMonth } = useAnalyticsMonth();
 

@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import Drawer from "primevue/drawer";
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 
 import BaseAvatar from "@/components/base/BaseAvatar.vue";
+import type { MessageKey } from "@/locales/en";
 import type { Locale, LocaleOption } from "@/types/locale.types";
 import type { UserSummary } from "@/types/user.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
+import { APP_NAME } from "@/utils/constants/ui.constants";
 
 import AppLogo from "./AppLogo.vue";
 import LanguageSwitch from "./LanguageSwitch.vue";
 
 interface NavItem {
-  label: string;
+  labelKey: MessageKey;
   routeName: string;
   matches: string[];
 }
@@ -34,18 +37,20 @@ const { user, cartCount, currentRouteName, showAdminLink, localeOptions } =
 const emit = defineEmits<AppHeaderEmits>();
 const locale = defineModel<Locale>("locale", { required: true });
 
+const { t } = useI18n();
+
 const NAV_ITEMS: NavItem[] = [
   {
-    label: "Menu",
+    labelKey: "nav.menu",
     routeName: ROUTES.HOME.NAME,
     matches: [ROUTES.HOME.NAME, ROUTES.PIZZA_DETAILS.NAME],
   },
   {
-    label: "Orders",
+    labelKey: "nav.orders",
     routeName: ROUTES.MY_ORDERS.NAME,
     matches: [ROUTES.MY_ORDERS.NAME, ROUTES.MY_ORDERS_DETAILS.NAME],
   },
-  { label: "Profile", routeName: ROUTES.PROFILE.NAME, matches: [ROUTES.PROFILE.NAME] },
+  { labelKey: "nav.profile", routeName: ROUTES.PROFILE.NAME, matches: [ROUTES.PROFILE.NAME] },
 ];
 
 const CART_ROUTES: readonly string[] = [ROUTES.CART.NAME, ROUTES.CHECKOUT.NAME];
@@ -59,9 +64,7 @@ const isCartHighlighted = computed(
   () => cartCount > 0 || (currentRouteName !== undefined && CART_ROUTES.includes(currentRouteName))
 );
 
-const cartLabel = computed(() =>
-  cartCount > 0 ? `Cart, ${String(cartCount)} items` : "Cart, empty"
-);
+const cartLabel = computed(() => t("nav.cartStatus", cartCount));
 </script>
 
 <template>
@@ -70,17 +73,20 @@ const cartLabel = computed(() =>
       <button
         type="button"
         class="flex size-10 cursor-pointer items-center justify-center rounded-lg text-foreground hover:bg-muted md:hidden"
-        aria-label="Open navigation"
+        :aria-label="t('nav.openNavigation')"
         @click="isDrawerOpen = true"
       >
         <i class="pi pi-bars" aria-hidden="true" />
       </button>
 
-      <RouterLink :to="{ name: ROUTES.HOME.NAME }" aria-label="Pizzeria home">
+      <RouterLink
+        :to="{ name: ROUTES.HOME.NAME }"
+        :aria-label="t('nav.home', { appName: APP_NAME })"
+      >
         <AppLogo />
       </RouterLink>
 
-      <nav class="hidden flex-1 justify-center gap-1 md:flex" aria-label="Main">
+      <nav class="hidden flex-1 justify-center gap-1 md:flex" :aria-label="t('nav.main')">
         <RouterLink
           v-for="item in NAV_ITEMS"
           :key="item.routeName"
@@ -93,7 +99,7 @@ const cartLabel = computed(() =>
               : 'text-muted-foreground hover:text-foreground',
           ]"
         >
-          {{ item.label }}
+          {{ t(item.labelKey) }}
         </RouterLink>
       </nav>
 
@@ -106,7 +112,7 @@ const cartLabel = computed(() =>
           class="hidden h-10 items-center gap-2 rounded-control px-3 text-sm font-medium text-foreground hover:bg-muted md:inline-flex"
         >
           <i class="pi pi-objects-column" aria-hidden="true" />
-          Admin panel
+          {{ t("nav.adminPanel") }}
         </RouterLink>
         <RouterLink
           :to="{ name: ROUTES.CART.NAME }"
@@ -121,7 +127,7 @@ const cartLabel = computed(() =>
           ]"
         >
           <i class="pi pi-shopping-cart" aria-hidden="true" />
-          <span class="hidden sm:inline">Cart</span>
+          <span class="hidden sm:inline">{{ t("nav.cart") }}</span>
           <span
             v-if="cartCount > 0"
             data-test="cart-count"
@@ -147,7 +153,7 @@ const cartLabel = computed(() =>
           <button
             type="button"
             class="flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label="Sign out"
+            :aria-label="t('nav.signOut')"
             @click="emit('signOut')"
           >
             <i class="pi pi-sign-out" aria-hidden="true" />
@@ -158,13 +164,13 @@ const cartLabel = computed(() =>
           :to="{ name: ROUTES.SIGN_IN.NAME }"
           class="inline-flex h-10 items-center rounded-control px-3 text-sm font-medium text-primary hover:bg-primary/10"
         >
-          Sign in
+          {{ t("nav.signIn") }}
         </RouterLink>
       </div>
     </div>
 
-    <Drawer v-model:visible="isDrawerOpen" header="Menu" position="left" class="w-72">
-      <nav class="flex flex-col gap-1" aria-label="Main">
+    <Drawer v-model:visible="isDrawerOpen" :header="t('nav.menu')" position="left" class="w-72">
+      <nav class="flex flex-col gap-1" :aria-label="t('nav.main')">
         <RouterLink
           v-for="item in NAV_ITEMS"
           :key="item.routeName"
@@ -176,7 +182,7 @@ const cartLabel = computed(() =>
           ]"
           @click="isDrawerOpen = false"
         >
-          {{ item.label }}
+          {{ t(item.labelKey) }}
         </RouterLink>
         <RouterLink
           v-if="showAdminLink"
@@ -185,7 +191,7 @@ const cartLabel = computed(() =>
           @click="isDrawerOpen = false"
         >
           <i class="pi pi-objects-column" aria-hidden="true" />
-          Admin panel
+          {{ t("nav.adminPanel") }}
         </RouterLink>
       </nav>
     </Drawer>

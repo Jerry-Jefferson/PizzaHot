@@ -37,7 +37,7 @@ describe("formatDiscount", () => {
     [{ discount: 20, discountMode: "percentage" as const }, "20% off"],
     [{ discount: 10, discountMode: "fixed_amount" as const }, "$10 off"],
   ])("formats %j as %s", (promocode, expected) => {
-    expect(formatDiscount(promocode)).toBe(expected);
+    expect(formatDiscount(promocode, "en")).toBe(expected);
   });
 });
 

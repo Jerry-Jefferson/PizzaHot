@@ -1,6 +1,8 @@
 <script setup lang="ts" generic="TRow extends object">
 import DataTable from "primevue/datatable";
 import Skeleton from "primevue/skeleton";
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 
@@ -19,10 +21,14 @@ const {
   dataKey,
   loading,
   skeletonRows = 5,
-  emptyTitle = "Nothing here yet",
+  emptyTitle,
   emptyDescription,
   emptyIcon,
 } = defineProps<AdminTableProps>();
+
+const { t } = useI18n();
+
+const resolvedEmptyTitle = computed(() => emptyTitle ?? t("common.nothingHereYet"));
 </script>
 
 <template>
@@ -48,7 +54,11 @@ const {
       <slot />
       <template #empty>
         <slot name="empty">
-          <BaseEmptyState :title="emptyTitle" :description="emptyDescription" :icon="emptyIcon" />
+          <BaseEmptyState
+            :title="resolvedEmptyTitle"
+            :description="emptyDescription"
+            :icon="emptyIcon"
+          />
         </slot>
       </template>
     </DataTable>

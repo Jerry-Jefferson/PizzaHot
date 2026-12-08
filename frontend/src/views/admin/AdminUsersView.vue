@@ -2,6 +2,7 @@
 import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import AdminOrderDetailsModal from "@/components/admin/AdminOrderDetailsModal.vue";
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -15,6 +16,7 @@ import BaseInput from "@/components/base/BaseInput.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import { useAppToast } from "@/composables/common/useAppToast";
+import { useFormat } from "@/composables/common/useFormat";
 import { usePagedList } from "@/composables/common/usePagedList";
 import { useSearchPageQuery } from "@/composables/common/useSearchPageQuery";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
@@ -22,10 +24,13 @@ import { useUserOrdersStore } from "@/stores/user-orders";
 import { useUsersStore } from "@/stores/users";
 import type { User } from "@/types/user.types";
 import { ROLE_META } from "@/utils/constants/user.constants";
-import { formatDate, pluralize } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
 import { getUserDisplayName } from "@/utils/user";
+
+const { formatDate } = useFormat();
+
+const { t } = useI18n();
 
 const { showError } = useAppToast();
 const { searchInput, search, page, clearSearch } = useSearchPageQuery();
@@ -53,7 +58,7 @@ const subtitle = computed(() => {
   if (total === null) {
     return undefined;
   }
-  return `${String(total)} registered ${pluralize(total, "customer")}`;
+  return t("admin.users.totalCount", total);
 });
 
 const selectedUser = ref<User | null>(null);

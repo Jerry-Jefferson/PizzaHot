@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseQuantityStepper from "@/components/base/BaseQuantityStepper.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import type { CartItem } from "@/types/cart.types";
-import { formatPrice } from "@/utils/format";
 import { toMediaUrl } from "@/utils/media";
 
 interface CartItemRowProps {
@@ -16,6 +16,8 @@ interface CartItemRowEmits {
 
 const { item, disabled } = defineProps<CartItemRowProps>();
 const emit = defineEmits<CartItemRowEmits>();
+
+const { formatPrice } = useFormat();
 </script>
 
 <template>

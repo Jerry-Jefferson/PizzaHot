@@ -2,6 +2,7 @@
 import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -13,15 +14,19 @@ import BasePagination from "@/components/base/BasePagination.vue";
 import MenuSearchBar from "@/components/pizza/MenuSearchBar.vue";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
+import { useFormat } from "@/composables/common/useFormat";
 import { usePagedList } from "@/composables/common/usePagedList";
 import { useSearchPageQuery } from "@/composables/common/useSearchPageQuery";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { ADMIN_PIZZAS_PAGE_SIZE } from "@/utils/constants/pizza.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { formatCount, formatPrice } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
+
+const { formatPrice } = useFormat();
+
+const { t } = useI18n();
 
 const router = useRouter();
 const { showSuccess } = useAppToast();
@@ -52,7 +57,7 @@ const subtitle = computed(() => {
   if (total === null) {
     return undefined;
   }
-  return `${formatCount(total, "pizza")} on the menu`;
+  return t("admin.pizzas.totalCount", total);
 });
 
 function ingredientList(pizza: Pizza): string {

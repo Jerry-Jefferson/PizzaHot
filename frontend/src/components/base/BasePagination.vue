@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { getPageItems } from "@/utils/pagination";
 
@@ -11,6 +12,8 @@ const { totalPages } = defineProps<BasePaginationProps>();
 
 const page = defineModel<number>("page", { required: true });
 
+const { t } = useI18n();
+
 const items = computed(() => getPageItems(page.value, totalPages));
 
 function goTo(target: number): void {
@@ -21,11 +24,15 @@ function goTo(target: number): void {
 </script>
 
 <template>
-  <nav v-if="totalPages > 1" class="flex items-center justify-center gap-1" aria-label="Pagination">
+  <nav
+    v-if="totalPages > 1"
+    class="flex items-center justify-center gap-1"
+    :aria-label="t('common.pagination.label')"
+  >
     <button
       type="button"
       class="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-      aria-label="Previous page"
+      :aria-label="t('common.pagination.previous')"
       :disabled="page <= 1"
       @click="goTo(page - 1)"
     >
@@ -47,7 +54,7 @@ function goTo(target: number): void {
           item === page ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted',
         ]"
         :aria-current="item === page ? 'page' : undefined"
-        :aria-label="`Page ${item}`"
+        :aria-label="t('common.pagination.page', { page: item })"
         @click="goTo(item)"
       >
         {{ item }}
@@ -56,7 +63,7 @@ function goTo(target: number): void {
     <button
       type="button"
       class="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-      aria-label="Next page"
+      :aria-label="t('common.pagination.next')"
       :disabled="page >= totalPages"
       @click="goTo(page + 1)"
     >

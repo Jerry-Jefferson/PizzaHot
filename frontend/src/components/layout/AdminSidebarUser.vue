@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseAvatar from "@/components/base/BaseAvatar.vue";
 import type { UserSummary } from "@/types/user.types";
@@ -16,7 +17,9 @@ interface AdminSidebarUserEmits {
 const { user } = defineProps<AdminSidebarUserProps>();
 const emit = defineEmits<AdminSidebarUserEmits>();
 
-const displayName = computed(() => getFullName(user ?? {}) || "Administrator");
+const { t } = useI18n();
+
+const displayName = computed(() => getFullName(user ?? {}) || t("nav.administrator"));
 </script>
 
 <template>
@@ -42,7 +45,7 @@ const displayName = computed(() => getFullName(user ?? {}) || "Administrator");
       @click="emit('signOut')"
     >
       <i class="pi pi-sign-out" aria-hidden="true" />
-      Sign out
+      {{ t("nav.signOut") }}
     </button>
   </div>
 </template>

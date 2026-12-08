@@ -2,6 +2,7 @@
 import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -20,8 +21,9 @@ import type { CartItem } from "@/types/cart.types";
 import { FALLBACK_ERROR_MESSAGE } from "@/utils/constants/errors.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage } from "@/utils/errors";
-import { formatCount } from "@/utils/format";
 import { logError } from "@/utils/logger";
+
+const { t } = useI18n();
 
 const INVALID_PROMO_MESSAGE = "Invalid or expired promo code.";
 
@@ -43,9 +45,7 @@ const promoError = ref<string | null>(null);
 const items = computed(() => cart.value?.cartItems ?? []);
 const { hasLoadError } = useLoadState({ data: cart, isLoading: false, error });
 const isEmpty = computed(() => cart.value !== null && items.value.length === 0);
-const itemCountCaption = computed(
-  () => `(${formatCount(itemCount.value, "item")})`
-);
+const itemCountCaption = computed(() => t("cart.itemCount", itemCount.value));
 const isPromoBusy = computed(() => isApplyingPromocode() || isRemovingPromocode());
 
 watch(promoInput, () => {

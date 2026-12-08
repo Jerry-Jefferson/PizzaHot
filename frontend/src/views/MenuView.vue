@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
@@ -14,8 +15,9 @@ import { useSearchPageQuery } from "@/composables/common/useSearchPageQuery";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
-import { formatCount } from "@/utils/format";
 import { logError } from "@/utils/logger";
+
+const { t } = useI18n();
 
 const { showSuccess } = useAppToast();
 
@@ -41,7 +43,7 @@ const {
   error: () => pizzasStore.listError,
 });
 pizzasStore.fetchCatalogTotal().catch(logError("Menu catalog total load"));
-const resultsCaption = computed(() => `${formatCount(total.value, "result")} for “${search.value}”`);
+const resultsCaption = computed(() => t("menu.resultsFor", { query: search.value }, total.value));
 
 const { cartQuantities, addingPizzaIds, addToCart } = useAddToCart();
 

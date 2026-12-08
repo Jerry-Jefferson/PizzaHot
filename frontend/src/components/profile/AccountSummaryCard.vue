@@ -3,7 +3,7 @@ import { computed } from "vue";
 
 import BaseCard from "@/components/base/BaseCard.vue";
 import BaseStatTile from "@/components/base/BaseStatTile.vue";
-import { formatMonthYear } from "@/utils/format";
+import { useFormat } from "@/composables/common/useFormat";
 
 interface AccountSummaryCardProps {
   totalOrders?: number | null;
@@ -11,6 +11,8 @@ interface AccountSummaryCardProps {
 }
 
 const { totalOrders = null, memberSince } = defineProps<AccountSummaryCardProps>();
+
+const { formatMonthYear } = useFormat();
 
 const totalOrdersLabel = computed(() => totalOrders ?? "—");
 </script>

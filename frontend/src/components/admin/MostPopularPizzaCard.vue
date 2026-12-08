@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import Skeleton from "primevue/skeleton";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import type { MostOrderedPizza } from "@/types/analytics.types";
-import { formatCount } from "@/utils/format";
 
 interface MostPopularPizzaCardProps {
   pizza?: MostOrderedPizza | null;
@@ -21,8 +21,10 @@ interface MostPopularPizzaCardEmits {
 const { pizza = null, periodLabel, loading, error } = defineProps<MostPopularPizzaCardProps>();
 const emit = defineEmits<MostPopularPizzaCardEmits>();
 
-const ordersLabel = computed(
-  () => `${formatCount(pizza?.orderCount ?? 0, "order")} in ${periodLabel}`
+const { t } = useI18n();
+
+const ordersLabel = computed(() =>
+  t("admin.dashboard.ordersInPeriod", { period: periodLabel }, pizza?.orderCount ?? 0)
 );
 </script>
 

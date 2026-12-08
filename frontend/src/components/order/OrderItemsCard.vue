@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import BaseCard from "@/components/base/BaseCard.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import type { Order } from "@/types/order.types";
-import { formatPrice } from "@/utils/format";
 
 import OrderItemTile from "./OrderItemTile.vue";
 
 interface OrderItemsCardProps {
-  order: Pick<
-    Order,
-    "orderItems" | "totalPrice" | "discountAmount" | "finalPrice" | "codeApplied"
-  >;
+  order: Pick<Order, "orderItems" | "totalPrice" | "discountAmount" | "finalPrice" | "codeApplied">;
 }
 
 const { order } = defineProps<OrderItemsCardProps>();
+
+const { formatPrice } = useFormat();
 </script>
 
 <template>

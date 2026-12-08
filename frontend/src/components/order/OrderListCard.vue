@@ -2,9 +2,10 @@
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 
+import { useFormat } from "@/composables/common/useFormat";
 import type { Order } from "@/types/order.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { formatOrderDateTime, formatPrice, shortId } from "@/utils/format";
+import { shortId } from "@/utils/format";
 import { summarizeOrderItems } from "@/utils/order";
 
 import OrderItemTile from "./OrderItemTile.vue";
@@ -15,6 +16,8 @@ interface OrderListCardProps {
 }
 
 const { order } = defineProps<OrderListCardProps>();
+
+const { formatOrderDateTime, formatPrice } = useFormat();
 
 const itemsSummary = computed(() => summarizeOrderItems(order.orderItems));
 </script>

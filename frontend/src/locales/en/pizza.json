@@ -1,0 +1,6 @@
+{
+  "pizza": {
+    "ingredients": "Ingredients",
+    "removeIngredient": "Remove {name}"
+  }
+}

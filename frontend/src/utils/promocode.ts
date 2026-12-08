@@ -1,3 +1,4 @@
+import type { Locale } from "@/types/locale.types";
 import { DiscountMode, type Promocode, type PromocodeState } from "@/types/promocode.types";
 import { formatWholePrice } from "@/utils/format";
 
@@ -11,10 +12,13 @@ export function getPromocodeState(
   return new Date(promocode.validTill).getTime() < now.getTime() ? "expired" : "active";
 }
 
-export function formatDiscount(promocode: Pick<Promocode, "discount" | "discountMode">): string {
+export function formatDiscount(
+  promocode: Pick<Promocode, "discount" | "discountMode">,
+  locale: Locale
+): string {
   return promocode.discountMode === DiscountMode.PERCENTAGE
     ? `${String(promocode.discount)}% off`
-    : `${formatWholePrice(promocode.discount)} off`;
+    : `${formatWholePrice(promocode.discount, locale)} off`;
 }
 
 export function startOfTomorrow(now: Date = new Date()): Date {

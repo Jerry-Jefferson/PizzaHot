@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import Skeleton from "primevue/skeleton";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseAvatar from "@/components/base/BaseAvatar.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseCard from "@/components/base/BaseCard.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import type { UserAboveAverageCheck } from "@/types/analytics.types";
 import { UNKNOWN_USER_LABEL } from "@/utils/constants/user.constants";
-import { formatCount, formatPrice } from "@/utils/format";
 
 interface AboveAverageCustomersCardProps {
   customers: UserAboveAverageCheck[];
@@ -24,6 +25,10 @@ const SKELETON_ROWS = 4;
 
 const { customers, loading, error } = defineProps<AboveAverageCustomersCardProps>();
 const emit = defineEmits<AboveAverageCustomersCardEmits>();
+
+const { formatPrice } = useFormat();
+
+const { t } = useI18n();
 
 const globalAverage = computed(() => customers[0]?.globalAverageCheck);
 const highestAverage = computed(() =>
@@ -109,7 +114,7 @@ function barWidth(customer: UserAboveAverageCheck): string {
               />
             </div>
             <span class="shrink-0 text-caption" data-test="customer-orders">
-              {{ formatCount(customer.orderCount, "order") }}
+              {{ t("format.count.orders", customer.orderCount) }}
             </span>
           </div>
         </div>

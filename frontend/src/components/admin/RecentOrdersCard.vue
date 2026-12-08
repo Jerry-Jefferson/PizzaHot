@@ -7,11 +7,12 @@ import BaseButton from "@/components/base/BaseButton.vue";
 import BaseCard from "@/components/base/BaseCard.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import { RECENT_ORDERS_LIMIT } from "@/utils/constants/order.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { formatPrice, shortId } from "@/utils/format";
+import { shortId } from "@/utils/format";
 import { findOrderCustomer, getCustomerLabel } from "@/utils/user";
 
 interface RecentOrdersCardProps {
@@ -27,6 +28,8 @@ interface RecentOrdersCardEmits {
 
 const { orders, customers, loading, error } = defineProps<RecentOrdersCardProps>();
 const emit = defineEmits<RecentOrdersCardEmits>();
+
+const { formatPrice } = useFormat();
 
 function customerOf(order: Order): User | null | undefined {
   return findOrderCustomer(customers, order);

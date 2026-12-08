@@ -1,0 +1,5 @@
+{
+  "cart": {
+    "itemCount": "({count} item) | ({count} items)"
+  }
+}

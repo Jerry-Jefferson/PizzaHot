@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseCard from "@/components/base/BaseCard.vue";
-import { formatPrice } from "@/utils/format";
+import { useFormat } from "@/composables/common/useFormat";
 
 interface OrderSummaryCardProps {
   totalPrice: number;
@@ -9,9 +9,14 @@ interface OrderSummaryCardProps {
   promoCode?: string | null;
 }
 
-const { totalPrice, discountAmount, finalPrice, promoCode = null } =
-  defineProps<OrderSummaryCardProps>();
+const {
+  totalPrice,
+  discountAmount,
+  finalPrice,
+  promoCode = null,
+} = defineProps<OrderSummaryCardProps>();
 
+const { formatPrice } = useFormat();
 </script>
 
 <template>

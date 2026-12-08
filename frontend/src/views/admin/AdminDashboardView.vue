@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import AdminKpiCard from "@/components/admin/AdminKpiCard.vue";
 import RecentOrdersCard from "@/components/admin/RecentOrdersCard.vue";
@@ -9,8 +10,9 @@ import { useAllOrdersStore } from "@/stores/all-orders";
 import { useAnalyticsStore } from "@/stores/analytics";
 import { useUsersStore } from "@/stores/users";
 import { RECENT_ORDERS_LIMIT } from "@/utils/constants/order.constants";
-import { formatCount } from "@/utils/format";
 import { logError } from "@/utils/logger";
+
+const { t } = useI18n();
 
 const today = new Date();
 
@@ -47,7 +49,7 @@ const popularPizzaCaption = computed(() => {
   if (orderCount === undefined) {
     return undefined;
   }
-  return formatCount(orderCount, "order");
+  return t("format.count.orders", orderCount);
 });
 </script>
 

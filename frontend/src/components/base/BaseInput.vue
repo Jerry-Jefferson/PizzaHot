@@ -3,6 +3,7 @@ import IconField from "primevue/iconfield";
 import InputIcon from "primevue/inputicon";
 import InputText from "primevue/inputtext";
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 interface BaseInputProps {
   id?: string;
@@ -27,6 +28,8 @@ const {
 } = defineProps<BaseInputProps>();
 
 const model = defineModel<string>({ default: "" });
+
+const { t } = useI18n();
 
 const isVisible = ref(false);
 
@@ -63,7 +66,7 @@ const inputClass = computed(() => [
       <button
         type="button"
         class="cursor-pointer text-muted-foreground hover:text-foreground"
-        :aria-label="isVisible ? 'Hide password' : 'Show password'"
+        :aria-label="isVisible ? t('common.password.hide') : t('common.password.show')"
         :aria-pressed="isVisible"
         :disabled="disabled"
         @click="isVisible = !isVisible"

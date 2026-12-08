@@ -1,5 +1,7 @@
 import "vue-router";
 
+import type { MessageKey } from "@/locales/en";
+
 import type { Role } from "./user.types";
 
 export type AppLayout = "auth" | "customer" | "admin";
@@ -10,6 +12,6 @@ declare module "vue-router" {
     requiresAuth?: boolean;
     guestOnly?: boolean;
     role?: Extract<Role, "admin">;
-    title?: string;
+    titleKey?: MessageKey;
   }
 }

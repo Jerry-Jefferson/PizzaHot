@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { type RouteLocationRaw, useRoute, useRouter } from "vue-router";
 
 import BaseBackLink from "@/components/base/BaseBackLink.vue";
@@ -22,6 +23,7 @@ import { isNotFoundError } from "@/utils/errors";
 
 const route = useRoute();
 const router = useRouter();
+const { t, locale } = useI18n();
 const { showSuccess } = useAppToast();
 
 const pizzaId = computed(() => String(route.params.id));
@@ -46,11 +48,11 @@ const menuLink = computed<RouteLocationRaw>(() => {
 });
 
 watch(
-  () => pizza.value?.name,
-  (name) => {
-    document.title = formatDocumentTitle(name ?? route.meta.title);
+  [() => pizza.value?.name, locale],
+  ([name]) => {
+    document.title = formatDocumentTitle(name ?? t(route.meta.titleKey ?? "nav.pizza"));
   },
-  { immediate: true }
+  { immediate: true, flush: "post" }
 );
 
 watch(pizzaId, () => {

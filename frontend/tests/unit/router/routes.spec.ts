@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
+import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 
 const router = createRouter({ history: createMemoryHistory(), routes });
@@ -16,6 +17,13 @@ const ADMIN_ROUTES = [
   "admin-analytics",
   "admin-profile",
 ];
+
+const i18n = createAppI18n("en");
+
+const hasTranslatedTitle = (name: string): boolean => {
+  const titleKey = metaOf(name)?.titleKey;
+  return titleKey !== undefined && i18n.global.te(titleKey);
+};
 
 const metaOf = (name: string) => routes.find((route) => route.name === name)?.meta;
 
@@ -55,14 +63,14 @@ describe("routes", () => {
   it.each(["menu", "pizza-details", "not-found"])(
     "%s is public with the customer layout",
     (name) => {
-      expect({ ...metaOf(name), title: undefined }).toEqual({ layout: "customer" });
+      expect({ ...metaOf(name), titleKey: undefined }).toEqual({ layout: "customer" });
     }
   );
 
   it.each(["cart", "checkout", "my-orders", "my-order-details", "profile"])(
     "%s requires auth with the customer layout",
     (name) => {
-      expect({ ...metaOf(name), title: undefined }).toEqual({
+      expect({ ...metaOf(name), titleKey: undefined }).toEqual({
         layout: "customer",
         requiresAuth: true,
       });
@@ -70,12 +78,12 @@ describe("routes", () => {
   );
 
   it.each(routes.map((route) => String(route.name)))("%s has a page title", (name) => {
-    expect(metaOf(name)?.title).toEqual(expect.any(String));
+    expect(hasTranslatedTitle(name)).toBe(true);
   });
 
   it.each(ADMIN_ROUTES)("%s requires the admin role and has a title", (name) => {
     expect(metaOf(name)).toMatchObject({ layout: "admin", requiresAuth: true, role: "admin" });
-    expect(metaOf(name)?.title).toEqual(expect.any(String));
+    expect(hasTranslatedTitle(name)).toBe(true);
   });
 
   it.each([

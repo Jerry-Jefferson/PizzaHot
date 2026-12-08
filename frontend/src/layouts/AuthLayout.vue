@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
+import { useI18n } from "vue-i18n";
 import { RouterLink, RouterView } from "vue-router";
 
 import AppLogo from "@/components/layout/AppLogo.vue";
 import LanguageSwitch from "@/components/layout/LanguageSwitch.vue";
 import { useLocaleStore } from "@/stores/locale";
 import { ROUTES } from "@/utils/constants/routes.constants";
+import { APP_NAME } from "@/utils/constants/ui.constants";
 
 const localeStore = useLocaleStore();
 const { locale } = storeToRefs(localeStore);
+const { t } = useI18n();
 </script>
 
 <template>
@@ -25,7 +28,11 @@ const { locale } = storeToRefs(localeStore);
         aria-hidden="true"
       />
       <div class="relative px-6 py-4 lg:px-12 lg:pt-12">
-        <RouterLink :to="{ name: ROUTES.HOME.NAME }" aria-label="Pizzeria home" class="inline-flex">
+        <RouterLink
+          :to="{ name: ROUTES.HOME.NAME }"
+          :aria-label="t('nav.home', { appName: APP_NAME })"
+          class="inline-flex"
+        >
           <AppLogo inverted />
         </RouterLink>
       </div>

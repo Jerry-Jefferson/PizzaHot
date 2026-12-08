@@ -14,13 +14,15 @@ import PaymentMethodPicker from "@/components/checkout/PaymentMethodPicker.vue";
 import { useRefreshSession } from "@/composables/auth/useRefreshSession";
 import { useCheckoutForm } from "@/composables/cart/useCheckoutForm";
 import { useAppToast } from "@/composables/common/useAppToast";
+import { useFormat } from "@/composables/common/useFormat";
 import { useAuthStore } from "@/stores/auth";
 import { useCartStore } from "@/stores/cart";
 import { DeliveryType } from "@/types/order.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage, isEmailNotVerifiedError } from "@/utils/errors";
-import { formatPrice } from "@/utils/format";
 import { logError } from "@/utils/logger";
+
+const { formatPrice } = useFormat();
 
 const FIELD_INPUT_IDS: Partial<Record<string, string>> = {
   address: "checkout-address",

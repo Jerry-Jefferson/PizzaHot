@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Skeleton from "primevue/skeleton";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseAvatar from "@/components/base/BaseAvatar.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -9,10 +10,11 @@ import BaseModal from "@/components/base/BaseModal.vue";
 import BaseStatTile from "@/components/base/BaseStatTile.vue";
 import BaseSubtlePanel from "@/components/base/BaseSubtlePanel.vue";
 import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import { CUSTOMER_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";
-import { formatCount, formatDate, formatMonthYear, formatPrice, shortId } from "@/utils/format";
+import { shortId } from "@/utils/format";
 import { toMediaUrl } from "@/utils/media";
 import { countOrderItems } from "@/utils/order";
 import { getUserDisplayName } from "@/utils/user";
@@ -38,6 +40,10 @@ const { user, orders, totalOrders, loading, error, hasMore, loadingMore } =
 const emit = defineEmits<CustomerProfileModalEmits>();
 
 const visible = defineModel<boolean>("visible", { required: true });
+
+const { formatDate, formatMonthYear, formatPrice } = useFormat();
+
+const { t } = useI18n();
 
 const displayName = computed(() => getUserDisplayName(user));
 const avatarSrc = computed(() => (user.image ? toMediaUrl(user.image) : null));
@@ -116,7 +122,8 @@ const avatarSrc = computed(() => (user.image ? toMediaUrl(user.image) : null));
                 <div class="flex min-w-0 flex-1 flex-col">
                   <span class="font-mono text-sm">{{ shortId(order.id) }}</span>
                   <span class="text-caption">
-                    {{ formatDate(order.createdAt) }} · {{ formatCount(countOrderItems(order.orderItems), "item") }}
+                    {{ formatDate(order.createdAt) }} ·
+                    {{ t("format.count.items", countOrderItems(order.orderItems)) }}
                   </span>
                 </div>
                 <span class="text-sm font-semibold whitespace-nowrap">

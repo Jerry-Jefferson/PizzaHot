@@ -3,9 +3,9 @@ import { computed } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseQuantityStepper from "@/components/base/BaseQuantityStepper.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import type { PendingAction } from "@/types/pizza.types";
 import { MAX_PIZZA_QUANTITY } from "@/utils/constants/limits.constants";
-import { formatPrice } from "@/utils/format";
 
 interface PizzaOrderPanelProps {
   price: number;
@@ -22,6 +22,8 @@ const { price, inCart = 0, pendingAction = null } = defineProps<PizzaOrderPanelP
 const emit = defineEmits<PizzaOrderPanelEmits>();
 
 const quantity = defineModel<number>("quantity", { required: true });
+
+const { formatPrice } = useFormat();
 
 const total = computed(() => price * quantity.value);
 const remaining = computed(() => Math.max(MAX_PIZZA_QUANTITY - inCart, 0));

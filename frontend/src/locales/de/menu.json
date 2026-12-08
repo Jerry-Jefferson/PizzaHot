@@ -1,0 +1,5 @@
+{
+  "menu": {
+    "resultsFor": "{count} Ergebnis für „{query}“ | {count} Ergebnisse für „{query}“"
+  }
+}

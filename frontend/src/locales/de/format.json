@@ -1,0 +1,8 @@
+{
+  "format": {
+    "count": {
+      "orders": "{count} Bestellung | {count} Bestellungen",
+      "items": "{count} Artikel | {count} Artikel"
+    }
+  }
+}

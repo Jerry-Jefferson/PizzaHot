@@ -6,10 +6,11 @@ import BaseModal from "@/components/base/BaseModal.vue";
 import BaseSubtlePanel from "@/components/base/BaseSubtlePanel.vue";
 import OrderItemTile from "@/components/order/OrderItemTile.vue";
 import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import { DeliveryType, type NextOrderStatus, type Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import { DELIVERY_TYPE_LABELS, PAYMENT_METHOD_META } from "@/utils/constants/order.constants";
-import { formatDateTime, formatPrice, shortId } from "@/utils/format";
+import { shortId } from "@/utils/format";
 import { getCustomerLabel } from "@/utils/user";
 
 import OrderStatusActions from "./OrderStatusActions.vue";
@@ -28,6 +29,8 @@ const { order, customer, updating } = defineProps<AdminOrderDetailsModalProps>()
 const emit = defineEmits<AdminOrderDetailsModalEmits>();
 
 const visible = defineModel<boolean>("visible", { required: true });
+
+const { formatDateTime, formatPrice } = useFormat();
 
 const customerLabel = computed(() => getCustomerLabel(order.userId, customer));
 const customerEmail = computed(() =>

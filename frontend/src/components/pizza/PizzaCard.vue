@@ -3,9 +3,9 @@ import { computed } from "vue";
 import { RouterLink } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import type { Pizza } from "@/types/pizza.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { formatPrice } from "@/utils/format";
 import { toMediaUrl } from "@/utils/media";
 
 interface PizzaCardProps {
@@ -20,6 +20,8 @@ interface PizzaCardEmits {
 
 const { pizza, cartQuantity = 0, adding } = defineProps<PizzaCardProps>();
 const emit = defineEmits<PizzaCardEmits>();
+
+const { formatPrice } = useFormat();
 
 const ingredientNames = computed(
   () => pizza.ingredients?.map((ingredient) => ingredient.name).join(", ") ?? ""

@@ -1,6 +1,7 @@
 import type { ConfirmationOptions } from "primevue/confirmationoptions";
 import { useConfirm } from "primevue/useconfirm";
 import { onScopeDispose, reactive } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { CONFIRM_DANGER_GROUP } from "@/utils/constants/ui.constants";
 
@@ -34,6 +35,7 @@ function isActive(message: ConfirmDangerMessage): boolean {
 
 export function useConfirmDanger(): (options: ConfirmDangerOptions) => void {
   const confirm = useConfirm();
+  const { t } = useI18n();
   let ownConfirmation: ActiveConfirmation | null = null;
 
   onScopeDispose(() => {
@@ -49,8 +51,8 @@ export function useConfirmDanger(): (options: ConfirmDangerOptions) => void {
   return ({
     title,
     message,
-    confirmLabel = "Delete",
-    cancelLabel = "Cancel",
+    confirmLabel = t("common.delete"),
+    cancelLabel = t("common.cancel"),
     errorSummary,
     onConfirm,
     onCancel,

@@ -13,6 +13,7 @@ import OrderItemsCard from "@/components/order/OrderItemsCard.vue";
 import OrderPlacedBanner from "@/components/order/OrderPlacedBanner.vue";
 import OrderProgressStepper from "@/components/order/OrderProgressStepper.vue";
 import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import { useLoadState } from "@/composables/common/useLoadState";
 import { usePolling } from "@/composables/common/usePolling";
 import { useMyOrdersStore } from "@/stores/my-orders";
@@ -20,7 +21,9 @@ import { OrderStatus } from "@/types/order.types";
 import { ORDER_POLL_INTERVAL_MS } from "@/utils/constants/order.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { isNotFoundError } from "@/utils/errors";
-import { formatLongDate, shortId } from "@/utils/format";
+import { shortId } from "@/utils/format";
+
+const { formatLongDate } = useFormat();
 
 const route = useRoute();
 const router = useRouter();

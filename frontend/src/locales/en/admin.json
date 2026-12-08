@@ -1,0 +1,19 @@
+{
+  "admin": {
+    "dashboard": {
+      "ordersInPeriod": "{count} order in {period} | {count} orders in {period}"
+    },
+    "orders": {
+      "totalCount": "{count} total order | {count} total orders"
+    },
+    "pizzas": {
+      "totalCount": "{count} pizza on the menu | {count} pizzas on the menu"
+    },
+    "promocodes": {
+      "activeCount": "{count} active code | {count} active codes"
+    },
+    "users": {
+      "totalCount": "{count} registered customer | {count} registered customers"
+    }
+  }
+}

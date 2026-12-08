@@ -3,6 +3,7 @@ import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import ToggleSwitch from "primevue/toggleswitch";
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
 import AdminTable from "@/components/admin/AdminTable.vue";
@@ -15,6 +16,7 @@ import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import { usePromocodeForm } from "@/composables/catalog/usePromocodeForm";
 import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
+import { useFormat } from "@/composables/common/useFormat";
 import { useLoadState } from "@/composables/common/useLoadState";
 import { usePromocodesStore } from "@/stores/promocodes";
 import type { Promocode, PromocodeFormMode } from "@/types/promocode.types";
@@ -22,9 +24,12 @@ import {
   ADMIN_PROMOCODES_PAGE_SIZE,
   PROMOCODE_STATE_META,
 } from "@/utils/constants/promocode.constants";
-import { formatDate, pluralize } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { formatDiscount, getPromocodeState } from "@/utils/promocode";
+
+const { locale, formatDate } = useFormat();
+
+const { t } = useI18n();
 
 const { showSuccess, showError } = useAppToast();
 
@@ -63,7 +68,7 @@ const subtitle = computed(() => {
   const activeCount = promocodes.value.filter(
     (promocode) => getPromocodeState(promocode) === "active"
   ).length;
-  return `${String(activeCount)} active ${pluralize(activeCount, "code")}`;
+  return t("admin.promocodes.activeCount", activeCount);
 });
 
 const formMode = ref<PromocodeFormMode>("create");
@@ -149,7 +154,7 @@ async function toggleActive(promocode: Promocode, active: boolean): Promise<void
         <Column header="Discount">
           <template #body="{ data }: { data: Promocode }">
             <BaseStatusBadge tone="warning" data-test="promocode-discount">
-              {{ formatDiscount(data) }}
+              {{ formatDiscount(data, locale) }}
             </BaseStatusBadge>
           </template>
         </Column>

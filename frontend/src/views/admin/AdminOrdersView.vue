@@ -3,6 +3,7 @@ import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import Skeleton from "primevue/skeleton";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import AdminOrderDetailsModal from "@/components/admin/AdminOrderDetailsModal.vue";
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -14,6 +15,7 @@ import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import { usePagedList } from "@/composables/common/usePagedList";
 import { useOrderCustomers } from "@/composables/orders/useOrderCustomers";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
@@ -21,9 +23,13 @@ import { useOrderFilters } from "@/composables/orders/useOrderFilters";
 import { useAllOrdersStore } from "@/stores/all-orders";
 import type { Order } from "@/types/order.types";
 import { DELIVERY_TYPE_LABELS, PAYMENT_METHOD_META } from "@/utils/constants/order.constants";
-import { formatDateTime, formatPrice, pluralize, shortId } from "@/utils/format";
+import { shortId } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { getCustomerLabel } from "@/utils/user";
+
+const { formatDateTime, formatPrice } = useFormat();
+
+const { t } = useI18n();
 
 const { status, delivery, paymentMethod, page, hasFilters, searchQuery, clearFilters } =
   useOrderFilters();
@@ -59,7 +65,7 @@ const subtitle = computed(() => {
   if (total === null) {
     return undefined;
   }
-  return `${String(total)} total ${pluralize(total, "order")}`;
+  return t("admin.orders.totalCount", total);
 });
 </script>
 
