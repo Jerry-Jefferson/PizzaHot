@@ -4,7 +4,6 @@ import PrimeVue from "primevue/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
-import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as authApi from "@/services/api/auth";
 import { ApiError } from "@/services/errors";
@@ -13,6 +12,8 @@ import type { FieldErrors } from "@/types/form.types";
 import type { Locale } from "@/types/locale.types";
 import type { User } from "@/types/user.types";
 import SignInView from "@/views/SignInView.vue";
+
+import { createTestI18n } from "../helpers/i18n";
 
 vi.mock("@/services/api/auth", () => ({
   signIn: vi.fn(),
@@ -53,7 +54,7 @@ async function setup(path = "/sign-in", locale: Locale = "en") {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   const wrapper = mount(SignInView, {
-    global: { plugins: [pinia, router, PrimeVue, createAppI18n(locale)] },
+    global: { plugins: [pinia, router, PrimeVue, createTestI18n(locale)] },
   });
   return { wrapper, router };
 }

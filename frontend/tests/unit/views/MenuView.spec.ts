@@ -4,7 +4,6 @@ import PrimeVue from "primevue/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
-import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as cartApi from "@/services/api/cart";
 import * as pizzasApi from "@/services/api/pizzas";
@@ -19,6 +18,8 @@ import type { User } from "@/types/user.types";
 import { MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
 import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import MenuView from "@/views/MenuView.vue";
+
+import { createTestI18n } from "../helpers/i18n";
 
 vi.mock("@/services/api/pizzas", () => ({ listPizzas: vi.fn(), getPizza: vi.fn() }));
 vi.mock("@/services/api/cart", () => ({
@@ -102,7 +103,7 @@ async function setup(
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   wrapper = mount(MenuView, {
-    global: { plugins: [pinia, router, PrimeVue, createAppI18n(locale)] },
+    global: { plugins: [pinia, router, PrimeVue, createTestI18n(locale)] },
   });
   await flushPromises();
   return { wrapper, router };

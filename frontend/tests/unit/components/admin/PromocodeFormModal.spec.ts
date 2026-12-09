@@ -3,10 +3,11 @@ import PrimeVue from "primevue/config";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import PromocodeFormModal from "@/components/admin/PromocodeFormModal.vue";
-import { createAppI18n } from "@/i18n";
 import { PRIMEVUE_LOCALES } from "@/i18n/primevue-locales";
 import type { Locale } from "@/types/locale.types";
 import type { DiscountMode, PromocodeFormErrors, PromocodeFormMode } from "@/types/promocode.types";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 vi.stubGlobal(
   "matchMedia",
@@ -45,7 +46,7 @@ async function mountModal(props: ModalProps = {}, locale: Locale = "en") {
     },
     attachTo: document.body,
     global: {
-      plugins: [[PrimeVue, { locale: PRIMEVUE_LOCALES[locale] }], createAppI18n(locale)],
+      plugins: [[PrimeVue, { locale: PRIMEVUE_LOCALES[locale] }], createTestI18n(locale)],
     },
   });
   await flushPromises();

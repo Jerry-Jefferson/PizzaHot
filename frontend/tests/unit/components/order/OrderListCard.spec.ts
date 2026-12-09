@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import OrderListCard from "@/components/order/OrderListCard.vue";
-import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import type { Locale } from "@/types/locale.types";
 import type { Order, OrderItem } from "@/types/order.types";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 const ORDER_ID = "3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f";
 
@@ -30,7 +31,7 @@ const order = (orderItems: OrderItem[]): Order =>
 
 function mountCard(props: { order: Order }, locale: Locale = "en") {
   const router = createRouter({ history: createMemoryHistory(), routes });
-  return mount(OrderListCard, { props, global: { plugins: [router, createAppI18n(locale)] } });
+  return mount(OrderListCard, { props, global: { plugins: [router, createTestI18n(locale)] } });
 }
 
 describe("OrderListCard", () => {

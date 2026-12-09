@@ -7,7 +7,6 @@ import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
-import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as cartApi from "@/services/api/cart";
 import { ApiError } from "@/services/errors";
@@ -18,6 +17,8 @@ import type { Locale } from "@/types/locale.types";
 import { DiscountMode } from "@/types/promocode.types";
 import type { User } from "@/types/user.types";
 import CartView from "@/views/CartView.vue";
+
+import { createTestI18n } from "../helpers/i18n";
 
 vi.mock("@/services/api/cart", () => ({
   getCart: vi.fn(),
@@ -102,7 +103,7 @@ async function setup(locale: Locale = "en") {
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [pinia, router, PrimeVue, ConfirmationService, createAppI18n(locale)],
+      plugins: [pinia, router, PrimeVue, ConfirmationService, createTestI18n(locale)],
     },
   });
   await flushPromises();

@@ -82,7 +82,7 @@ Every user-facing string comes from `src/locales/{en,de}/<namespace>.json` (Engl
 | Case | Rule |
 |---|---|
 | Template text | `const { t } = useI18n()`, then `{{ t("menu.title") }}`, `:label="t('common.cancel')"`. No global `$t`. `aria-label`, `alt`, `title` and sr-only text are translated too. `Base*` text props default to `t()` (`label ?? t("common.quantity.label")`) |
-| Keys | `namespace.area.item` in camelCase; one JSON file per namespace, added to both locales' `index.ts`. Reuse shared words in `common.*` |
+| Keys | `namespace.area.item` in camelCase; one JSON file per namespace, added to a bundle in both locales (core, account or admin — see `src/locales/README.md`). Reuse shared words in `common.*` |
 | Params, plurals, rich text | Named params, never concatenated fragments: `t("orders.moreItems", { count })`. Plurals: `"{count} pizza \| {count} pizzas"` → `t("menu.count", n)`. Links or bold parts: `<i18n-t keypath="…" tag="p">` with slots |
 | Enum labels | Constants hold `labelKey: MessageKey` (`ORDER_STATUS_META`), views call `t(meta.labelKey)`. Never show a raw enum value |
 | Validation, toasts, confirms | `helpers.withMessage(() => t("validation.required"), required)` (lazy, so it updates on a language switch); callers pass translated text to `showSuccess`, `showError`, `confirmDanger` |

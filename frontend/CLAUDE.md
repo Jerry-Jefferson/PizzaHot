@@ -32,7 +32,7 @@ Vue 3 `<script setup lang="ts">` (enforced by ESLint), vue-i18n (Composition API
 
 ## Localization
 
-- Every user-facing string goes through `t()` from `useI18n()`; messages live in `src/locales/{en,de}/<namespace>.json` (`src/locales/README.md` has the checks and the German glossary). Prices, numbers and dates go through `useFormat()`; the currency stays USD.
+- Every user-facing string goes through `t()` from `useI18n()`; messages live in `src/locales/{en,de}/<namespace>.json` (`src/locales/README.md` has the checks and the German glossary). Only the English core bundle is in the entry chunk; German, account (`checkout`/`orders`/`profile`) and admin messages load per route through `i18n/load-messages.ts` — see the README before adding a namespace. Prices, numbers and dates go through `useFormat()`; the currency stays USD.
 - `stores/locale.ts` owns the selected locale. `useLocaleSync()` (in `App.vue`) applies it to vue-i18n, `<html lang>`, PrimeVue and the document title; `useAccountLocaleSync()` saves a switch to the signed-in account, so emails go out in that language.
 - Server errors are translated from `ApiError.code` (`errors.api.*`) and field issue codes (`validation.*`), never from the English `message`.
 - Rules for components are in the `vue-component` skill.

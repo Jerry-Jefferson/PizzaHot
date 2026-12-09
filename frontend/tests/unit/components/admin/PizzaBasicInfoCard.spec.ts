@@ -3,9 +3,10 @@ import PrimeVue from "primevue/config";
 import { describe, expect, it, vi } from "vitest";
 
 import PizzaBasicInfoCard from "@/components/admin/PizzaBasicInfoCard.vue";
-import { createAppI18n } from "@/i18n";
 import type { Locale } from "@/types/locale.types";
 import type { PizzaFormErrors } from "@/types/pizza.types";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 vi.stubGlobal(
   "ResizeObserver",
@@ -25,7 +26,7 @@ function setup(errors: PizzaFormErrors = {}, price: number | null = 13.9, locale
       errors,
       "onUpdate:name": (name: string) => wrapper.setProps({ name }),
     },
-    global: { plugins: [PrimeVue, createAppI18n(locale)] },
+    global: { plugins: [PrimeVue, createTestI18n(locale)] },
   });
   return wrapper;
 }

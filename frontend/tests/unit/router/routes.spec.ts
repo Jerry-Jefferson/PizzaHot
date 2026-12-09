@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
-import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
+
+import { createTestI18n } from "../helpers/i18n";
 
 const router = createRouter({ history: createMemoryHistory(), routes });
 
@@ -18,7 +19,7 @@ const ADMIN_ROUTES = [
   "admin-profile",
 ];
 
-const i18n = createAppI18n("en");
+const i18n = createTestI18n("en");
 
 const hasTranslatedTitle = (name: string): boolean => {
   const titleKey = metaOf(name)?.titleKey;

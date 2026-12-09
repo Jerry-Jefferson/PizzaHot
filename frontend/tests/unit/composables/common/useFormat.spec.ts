@@ -4,8 +4,9 @@ import { defineComponent, h, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useFormat } from "@/composables/common/useFormat";
-import { createAppI18n } from "@/i18n";
 import type { Locale } from "@/types/locale.types";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 const NBSP = " ";
 
@@ -29,7 +30,7 @@ function setup(locale: Locale) {
         ]);
     },
   });
-  const wrapper = mount(Host, { global: { plugins: [createAppI18n(locale)] } });
+  const wrapper = mount(Host, { global: { plugins: [createTestI18n(locale)] } });
   return {
     wrapper,
     switchLocale: (next: Locale) => {

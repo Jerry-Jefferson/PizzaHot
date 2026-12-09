@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createAppI18n } from "@/i18n";
 import { LOCALE_STORAGE_KEY } from "@/utils/constants/locale.constants";
 
+import { createTestI18n } from "../helpers/i18n";
+
 beforeEach(() => {
   localStorage.clear();
 });
@@ -18,19 +20,28 @@ describe("createAppI18n", () => {
     expect(createAppI18n().global.locale.value).toBe("de");
   });
 
+  it("includes only the English core messages", () => {
+    const i18n = createAppI18n("en").global;
+
+    expect(Object.keys(i18n.getLocaleMessage("en"))).toContain("common");
+    expect(Object.keys(i18n.getLocaleMessage("en"))).not.toContain("checkout");
+    expect(Object.keys(i18n.getLocaleMessage("en"))).not.toContain("admin");
+    expect(i18n.getLocaleMessage("de")).toEqual({});
+  });
+
+  it("falls back to English while German is not loaded", () => {
+    expect(createAppI18n("de").global.t("common.language")).toBe("Language");
+  });
+});
+
+describe("messages", () => {
   it.each([
     ["en", "Language"],
     ["de", "Sprache"],
   ] as const)("translates messages in %s", (locale, expected) => {
-    expect(createAppI18n(locale).global.t("common.language")).toBe(expected);
+    expect(createTestI18n(locale).global.t("common.language")).toBe(expected);
   });
 
-  it("falls back to English", () => {
-    expect(createAppI18n("de").global.fallbackLocale.value).toBe("en");
-  });
-});
-
-describe("plural messages", () => {
   it.each([
     ["en", 0, "0 orders"],
     ["en", 1, "1 order"],
@@ -38,8 +49,8 @@ describe("plural messages", () => {
     ["de", 0, "0 Bestellungen"],
     ["de", 1, "1 Bestellung"],
     ["de", 5, "5 Bestellungen"],
-  ] as const)("picks the %s form for %i", (locale, count, expected) => {
-    expect(createAppI18n(locale).global.t("common.count.orders", count)).toBe(expected);
+  ] as const)("picks the %s plural form for %i", (locale, count, expected) => {
+    expect(createTestI18n(locale).global.t("common.count.orders", count)).toBe(expected);
   });
 
   it("combines a count with named parameters", () => {

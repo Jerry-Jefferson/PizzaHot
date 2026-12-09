@@ -1,6 +1,5 @@
 import { createI18n, type I18n } from "vue-i18n";
 
-import { de } from "@/locales/de";
 import { en, type MessageSchema } from "@/locales/en";
 import type { Locale } from "@/types/locale.types";
 import { DEFAULT_LOCALE } from "@/utils/constants/locale.constants";
@@ -20,6 +19,6 @@ export function createAppI18n(locale: Locale = readStoredLocale()): AppI18n {
   return createI18n<[MessageSchema], Locale, false>({
     locale,
     fallbackLocale: DEFAULT_LOCALE,
-    messages: { en, de },
+    messages: { en } as PerLocale<MessageSchema>,
   });
 }

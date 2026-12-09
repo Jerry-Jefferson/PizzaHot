@@ -7,7 +7,6 @@ import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
-import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as ordersApi from "@/services/api/orders";
 import * as usersApi from "@/services/api/users";
@@ -19,6 +18,8 @@ import { CUSTOMER_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";
 import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import { ADMIN_USERS_PAGE_SIZE } from "@/utils/constants/user.constants";
 import AdminUsersView from "@/views/admin/AdminUsersView.vue";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 vi.mock("@/services/api/users", () => ({ listUsers: vi.fn(), getUser: vi.fn() }));
 
@@ -128,7 +129,7 @@ async function setup(path = "/admin/users", locale: Locale = "en") {
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [createPinia(), router, PrimeVue, ConfirmationService, createAppI18n(locale)],
+      plugins: [createPinia(), router, PrimeVue, ConfirmationService, createTestI18n(locale)],
     },
   });
   await flushPromises();

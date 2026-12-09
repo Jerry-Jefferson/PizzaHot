@@ -4,7 +4,6 @@ import PrimeVue from "primevue/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
-import { createAppI18n } from "@/i18n";
 import * as analyticsApi from "@/services/api/analytics";
 import * as ordersApi from "@/services/api/orders";
 import * as usersApi from "@/services/api/users";
@@ -13,6 +12,8 @@ import type { Order, OrderSearchQuery } from "@/types/order.types";
 import type { Paginated } from "@/types/pagination.types";
 import type { User } from "@/types/user.types";
 import AdminDashboardView from "@/views/admin/AdminDashboardView.vue";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 vi.mock("@/services/api/users", () => ({ listUsers: vi.fn(), getUser: vi.fn() }));
 vi.mock("@/services/api/orders", () => ({ searchOrders: vi.fn() }));
@@ -49,7 +50,7 @@ async function setup(locale: Locale = "en") {
   });
   await router.push("/admin");
   const wrapper = mount(AdminDashboardView, {
-    global: { plugins: [createPinia(), router, PrimeVue, createAppI18n(locale)] },
+    global: { plugins: [createPinia(), router, PrimeVue, createTestI18n(locale)] },
   });
   await flushPromises();
   return wrapper;

@@ -7,7 +7,6 @@ import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
-import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as ordersApi from "@/services/api/orders";
 import * as usersApi from "@/services/api/users";
@@ -18,6 +17,8 @@ import type { Locale } from "@/types/locale.types";
 import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import ProfileView from "@/views/ProfileView.vue";
+
+import { createTestI18n } from "../helpers/i18n";
 
 vi.mock("@/services/api/users", () => ({
   updateMe: vi.fn(),
@@ -74,7 +75,7 @@ async function setup(locale: Locale = "en") {
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [pinia, router, PrimeVue, ConfirmationService, createAppI18n(locale)],
+      plugins: [pinia, router, PrimeVue, ConfirmationService, createTestI18n(locale)],
     },
   });
   await flushPromises();

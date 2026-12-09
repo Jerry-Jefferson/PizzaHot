@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { createAppI18n } from "@/i18n";
 import type { User } from "@/types/user.types";
 import { findOrderCustomer, getCustomerLabel, getFullName, getUserDisplayName } from "@/utils/user";
 
-const { t } = createAppI18n("en").global;
-const { t: tDe } = createAppI18n("de").global;
+import { createTestI18n } from "../helpers/i18n";
+
+const { t } = createTestI18n("en").global;
+const { t: tDe } = createTestI18n("de").global;
 
 const user = (overrides: Partial<User> = {}): User =>
   ({ id: "u1", email: "mario@x.io", name: "Mario", surname: "Rossi", ...overrides }) as User;

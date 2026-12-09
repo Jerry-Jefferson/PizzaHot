@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { createAppI18n } from "@/i18n";
 import { ApiError } from "@/services/errors";
 import type { ValidationIssue } from "@/types/form.types";
 import {
@@ -15,8 +14,10 @@ import {
   translateIssue,
 } from "@/utils/errors";
 
-const english = createAppI18n("en").global;
-const german = createAppI18n("de").global;
+import { createTestI18n } from "../helpers/i18n";
+
+const english = createTestI18n("en").global;
+const german = createTestI18n("de").global;
 
 const FALLBACK = "Something went wrong. Please try again.";
 

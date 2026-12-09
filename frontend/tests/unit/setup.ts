@@ -1,10 +1,10 @@
 import { config } from "@vue/test-utils";
 import type { App } from "vue";
 
-import { createAppI18n } from "@/i18n";
+import { createTestI18n } from "./helpers/i18n";
 
 config.global.plugins.push({
   install(app: App) {
-    app.use(createAppI18n("en"));
+    app.use(createTestI18n("en"));
   },
 });

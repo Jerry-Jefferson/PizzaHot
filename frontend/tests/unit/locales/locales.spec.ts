@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { de } from "@/locales/de";
-import { en } from "@/locales/en";
-
 type MessageTree = Record<string, unknown>;
 
 function flatten(tree: MessageTree, prefix = ""): Map<string, string> {
@@ -24,8 +21,24 @@ function placeholdersOf(message: string): string[] {
   return [...message.matchAll(/\{\s*(\w+)\s*\}/g)].map((match) => match[1] ?? "").sort();
 }
 
-const english = flatten(en);
-const german = flatten(de);
+const rawMessages = import.meta.glob<string>("/src/locales/*/*.json", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+function messagesOf(locale: string): Map<string, string> {
+  const tree = Object.entries(rawMessages)
+    .filter(([file]) => file.startsWith(`/src/locales/${locale}/`))
+    .reduce<MessageTree>(
+      (merged, [, source]) => ({ ...merged, ...(JSON.parse(source) as MessageTree) }),
+      {}
+    );
+  return flatten(tree);
+}
+
+const english = messagesOf("en");
+const german = messagesOf("de");
 
 const BACKEND_CODE_NAMESPACES = ["errors.api.", "validation."];
 

@@ -7,7 +7,6 @@ import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
-import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as pizzasApi from "@/services/api/pizzas";
 import type { Locale } from "@/types/locale.types";
@@ -16,6 +15,8 @@ import type { Ingredient, Pizza, PizzaListQuery } from "@/types/pizza.types";
 import { ADMIN_PIZZAS_PAGE_SIZE } from "@/utils/constants/pizza.constants";
 import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import AdminPizzasView from "@/views/admin/AdminPizzasView.vue";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 vi.mock("@/services/api/pizzas", () => ({
   listPizzas: vi.fn(),
@@ -73,7 +74,7 @@ async function setup(path = "/admin/pizzas", locale: Locale = "en") {
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [createPinia(), router, PrimeVue, ConfirmationService, createAppI18n(locale)],
+      plugins: [createPinia(), router, PrimeVue, ConfirmationService, createTestI18n(locale)],
     },
   });
   await flushPromises();

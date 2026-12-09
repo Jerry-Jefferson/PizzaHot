@@ -5,12 +5,13 @@ import DatePicker from "primevue/datepicker";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
-import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import * as analyticsApi from "@/services/api/analytics";
 import type { UserAboveAverageCheck } from "@/types/analytics.types";
 import type { Locale } from "@/types/locale.types";
 import AdminAnalyticsView from "@/views/admin/AdminAnalyticsView.vue";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 vi.mock("@/services/api/analytics", () => ({
   getPopularPizza: vi.fn(),
@@ -66,7 +67,7 @@ async function setup(path = "/admin/analytics", locale: Locale = "en") {
   await router.push(path);
   wrapper = mount(AdminAnalyticsView, {
     attachTo: document.body,
-    global: { plugins: [createPinia(), router, PrimeVue, createAppI18n(locale)] },
+    global: { plugins: [createPinia(), router, PrimeVue, createTestI18n(locale)] },
   });
   await flushPromises();
   return { wrapper, router };

@@ -5,11 +5,12 @@ import { createMemoryHistory, createRouter } from "vue-router";
 
 import AppHeader from "@/components/layout/AppHeader.vue";
 import LanguageSwitch from "@/components/layout/LanguageSwitch.vue";
-import { createAppI18n } from "@/i18n";
 import { routes } from "@/router/routes";
 import type { Locale } from "@/types/locale.types";
 import type { UserSummary } from "@/types/user.types";
 import { LOCALE_OPTIONS } from "@/utils/constants/locale.constants";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 const USER: UserSummary = { name: "Mario", surname: "Rossi", email: "mario@x.io", image: null };
 
@@ -23,7 +24,7 @@ function setup(props: {
   const router = createRouter({ history: createMemoryHistory(), routes });
   return mount(AppHeader, {
     props: { user: null, cartCount: 0, locale: "en", localeOptions: LOCALE_OPTIONS, ...props },
-    global: { plugins: [PrimeVue, router, createAppI18n(props.locale ?? "en")] },
+    global: { plugins: [PrimeVue, router, createTestI18n(props.locale ?? "en")] },
   });
 }
 

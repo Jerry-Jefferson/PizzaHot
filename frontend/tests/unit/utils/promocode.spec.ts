@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { createAppI18n } from "@/i18n";
 import type { Locale } from "@/types/locale.types";
 import {
   formatDiscount,
@@ -9,6 +8,8 @@ import {
   toExpiryDay,
   toExpiryTimestamp,
 } from "@/utils/promocode";
+
+import { createTestI18n } from "../helpers/i18n";
 
 const NBSP = " ";
 
@@ -43,7 +44,7 @@ describe("formatDiscount", () => {
     ["de", { discount: 20, discountMode: "percentage" as const }, `20${NBSP}% Rabatt`],
     ["de", { discount: 10, discountMode: "fixed_amount" as const }, `10${NBSP}$ Rabatt`],
   ])("formats in %s %j as %s", (locale, promocode, expected) => {
-    const { t } = createAppI18n(locale as Locale).global;
+    const { t } = createTestI18n(locale as Locale).global;
 
     expect(formatDiscount(promocode, locale as Locale, t)).toBe(expected);
   });
