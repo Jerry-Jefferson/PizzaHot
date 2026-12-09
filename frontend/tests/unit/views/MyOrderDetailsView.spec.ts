@@ -33,6 +33,7 @@ const order = (overrides: Partial<Order> = {}): Order => ({
       id: "i1",
       pizzaId: "p1",
       pizzaName: "Margherita",
+      pizzaImage: null,
       priceAtPurchase: 12.5,
       quantity: 2,
       subtotal: 25,

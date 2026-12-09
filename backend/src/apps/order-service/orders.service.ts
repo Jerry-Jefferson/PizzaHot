@@ -91,6 +91,7 @@ export class OrdersService {
       return {
         pizzaId: pizza.pizzaId,
         pizzaName: pizza.name,
+        pizzaImage: pizza.image,
         priceAtPurchase: Number(pizza.price),
         quantity: item.quantity,
       };

@@ -15,6 +15,7 @@ const order = (overrides: Partial<CardOrder> = {}): CardOrder => ({
       id: "i1",
       pizzaId: "p1",
       pizzaName: "Quattro Formaggi",
+      pizzaImage: null,
       priceAtPurchase: 13.65,
       quantity: 2,
       subtotal: 27.3,
@@ -36,6 +37,19 @@ describe("OrderItemsCard", () => {
     expect(row.text()).toContain("Quattro Formaggi");
     expect(row.text()).toContain("Qty 2 · $13.65 each");
     expect(row.text()).toMatch(/\$27\.30$/);
+  });
+
+  it("shows the image each pizza had at purchase", () => {
+    const orderItems = order().orderItems.map((item) => ({
+      ...item,
+      pizzaImage: "/uploads/pizzas/p1.png",
+    }));
+
+    const wrapper = mount(OrderItemsCard, { props: { order: order({ orderItems }) } });
+
+    expect(wrapper.get("[data-test='order-item-image']").attributes("src")).toBe(
+      "/uploads/pizzas/p1.png"
+    );
   });
 
   it("shows subtotal and total without a discount or fee row", () => {

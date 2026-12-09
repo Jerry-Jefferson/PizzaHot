@@ -16,8 +16,8 @@ function anyMock(value: unknown = undefined): AnyMock {
   return jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue(value);
 }
 
-function pizza(id: string, name: string, price: number): Pizza {
-  return { id, name, price } as Pizza;
+function pizza(id: string, name: string, price: number, image: string | null = null): Pizza {
+  return { id, name, price, image } as Pizza;
 }
 
 describe("CatalogMessagesController", () => {
@@ -83,6 +83,16 @@ describe("CatalogMessagesController", () => {
   });
 
   describe("resolve", () => {
+    it("includes the pizza's current image path", async () => {
+      repository.findByIds.mockResolvedValue([
+        pizza("p1", "Margherita", 8.5, "/uploads/pizzas/p1.png"),
+      ]);
+
+      const result = await controller.resolve({ pizzaIds: ["p1"] });
+
+      expect(result[0].image).toBe("/uploads/pizzas/p1.png");
+    });
+
     it("answers in the order the ids were asked for", async () => {
       repository.findByIds.mockResolvedValue([
         pizza("p2", "Diavola", 11.9),
@@ -90,8 +100,8 @@ describe("CatalogMessagesController", () => {
       ]);
 
       await expect(controller.resolve({ pizzaIds: ["p1", "p2"] })).resolves.toEqual([
-        { pizzaId: "p1", name: "Margherita", price: 8.5, isAvailable: true },
-        { pizzaId: "p2", name: "Diavola", price: 11.9, isAvailable: true },
+        { pizzaId: "p1", name: "Margherita", price: 8.5, image: null, isAvailable: true },
+        { pizzaId: "p2", name: "Diavola", price: 11.9, image: null, isAvailable: true },
       ]);
     });
 

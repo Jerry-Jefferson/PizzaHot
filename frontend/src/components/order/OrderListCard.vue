@@ -49,7 +49,7 @@ const itemsSummary = computed(() => {
       {{ formatOrderDateTime(order.createdAt) }}
     </time>
     <div class="flex min-w-0 items-center gap-3">
-      <OrderItemTile size="sm" />
+      <OrderItemTile :image="order.orderItems[0]?.pizzaImage" size="sm" />
       <span class="min-w-0 truncate text-sm" :title="itemsSummary" data-test="order-items">
         {{ itemsSummary }}
       </span>

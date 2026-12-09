@@ -23,6 +23,9 @@ export class OrderItem {
   @Column({ type: "varchar" })
   pizzaName: string;
 
+  @Column({ type: "varchar", nullable: true, default: null })
+  pizzaImage: string | null;
+
   @Column({
     type: "decimal",
     precision: 10,
