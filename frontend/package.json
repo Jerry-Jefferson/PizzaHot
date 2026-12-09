@@ -12,9 +12,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
-    "lint": "eslint . --max-warnings=0",
-    "lint:fix": "eslint . --fix",
-    "lint:i18n": "eslint --config eslint.i18n.config.ts src",
+    "lint": "eslint . --max-warnings=0 && npm run lint:i18n",
+    "lint:fix": "eslint . --fix && npm run lint:i18n",
+    "lint:i18n": "eslint --config eslint.i18n.config.ts src --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

@@ -65,6 +65,7 @@ it("throws PIZZA_NOT_FOUND and emits nothing when the pizza does not exist", asy
   - out-of-order responses: a `deferred()` promise per request, resolved in reverse order — only the latest wins;
   - `resetAllStores()` clears the store, and a response arriving after `$reset()` is dropped.
   Keep every promise a test starts: settle it and `await` it before the test ends (no `void`).
+- **i18n:** `tests/unit/setup.ts` installs the real English messages globally, so assert the English text users see. For a German check, mount with `createAppI18n("de")` in `global.plugins` (one smoke spec per area is enough). A store or composable that changes the locale gets `localStorage.clear()` in `beforeEach`.
 - **Timers and polling:** `vi.useFakeTimers()` + `await vi.advanceTimersByTimeAsync(MS)`, `vi.useRealTimers()` in `afterEach`. For `usePolling`, also cover a hidden tab (`document.hidden`) and stopping on unmount. A store that schedules timers (e.g. `cart.placeOrder`) must be reset in `afterEach` (`resetAllStores()`) so the timer does not leak into the next test.
 - **Dumb components:** `mount(Comp, { props, global: { plugins: [PrimeVue] } })`. Assert rendered text and `wrapper.emitted("event")`. Query by role, text, `aria-*` or `data-test` — never by `.p-*` classes.
 - Commands: `npx vitest run tests/unit/utils/format.spec.ts`, `npm test`, `npm run lint`, `npm run type-check`.

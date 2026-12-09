@@ -18,6 +18,7 @@ Paths are relative to `backend/src`; relative imports end in `.ts`. Events are f
 
 - Name: `EVENTS.<entity><PastVerb>: "<entity>.<past_verb>"` in `libs/contracts/patterns.constant.ts` (`orderStatusChanged: "order.status_changed"`).
 - Payload: `export interface <Name>Event` in `libs/contracts/events.types.ts`, re-exported from `libs/contracts/index.ts`. It must be JSON-safe: ISO strings for dates, `number` (not decimal strings), ids instead of entities, and only what consumers need.
+- An event that makes `notification-service` email a user carries the user's `locale` (`Locale` from `libs/contracts`), read from the user record before any delete. The template picks its text with `emailMessages(locale)`, which falls back to English.
 - Changing an existing payload breaks every consumer: grep `EVENTS.<name>` and update them in the same change. Prefer adding optional fields.
 
 ## Emit

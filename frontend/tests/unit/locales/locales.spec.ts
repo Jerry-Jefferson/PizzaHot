@@ -27,6 +27,20 @@ function placeholdersOf(message: string): string[] {
 const english = flatten(en);
 const german = flatten(de);
 
+const BACKEND_CODE_NAMESPACES = ["errors.api.", "validation."];
+
+const sources = Object.entries(
+  import.meta.glob<string>(["/src/**/*.{ts,vue}", "!/src/locales/**"], {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  })
+);
+
+function isReferenced(key: string): boolean {
+  return sources.some(([, source]) => source.includes(`"${key}"`) || source.includes(`'${key}'`));
+}
+
 describe("locale messages", () => {
   it("has at least one message", () => {
     expect(english.size).toBeGreaterThan(0);
@@ -40,6 +54,16 @@ describe("locale messages", () => {
     const empty = [...english, ...german].filter(([, message]) => message.trim() === "");
 
     expect(empty).toEqual([]);
+  });
+
+  it("uses every message outside the namespaces resolved from backend codes", () => {
+    const unused = [...english.keys()].filter(
+      (key) =>
+        !BACKEND_CODE_NAMESPACES.some((namespace) => key.startsWith(namespace)) &&
+        !isReferenced(key)
+    );
+
+    expect(unused).toEqual([]);
   });
 
   it.each([...english.keys()])("uses the same placeholders in both locales for %s", (key) => {

@@ -3,8 +3,10 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 import vueParser from "vue-eslint-parser";
 
-// Localization checks, run with `npm run lint:i18n`. Warnings while the UI is being migrated
-// (localization.md, phases 2–4); they become errors in the main config in phase 7.
+// Kept apart from eslint.config.ts because the plugin's presets set the parser for every file
+// (JSON included), which would clash with the type-aware TypeScript rules. `npm run lint` runs both.
+// Unused keys are checked in tests/unit/locales/locales.spec.ts: many keys are reached through
+// MessageKey-typed constants or backend error codes, which no-unused-keys cannot see.
 export default defineConfig(
   globalIgnores(["**/dist/**", "**/coverage/**", "**/node_modules/**"]),
 
@@ -36,13 +38,12 @@ export default defineConfig(
       },
     },
     rules: {
-      "@intlify/vue-i18n/no-raw-text": ["warn", { ignorePattern: String.raw`^[\s*/…×·−-]+$` }],
-      "@intlify/vue-i18n/no-missing-keys": "warn",
-      "@intlify/vue-i18n/no-unused-keys": ["warn", { src: "./src", extensions: [".ts", ".vue"] }],
-      "@intlify/vue-i18n/key-format-style": ["warn", "camelCase"],
-      "@intlify/vue-i18n/no-html-messages": "warn",
-      "@intlify/vue-i18n/no-v-html": "warn",
-      "@intlify/vue-i18n/valid-message-syntax": "warn",
+      "@intlify/vue-i18n/no-raw-text": ["error", { ignorePattern: String.raw`^[\s*/…×·−-]+$` }],
+      "@intlify/vue-i18n/no-missing-keys": "error",
+      "@intlify/vue-i18n/key-format-style": ["error", "camelCase"],
+      "@intlify/vue-i18n/no-html-messages": "error",
+      "@intlify/vue-i18n/no-v-html": "error",
+      "@intlify/vue-i18n/valid-message-syntax": "error",
     },
   }
 );
