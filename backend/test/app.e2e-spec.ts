@@ -62,6 +62,27 @@ describe("api-gateway (e2e)", () => {
       return request(app.getHttpServer()).get(path).expect(401);
     });
 
+    it("answers a missing token with the error code body", async () => {
+      const response = await request(app.getHttpServer()).get("/api/carts");
+
+      const body = response.body as Record<string, unknown>;
+      expect(response.status).toBe(401);
+      expect(body).toMatchObject({
+        statusCode: 401,
+        code: "AUTH_TOKEN_MISSING",
+        message: "Missing authentication token",
+        path: "/api/carts",
+      });
+      expect(Object.keys(body).sort()).toEqual([
+        "code",
+        "message",
+        "path",
+        "statusCode",
+        "timestamp",
+      ]);
+      expect(Number.isNaN(Date.parse(String(body.timestamp)))).toBe(false);
+    });
+
     it("refuses a token it did not sign", () => {
       return request(app.getHttpServer())
         .get("/api/carts")
@@ -116,6 +137,50 @@ describe("api-gateway (e2e)", () => {
         .set("Authorization", `Bearer ${tokenFor(Role.ADMIN)}`)
         .send({ name: "", description: "", price: -1 })
         .expect(400);
+    });
+
+    it("reports validation failures with a code and coded field issues", async () => {
+      const response = await request(app.getHttpServer())
+        .post("/api/pizzas")
+        .set("Authorization", `Bearer ${tokenFor(Role.ADMIN)}`)
+        .send({ name: "", description: "", price: -1 });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        statusCode: 400,
+        code: "VALIDATION_FAILED",
+        formErrors: [],
+        fieldErrors: {
+          name: [{ code: "validation.required", message: "Name cannot be empty" }],
+          description: [{ code: "validation.required", message: "Description cannot be empty" }],
+          price: [{ code: "validation.positive", message: "Price must be positive" }],
+        },
+      });
+      const { fieldErrors } = response.body as { fieldErrors: Record<string, object[]> };
+      expect(Object.keys(fieldErrors)).toEqual(["name", "description", "price"]);
+      for (const issue of Object.values(fieldErrors).flat()) {
+        expect(Object.keys(issue)).toEqual(["code", "message"]);
+      }
+    });
+
+    it("refuses an unsupported locale before any service is asked", async () => {
+      const response = await request(app.getHttpServer())
+        .patch("/api/users/me/locale")
+        .set("Authorization", `Bearer ${tokenFor(Role.USER)}`)
+        .send({ locale: "fr" });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        code: "VALIDATION_FAILED",
+        fieldErrors: { locale: [{ code: "validation.invalidOption" }] },
+      });
+    });
+
+    it("refuses to set a locale without a token", () => {
+      return request(app.getHttpServer())
+        .patch("/api/users/me/locale")
+        .send({ locale: "de" })
+        .expect(401);
     });
 
     it("refuses a path parameter that is not a uuid", () => {

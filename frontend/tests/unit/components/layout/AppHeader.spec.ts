@@ -10,6 +10,8 @@ import type { Locale } from "@/types/locale.types";
 import type { UserSummary } from "@/types/user.types";
 import { LOCALE_OPTIONS } from "@/utils/constants/locale.constants";
 
+import { createTestI18n } from "../../helpers/i18n";
+
 const USER: UserSummary = { name: "Mario", surname: "Rossi", email: "mario@x.io", image: null };
 
 function setup(props: {
@@ -22,7 +24,7 @@ function setup(props: {
   const router = createRouter({ history: createMemoryHistory(), routes });
   return mount(AppHeader, {
     props: { user: null, cartCount: 0, locale: "en", localeOptions: LOCALE_OPTIONS, ...props },
-    global: { plugins: [PrimeVue, router] },
+    global: { plugins: [PrimeVue, router, createTestI18n(props.locale ?? "en")] },
   });
 }
 
@@ -81,10 +83,14 @@ describe("AppHeader", () => {
       }
     );
 
-    it("announces the item count", () => {
-      expect(
-        setup({ cartCount: 2 }).get("[data-test='cart-button']").attributes("aria-label")
-      ).toBe("Cart, 2 items");
+    it.each([
+      [0, "Cart, empty"],
+      [1, "Cart, 1 item"],
+      [2, "Cart, 2 items"],
+    ])("announces %i items as %s", (cartCount, label) => {
+      expect(setup({ cartCount }).get("[data-test='cart-button']").attributes("aria-label")).toBe(
+        label
+      );
     });
   });
 
@@ -126,5 +132,23 @@ describe("AppHeader", () => {
     wrapper.findComponent(LanguageSwitch).vm.$emit("update:modelValue", "de");
 
     expect(wrapper.emitted("update:locale")).toEqual([["de"]]);
+  });
+
+  describe("in German", () => {
+    it("translates the navigation and the cart", () => {
+      const wrapper = setup({ locale: "de", cartCount: 2 });
+
+      const nav = wrapper.get("header > div nav[aria-label='Hauptnavigation']");
+
+      expect(nav.findAll("a").map((link) => link.text())).toEqual([
+        "Speisekarte",
+        "Bestellungen",
+        "Profil",
+      ]);
+      expect(wrapper.get("[data-test='cart-button']").attributes("aria-label")).toBe(
+        "Warenkorb, 2 Artikel"
+      );
+      expect(wrapper.text()).toContain("Anmelden");
+    });
   });
 });

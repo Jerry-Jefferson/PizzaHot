@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import Skeleton from "primevue/skeleton";
+import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -14,6 +15,8 @@ import { usePolling } from "@/composables/common/usePolling";
 import { useMyOrdersStore } from "@/stores/my-orders";
 import { ORDER_POLL_INTERVAL_MS } from "@/utils/constants/order.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
+
+const { t } = useI18n();
 
 const page = usePageQuery();
 
@@ -39,7 +42,7 @@ usePolling(loadOrders, () => (hasActiveOrders.value ? ORDER_POLL_INTERVAL_MS : f
 
 <template>
   <section class="mx-auto flex w-full max-w-3xl flex-col gap-6">
-    <h1 class="text-page-title">My Orders</h1>
+    <h1 class="text-page-title">{{ t("orders.title") }}</h1>
 
     <div
       v-if="isPending"
@@ -53,11 +56,11 @@ usePolling(loadOrders, () => (hasActiveOrders.value ? ORDER_POLL_INTERVAL_MS : f
     <BaseEmptyState
       v-else-if="hasLoadError"
       icon="pi pi-exclamation-circle"
-      title="Couldn't load your orders"
-      description="Please check your connection and try again."
+      :title="t('orders.loadError.title')"
+      :description="t('common.loadErrorDescription')"
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="loadOrders" />
+        <BaseButton variant="secondary" :label="t('common.retry')" @click="loadOrders" />
       </template>
     </BaseEmptyState>
 
@@ -67,15 +70,15 @@ usePolling(loadOrders, () => (hasActiveOrders.value ? ORDER_POLL_INTERVAL_MS : f
       data-test="orders-empty"
     >
       <IconCircle icon="pi pi-clipboard" />
-      <h2 class="text-label font-bold">No orders yet</h2>
+      <h2 class="text-label font-bold">{{ t("orders.empty.title") }}</h2>
       <p class="max-w-sm text-muted-foreground">
-        Once you place an order, you'll be able to track it here.
+        {{ t("orders.empty.description") }}
       </p>
       <RouterLink
         :to="{ name: ROUTES.HOME.NAME }"
         class="mt-2 inline-flex h-10 items-center gap-2 rounded-control bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
       >
-        Browse menu
+        {{ t("orders.empty.browseMenu") }}
       </RouterLink>
     </div>
 

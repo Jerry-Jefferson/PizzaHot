@@ -21,7 +21,7 @@ describe("escapeHtml", () => {
 
 describe("email templates escape user-controlled values", () => {
   it("escapes the name in the welcome email", () => {
-    const { html } = accountRegisteredTemplate({ name: MALICIOUS_NAME });
+    const { html } = accountRegisteredTemplate({ name: MALICIOUS_NAME }, "en");
 
     expect(html).toContain(`Hi ${ESCAPED_NAME},`);
     expect(html).not.toContain('https://evil.example"');
@@ -30,7 +30,8 @@ describe("email templates escape user-controlled values", () => {
   it("escapes the name in the verification email", () => {
     const { html } = emailVerificationTemplate(
       { name: MALICIOUS_NAME, verificationToken: "token" },
-      "http://localhost:3000"
+      "http://localhost:3000",
+      "en"
     );
 
     expect(html).toContain(`Hello ${ESCAPED_NAME},`);

@@ -1,7 +1,9 @@
 import { describe, it, expect } from "@jest/globals";
-import { BadRequestException } from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import { ImageValidationPipe } from "../image-validation.pipe.ts";
 import { ALLOWED_EXTENSIONS } from "../upload.constant.ts";
+import { ERROR_CODES } from "../../contracts/error-codes.constant.ts";
+import { domainError } from "../../mocks/domain-error.mock.ts";
 
 function fileNamed(originalname: string): Express.Multer.File {
   return { originalname } as Express.Multer.File;
@@ -24,7 +26,7 @@ describe("ImageValidationPipe", () => {
 
   it("refuses a missing file", () => {
     expect(() => pipe.transform(undefined)).toThrow(
-      new BadRequestException("Image file is required")
+      expect.objectContaining(domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.UPLOAD_FILE_REQUIRED))
     );
   });
 
@@ -33,10 +35,22 @@ describe("ImageValidationPipe", () => {
   });
 
   it("refuses a name with no extension", () => {
-    expect(() => pipe.transform(fileNamed("photo"))).toThrow(BadRequestException);
+    expect(() => pipe.transform(fileNamed("photo"))).toThrow(
+      expect.objectContaining(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.UPLOAD_INVALID_FILE_TYPE, {
+          allowed: ALLOWED_EXTENSIONS.join(", "),
+        })
+      )
+    );
   });
 
   it("refuses a name that disagrees with an image MIME type", () => {
-    expect(() => pipe.transform(fileNamed("disguised.txt"))).toThrow(BadRequestException);
+    expect(() => pipe.transform(fileNamed("disguised.txt"))).toThrow(
+      expect.objectContaining(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.UPLOAD_INVALID_FILE_TYPE, {
+          allowed: ALLOWED_EXTENSIONS.join(", "),
+        })
+      )
+    );
   });
 });

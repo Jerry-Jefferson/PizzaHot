@@ -3,7 +3,7 @@ import type { ClientProxy } from "@nestjs/microservices";
 import { IdentityMessagesController } from "../identity.controller.ts";
 import type { AuthService } from "../auth/auth.service.ts";
 import type { UsersService } from "../users/users.service.ts";
-import { EVENTS } from "../../../libs/contracts/index.ts";
+import { EVENTS, SUCCESS_CODES } from "../../../libs/contracts/index.ts";
 import { Role } from "../../../libs/auth/auth.constant.ts";
 
 describe("IdentityMessagesController", () => {
@@ -19,10 +19,13 @@ describe("IdentityMessagesController", () => {
       validateVerificationToken: jest
         .fn<() => Promise<unknown>>()
         .mockResolvedValue({ id: "u1", email: "anna@example.com" }),
-      verifyEmailAccept: jest
+      verifyEmailAccept: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+        code: SUCCESS_CODES.EMAIL_VERIFIED,
+        message: "Email successfully verified",
+      }),
+      verifyEmailDecline: jest
         .fn<() => Promise<unknown>>()
-        .mockResolvedValue({ message: "Email successfully verified" }),
-      verifyEmailDecline: jest.fn<() => Promise<unknown>>().mockResolvedValue({ message: "no" }),
+        .mockResolvedValue({ code: SUCCESS_CODES.EMAIL_VERIFICATION_DECLINED, message: "no" }),
     };
     users = {
       findById: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1" }),
@@ -32,6 +35,7 @@ describe("IdentityMessagesController", () => {
       update: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1" }),
       setImagePath: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1" }),
       setRole: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u2" }),
+      setLocale: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1", locale: "de" }),
       changePassword: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
       remove: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     };
@@ -72,6 +76,7 @@ describe("IdentityMessagesController", () => {
 
     it("returns what the service answered", async () => {
       await expect(controller.verifyEmail({ token: "tok" })).resolves.toEqual({
+        code: SUCCESS_CODES.EMAIL_VERIFIED,
         message: "Email successfully verified",
       });
     });
@@ -109,6 +114,13 @@ describe("IdentityMessagesController", () => {
     expect(users.update).toHaveBeenCalledWith("u1", { name: "Anna", surname: null, gender: null });
     expect(users.setImagePath).toHaveBeenCalledWith("u1", "/uploads/users/a.png");
     expect(users.setRole).toHaveBeenCalledWith("u2", Role.ADMIN, "u1");
+  });
+
+  it("passes the locale to the service and returns the updated user", async () => {
+    const result = await controller.setLocale({ userId: "u1", locale: "de" });
+
+    expect(users.setLocale).toHaveBeenCalledWith("u1", "de");
+    expect(result).toEqual({ id: "u1", locale: "de" });
   });
 
   it("answers the write handlers with an acknowledgement object", async () => {

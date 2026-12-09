@@ -6,7 +6,7 @@ import {
   countOrderItems,
   getNextStatuses,
   getProgressSteps,
-  getStatusActionLabel,
+  getStatusActionLabelKey,
   getStepState,
   isFinalOrderStatus,
   summarizeOrderItems,
@@ -20,17 +20,24 @@ const items = (count: number) =>
 
 describe("summarizeOrderItems", () => {
   it.each([
-    [0, ""],
-    [1, "P1 ×1"],
-    [3, "P1 ×1, P2 ×1, P3 ×1"],
-    [4, "P1 ×1, P2 ×1, P3 ×1 +1 more"],
-    [6, "P1 ×1, P2 ×1, P3 ×1 +3 more"],
-  ])("summarises %i items", (count, expected) => {
-    expect(summarizeOrderItems(items(count))).toBe(expected);
+    [0, "", 0],
+    [1, "P1 ×1", 0],
+    [3, "P1 ×1, P2 ×1, P3 ×1", 0],
+    [4, "P1 ×1, P2 ×1, P3 ×1", 1],
+    [6, "P1 ×1, P2 ×1, P3 ×1", 3],
+  ])("summarises %i items", (count, visibleItems, hiddenCount) => {
+    expect(summarizeOrderItems(items(count))).toEqual({ visibleItems, hiddenCount });
   });
 
   it("includes the quantities", () => {
-    expect(summarizeOrderItems([{ pizzaName: "Diavola", quantity: 3 }])).toBe("Diavola ×3");
+    expect(summarizeOrderItems([{ pizzaName: "Diavola", quantity: 3 }])).toEqual({
+      visibleItems: "Diavola ×3",
+      hiddenCount: 0,
+    });
+  });
+
+  it("respects a custom visible limit", () => {
+    expect(summarizeOrderItems(items(3), 1)).toEqual({ visibleItems: "P1 ×1", hiddenCount: 2 });
   });
 });
 
@@ -49,20 +56,20 @@ const statesFor = (delivery: DeliveryType, status: OrderStatus): ProgressStepSta
 describe("getProgressSteps", () => {
   it("has five steps for delivery ending in Delivered", () => {
     expect(getProgressSteps(DeliveryType.DELIVERY)).toEqual([
-      { status: "confirmed", label: "Confirmed" },
-      { status: "preparing", label: "Preparing" },
-      { status: "ready_for_delivery", label: "Ready" },
-      { status: "delivering", label: "Out for delivery" },
-      { status: "completed", label: "Delivered" },
+      { status: "confirmed", labelKey: "status.progress.confirmed" },
+      { status: "preparing", labelKey: "status.progress.preparing" },
+      { status: "ready_for_delivery", labelKey: "status.progress.ready" },
+      { status: "delivering", labelKey: "status.progress.outForDelivery" },
+      { status: "completed", labelKey: "status.progress.delivered" },
     ]);
   });
 
   it("skips Out for delivery for pickup and ends in Picked up", () => {
     expect(getProgressSteps(DeliveryType.PICKUP)).toEqual([
-      { status: "confirmed", label: "Confirmed" },
-      { status: "preparing", label: "Preparing" },
-      { status: "ready_for_delivery", label: "Ready for pickup" },
-      { status: "completed", label: "Picked up" },
+      { status: "confirmed", labelKey: "status.progress.confirmed" },
+      { status: "preparing", labelKey: "status.progress.preparing" },
+      { status: "ready_for_delivery", labelKey: "status.progress.readyForPickup" },
+      { status: "completed", labelKey: "status.progress.pickedUp" },
     ]);
   });
 });
@@ -105,17 +112,17 @@ describe("getNextStatuses", () => {
   });
 });
 
-describe("getStatusActionLabel", () => {
+describe("getStatusActionLabelKey", () => {
   it.each<[NextOrderStatus, string, string]>([
-    ["confirmed", "Mark as confirmed", "Mark as confirmed"],
-    ["preparing", "Mark as preparing", "Mark as preparing"],
-    ["ready_for_delivery", "Mark as ready", "Mark as ready for pickup"],
-    ["delivering", "Mark as delivering", "Mark as delivering"],
-    ["completed", "Mark as delivered", "Mark as picked up"],
-    ["cancelled", "Mark as cancelled", "Mark as cancelled"],
-  ])("labels %s as %s / %s", (status, deliveryLabel, pickupLabel) => {
-    expect(getStatusActionLabel(status, DeliveryType.DELIVERY)).toBe(deliveryLabel);
-    expect(getStatusActionLabel(status, DeliveryType.PICKUP)).toBe(pickupLabel);
+    ["confirmed", "status.action.confirm", "status.action.confirm"],
+    ["preparing", "status.action.prepare", "status.action.prepare"],
+    ["ready_for_delivery", "status.action.ready", "status.action.readyForPickup"],
+    ["delivering", "status.action.deliver", "status.action.deliver"],
+    ["completed", "status.action.complete", "status.action.pickedUp"],
+    ["cancelled", "status.action.cancel", "status.action.cancel"],
+  ])("labels %s as %s / %s", (status, deliveryKey, pickupKey) => {
+    expect(getStatusActionLabelKey(status, DeliveryType.DELIVERY)).toBe(deliveryKey);
+    expect(getStatusActionLabelKey(status, DeliveryType.PICKUP)).toBe(pickupKey);
   });
 });
 

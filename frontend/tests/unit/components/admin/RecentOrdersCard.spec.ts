@@ -6,7 +6,6 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import RecentOrdersCard from "@/components/admin/RecentOrdersCard.vue";
 import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
-import { DELETED_USER_LABEL, UNKNOWN_USER_LABEL } from "@/utils/constants/user.constants";
 
 const order = (id: string, userId: string | null, overrides: Partial<Order> = {}): Order =>
   ({ id, userId, finalPrice: 24.5, status: "pending", ...overrides }) as Order;
@@ -44,8 +43,8 @@ describe("RecentOrdersCard", () => {
   });
 
   it.each([
-    ["a deleted user", null, new Map<string, User | null>(), DELETED_USER_LABEL],
-    ["a user that failed to load", "u9", new Map([["u9", null]]), UNKNOWN_USER_LABEL],
+    ["a deleted user", null, new Map<string, User | null>(), "Deleted user"],
+    ["a user that failed to load", "u9", new Map([["u9", null]]), "Unknown customer"],
   ])("labels %s", (_label, userId, customers, expected) => {
     const wrapper = setup({ orders: [order("o1", userId)], customers });
 

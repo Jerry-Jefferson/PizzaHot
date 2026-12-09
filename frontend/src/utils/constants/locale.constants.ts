@@ -10,5 +10,3 @@ export const LOCALE_OPTIONS: readonly LocaleOption[] = [
   { value: "en", label: "English", code: "EN" },
   { value: "de", label: "Deutsch", code: "DE" },
 ];
-
-export const LANGUAGE_MENU_LABEL = "Language";

@@ -2,6 +2,7 @@
 import { storeToRefs } from "pinia";
 import Drawer from "primevue/drawer";
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
 import AdminSidebar from "@/components/layout/AdminSidebar.vue";
@@ -14,6 +15,7 @@ import { useLocaleStore } from "@/stores/locale";
 import { PENDING_ORDERS_REFETCH_MS } from "@/utils/constants/order.constants";
 
 const route = useRoute();
+const { t } = useI18n();
 const { user } = storeToRefs(useAuthStore());
 const { signOut } = useSignOut();
 
@@ -28,7 +30,7 @@ const { locale } = storeToRefs(localeStore);
 const isDrawerOpen = ref(false);
 
 const currentRouteName = computed(() => (typeof route.name === "string" ? route.name : undefined));
-const title = computed(() => route.meta.title ?? "Admin");
+const title = computed(() => t(route.meta.titleKey ?? "nav.admin"));
 </script>
 
 <template>

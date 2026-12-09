@@ -12,8 +12,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
-    "lint": "eslint . --max-warnings=0",
-    "lint:fix": "eslint . --fix",
+    "lint": "eslint . --max-warnings=0 && npm run lint:i18n",
+    "lint:fix": "eslint . --fix && npm run lint:i18n",
+    "lint:i18n": "eslint --config eslint.i18n.config.ts src --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -26,10 +27,12 @@
     "primeicons": "^8.0.2",
     "primevue": "^5.0.4",
     "vue": "^3.5.42",
+    "vue-i18n": "^11.4.26",
     "vue-router": "^5.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@intlify/eslint-plugin-vue-i18n": "^4.5.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/node24": "^24.0.5",
     "@types/jsdom": "^30.0.0",
@@ -47,6 +50,7 @@
     "globals": "^17.14.0",
     "jiti": "^2.7.0",
     "jsdom": "^30.0.1",
+    "jsonc-eslint-parser": "^3.3.2",
     "npm-run-all2": "^9.0.3",
     "prettier": "3.9.6",
     "tailwindcss": "^4.3.5",

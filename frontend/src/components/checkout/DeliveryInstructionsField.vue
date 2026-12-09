@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseFormField from "@/components/base/BaseFormField.vue";
 import BaseTextarea from "@/components/base/BaseTextarea.vue";
@@ -18,17 +19,20 @@ interface DeliveryInstructionsFieldEmits {
 const { delivery, error } = defineProps<DeliveryInstructionsFieldProps>();
 const emit = defineEmits<DeliveryInstructionsFieldEmits>();
 
+const { t } = useI18n();
+
 const model = defineModel<string>({ required: true });
 
+const isDelivery = computed(() => delivery === DeliveryType.DELIVERY);
 const label = computed(() =>
-  delivery === DeliveryType.DELIVERY
-    ? "Delivery instructions (optional)"
-    : "Notes for pickup (optional)"
+  isDelivery.value
+    ? t("checkout.instructions.deliveryLabel")
+    : t("checkout.instructions.pickupLabel")
 );
 const placeholder = computed(() =>
-  delivery === DeliveryType.DELIVERY
-    ? "Gate code, floor, leave at the door…"
-    : "Anything we should know?"
+  isDelivery.value
+    ? t("checkout.instructions.deliveryPlaceholder")
+    : t("checkout.instructions.pickupPlaceholder")
 );
 </script>
 

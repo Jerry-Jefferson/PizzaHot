@@ -6,10 +6,13 @@ import { createMemoryHistory, createRouter } from "vue-router";
 
 import { routes } from "@/router/routes";
 import * as ordersApi from "@/services/api/orders";
+import type { Locale } from "@/types/locale.types";
 import type { Order, OrderStatus } from "@/types/order.types";
 import type { Paginated } from "@/types/pagination.types";
 import { MY_ORDERS_PAGE_SIZE, ORDER_POLL_INTERVAL_MS } from "@/utils/constants/order.constants";
 import MyOrdersView from "@/views/MyOrdersView.vue";
+
+import { createTestI18n } from "../helpers/i18n";
 
 vi.mock("@/services/api/orders", () => ({ listMyOrders: vi.fn(), getMyOrder: vi.fn() }));
 
@@ -34,13 +37,13 @@ const pageOf = (orders: Order[], totalPages = 1): Paginated<Order> => ({
 
 let wrapper: VueWrapper | undefined;
 
-async function setup(path = "/my-orders") {
+async function setup(path = "/my-orders", locale: Locale = "en") {
   const pinia = createPinia();
   setActivePinia(pinia);
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   wrapper = mount(MyOrdersView, {
-    global: { plugins: [pinia, router, PrimeVue] },
+    global: { plugins: [pinia, router, PrimeVue, createTestI18n(locale)] },
   });
   await flushPromises();
   return { wrapper, router };
@@ -128,5 +131,15 @@ describe("MyOrdersView", () => {
     await vi.advanceTimersByTimeAsync(ORDER_POLL_INTERVAL_MS * 2);
 
     expect(ordersApi.listMyOrders).toHaveBeenCalledTimes(1);
+  });
+
+  describe("in German", () => {
+    it("translates the heading and the empty state", async () => {
+      vi.mocked(ordersApi.listMyOrders).mockResolvedValue(pageOf([]));
+      const { wrapper } = await setup("/my-orders", "de");
+
+      expect(wrapper.get("h1").text()).toBe("Meine Bestellungen");
+      expect(wrapper.get("[data-test='orders-empty']").text()).toContain("Noch keine Bestellungen");
+    });
   });
 });

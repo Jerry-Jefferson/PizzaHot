@@ -1,5 +1,9 @@
+import type { MessageKey } from "@/locales/en";
+import type { Locale } from "@/types/locale.types";
 import { DiscountMode, type Promocode, type PromocodeState } from "@/types/promocode.types";
-import { formatWholePrice } from "@/utils/format";
+import { formatPercent, formatWholePrice } from "@/utils/format";
+
+type Translate = (key: MessageKey, params: Record<string, string>) => string;
 
 export function getPromocodeState(
   promocode: Pick<Promocode, "deletedAt" | "validTill">,
@@ -11,10 +15,16 @@ export function getPromocodeState(
   return new Date(promocode.validTill).getTime() < now.getTime() ? "expired" : "active";
 }
 
-export function formatDiscount(promocode: Pick<Promocode, "discount" | "discountMode">): string {
-  return promocode.discountMode === DiscountMode.PERCENTAGE
-    ? `${String(promocode.discount)}% off`
-    : `${formatWholePrice(promocode.discount)} off`;
+export function formatDiscount(
+  promocode: Pick<Promocode, "discount" | "discountMode">,
+  locale: Locale,
+  t: Translate
+): string {
+  const amount =
+    promocode.discountMode === DiscountMode.PERCENTAGE
+      ? formatPercent(promocode.discount, locale)
+      : formatWholePrice(promocode.discount, locale);
+  return t("admin.promocodes.discountOff", { amount });
 }
 
 export function startOfTomorrow(now: Date = new Date()): Date {

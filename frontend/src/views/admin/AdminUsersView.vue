@@ -2,6 +2,7 @@
 import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import AdminOrderDetailsModal from "@/components/admin/AdminOrderDetailsModal.vue";
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -15,6 +16,7 @@ import BaseInput from "@/components/base/BaseInput.vue";
 import BasePagination from "@/components/base/BasePagination.vue";
 import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import { useAppToast } from "@/composables/common/useAppToast";
+import { useFormat } from "@/composables/common/useFormat";
 import { usePagedList } from "@/composables/common/usePagedList";
 import { useSearchPageQuery } from "@/composables/common/useSearchPageQuery";
 import { useOrderDetails } from "@/composables/orders/useOrderDetails";
@@ -22,10 +24,13 @@ import { useUserOrdersStore } from "@/stores/user-orders";
 import { useUsersStore } from "@/stores/users";
 import type { User } from "@/types/user.types";
 import { ROLE_META } from "@/utils/constants/user.constants";
-import { formatDate, pluralize } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
 import { getUserDisplayName } from "@/utils/user";
+
+const { formatDate } = useFormat();
+
+const { t } = useI18n();
 
 const { showError } = useAppToast();
 const { searchInput, search, page, clearSearch } = useSearchPageQuery();
@@ -53,7 +58,7 @@ const subtitle = computed(() => {
   if (total === null) {
     return undefined;
   }
-  return `${String(total)} registered ${pluralize(total, "customer")}`;
+  return t("admin.users.totalCount", total);
 });
 
 const selectedUser = ref<User | null>(null);
@@ -86,22 +91,22 @@ async function loadMoreOrders(): Promise<void> {
   try {
     await userOrders.fetchMore();
   } catch (error) {
-    showError(error, "Couldn't load more orders");
+    showError(error, t("admin.users.loadMoreError"));
   }
 }
 </script>
 
 <template>
   <section class="flex flex-col gap-6">
-    <AdminPageHeader title="Users" :subtitle="subtitle" />
+    <AdminPageHeader :title="t('admin.users.title')" :subtitle="subtitle" />
 
     <div class="max-w-md">
       <BaseInput
         v-model="searchInput"
         type="search"
         icon="pi pi-search"
-        placeholder="Search by name…"
-        aria-label="Search users by name"
+        :placeholder="t('admin.users.searchPlaceholder')"
+        :aria-label="t('admin.users.searchLabel')"
         :class="{ 'border-primary/40': searchInput.trim() }"
       />
     </div>
@@ -109,17 +114,17 @@ async function loadMoreOrders(): Promise<void> {
     <BaseEmptyState
       v-if="hasLoadError"
       icon="pi pi-exclamation-circle"
-      title="Couldn't load users"
-      description="Please check your connection and try again."
+      :title="t('admin.users.loadError')"
+      :description="t('common.loadErrorDescription')"
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="loadUsers" />
+        <BaseButton variant="secondary" :label="t('common.retry')" @click="loadUsers" />
       </template>
     </BaseEmptyState>
 
     <template v-else>
       <AdminTable :rows="users" data-key="id" :loading="isPending">
-        <Column header="User">
+        <Column :header="t('admin.users.columns.user')">
           <template #body="{ data }: { data: User }">
             <div class="flex items-center gap-3">
               <BaseAvatar
@@ -135,30 +140,30 @@ async function loadMoreOrders(): Promise<void> {
             </div>
           </template>
         </Column>
-        <Column header="Email">
+        <Column :header="t('admin.users.columns.email')">
           <template #body="{ data }: { data: User }">
             <span class="text-muted-foreground" data-test="user-email">{{ data.email }}</span>
           </template>
         </Column>
-        <Column header="Role">
+        <Column :header="t('admin.users.columns.role')">
           <template #body="{ data }: { data: User }">
             <BaseStatusBadge :tone="ROLE_META[data.role].tone" data-test="user-role">
-              {{ ROLE_META[data.role].label }}
+              {{ t(ROLE_META[data.role].labelKey) }}
             </BaseStatusBadge>
           </template>
         </Column>
-        <Column header="Verified">
+        <Column :header="t('admin.users.columns.verified')">
           <template #body="{ data }: { data: User }">
             <BaseStatusBadge
               :tone="data.isEmailVerified ? 'success' : 'processing'"
               dot
               data-test="user-verified"
             >
-              {{ data.isEmailVerified ? "Verified" : "Not verified" }}
+              {{ data.isEmailVerified ? t("admin.users.verified") : t("admin.users.notVerified") }}
             </BaseStatusBadge>
           </template>
         </Column>
-        <Column header="Member since">
+        <Column :header="t('admin.users.columns.memberSince')">
           <template #body="{ data }: { data: User }">
             <span class="whitespace-nowrap text-muted-foreground">
               {{ formatDate(data.createdAt) }}
@@ -178,14 +183,18 @@ async function loadMoreOrders(): Promise<void> {
           <BaseEmptyState
             v-if="search"
             icon="pi pi-search"
-            :title="`No users match “${search}”`"
-            description="Search matches first and last names."
+            :title="t('admin.users.noMatchesTitle', { search })"
+            :description="t('admin.users.noMatchesDescription')"
           >
             <template #actions>
-              <BaseButton variant="secondary" label="Clear search" @click="clearSearch" />
+              <BaseButton
+                variant="secondary"
+                :label="t('admin.common.clearSearch')"
+                @click="clearSearch"
+              />
             </template>
           </BaseEmptyState>
-          <BaseEmptyState v-else icon="pi pi-users" title="No users yet" />
+          <BaseEmptyState v-else icon="pi pi-users" :title="t('admin.users.emptyTitle')" />
         </template>
       </AdminTable>
 

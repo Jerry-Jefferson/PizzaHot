@@ -1,10 +1,10 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { Inject, Injectable, HttpStatus } from "@nestjs/common";
 import type { ClientProxy } from "@nestjs/microservices";
 import { CART_REPOSITORY, CART_ITEMS_REPOSITORY } from "../../libs/database/tokens.ts";
 import type { ICartRepository } from "./cart.types.ts";
 import type { ICartItemsRepository } from "./cart.types.ts";
 import { PROMOCODE_CLIENT } from "../../libs/messaging/tokens.constant.ts";
-import { RPC } from "../../libs/contracts/index.ts";
+import { ERROR_CODES, RPC } from "../../libs/contracts/index.ts";
 import type { AvailablePromocode } from "../../libs/contracts/index.ts";
 import { rpc } from "../../libs/messaging/rpc.util.ts";
 import { PizzaSnapshotRepository } from "./snapshots/pizza-snapshot.repository.ts";
@@ -13,6 +13,7 @@ import { Cart } from "./cart.entity.ts";
 import { MAX_PIZZA_QUANTITY } from "../../libs/contracts/order-limit.constant.ts";
 import { priceCart } from "../../libs/price-calculation/price-calculation.ts";
 import { CartItemResponseDto } from "./cart-items/dto/cart-item-response.dto.ts";
+import { DomainException } from "../../libs/errors/index.ts";
 
 @Injectable()
 export class CartService {
@@ -46,7 +47,11 @@ export class CartService {
     const cart = await this.cartRepository.findOrCreate(userId);
 
     if (cart.promocodeId) {
-      throw new BadRequestException("Only one promocode can be applied to the cart");
+      throw new DomainException(
+        HttpStatus.BAD_REQUEST,
+        ERROR_CODES.CART_PROMOCODE_LIMIT,
+        "Only one promocode can be applied to the cart"
+      );
     }
 
     cart.promocodeId = promocode.id;
@@ -66,11 +71,15 @@ export class CartService {
     const cart = await this.cartRepository.findByUserId(userId);
 
     if (!cart) {
-      throw new NotFoundException("Cart not found");
+      throw new DomainException(HttpStatus.NOT_FOUND, ERROR_CODES.CART_NOT_FOUND, "Cart not found");
     }
 
     if (!cart.promocodeId) {
-      throw new NotFoundException("No promocode applied to cart");
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.CART_PROMOCODE_NOT_APPLIED,
+        "No promocode applied to cart"
+      );
     }
 
     this.detachPromocode(cart);
@@ -86,7 +95,12 @@ export class CartService {
     const snapshot = await this.pizzaSnapshots.findById(pizzaId);
 
     if (!snapshot || !snapshot.isAvailable) {
-      throw new NotFoundException("Pizza not found");
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.PIZZA_NOT_FOUND,
+        "Pizza not found",
+        { pizzaId }
+      );
     }
 
     const cart = await this.cartRepository.findOrCreate(userId);
@@ -97,8 +111,11 @@ export class CartService {
       const newQuantity = existingItem.quantity + quantity;
 
       if (newQuantity > MAX_PIZZA_QUANTITY) {
-        throw new BadRequestException(
-          `Quantity cannot exceed ${MAX_PIZZA_QUANTITY} (current: ${existingItem.quantity})`
+        throw new DomainException(
+          HttpStatus.BAD_REQUEST,
+          ERROR_CODES.CART_QUANTITY_LIMIT,
+          `Quantity cannot exceed ${MAX_PIZZA_QUANTITY} (current: ${existingItem.quantity})`,
+          { max: MAX_PIZZA_QUANTITY, current: existingItem.quantity }
         );
       }
 
@@ -122,7 +139,11 @@ export class CartService {
     const cartItem = await this.cartItemsRepository.findByCartAndPizza(cartId, pizzaId);
 
     if (!cartItem) {
-      throw new NotFoundException("Pizza not found in cart");
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.CART_ITEM_NOT_FOUND,
+        "Pizza not found in cart"
+      );
     }
 
     return CartItemResponseDto.fromEntity(cartItem);
@@ -136,13 +157,17 @@ export class CartService {
     const cart = await this.cartRepository.findByUserId(userId);
 
     if (!cart) {
-      throw new NotFoundException("Cart not found");
+      throw new DomainException(HttpStatus.NOT_FOUND, ERROR_CODES.CART_NOT_FOUND, "Cart not found");
     }
 
     const cartItem = await this.cartItemsRepository.findByCartAndPizza(cart.id, pizzaId);
 
     if (!cartItem) {
-      throw new NotFoundException("Pizza not found in cart");
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.CART_ITEM_NOT_FOUND,
+        "Pizza not found in cart"
+      );
     }
 
     const clampedQuantity = Math.max(0, quantity);
@@ -154,7 +179,12 @@ export class CartService {
     }
 
     if (clampedQuantity > MAX_PIZZA_QUANTITY) {
-      throw new BadRequestException(`Quantity cannot exceed ${MAX_PIZZA_QUANTITY}`);
+      throw new DomainException(
+        HttpStatus.BAD_REQUEST,
+        ERROR_CODES.CART_QUANTITY_LIMIT,
+        `Quantity cannot exceed ${MAX_PIZZA_QUANTITY}`,
+        { max: MAX_PIZZA_QUANTITY }
+      );
     }
 
     cartItem.quantity = clampedQuantity;
@@ -167,13 +197,17 @@ export class CartService {
     const cart = await this.cartRepository.findByUserId(userId);
 
     if (!cart) {
-      throw new NotFoundException("Cart not found");
+      throw new DomainException(HttpStatus.NOT_FOUND, ERROR_CODES.CART_NOT_FOUND, "Cart not found");
     }
 
     const removed = await this.cartItemsRepository.removeByCartAndPizza(cart.id, pizzaId);
 
     if (!removed) {
-      throw new NotFoundException("Pizza not found in cart");
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.CART_ITEM_NOT_FOUND,
+        "Pizza not found in cart"
+      );
     }
   }
 

@@ -244,7 +244,9 @@ describe("promocodes store", () => {
 
     it("restores and retries once when an inactive code is switched on", async () => {
       vi.mocked(promocodesApi.updatePromocode)
-        .mockRejectedValueOnce(new ApiError("Promocode not found", { status: 404 }))
+        .mockRejectedValueOnce(
+          new ApiError("Promocode not found", { status: 404, code: "PROMOCODE_NOT_FOUND" })
+        )
         .mockResolvedValueOnce(promocode("c1"));
       const store = usePromocodesStore();
 
@@ -258,7 +260,10 @@ describe("promocodes store", () => {
     });
 
     it("does not restore an inactive code that stays switched off", async () => {
-      const notFound = new ApiError("Promocode not found", { status: 404 });
+      const notFound = new ApiError("Promocode not found", {
+        status: 404,
+        code: "PROMOCODE_NOT_FOUND",
+      });
       vi.mocked(promocodesApi.updatePromocode).mockRejectedValue(notFound);
       const store = usePromocodesStore();
 
@@ -274,7 +279,10 @@ describe("promocodes store", () => {
     });
 
     it("does not switch the code when the PUT fails", async () => {
-      const taken = new ApiError("Promocode with this code already exists", { status: 409 });
+      const taken = new ApiError("Promocode with this code already exists", {
+        status: 409,
+        code: "PROMOCODE_CODE_TAKEN",
+      });
       vi.mocked(promocodesApi.updatePromocode).mockRejectedValue(taken);
       const store = usePromocodesStore();
 

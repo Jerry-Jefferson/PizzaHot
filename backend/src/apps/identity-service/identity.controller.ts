@@ -8,11 +8,13 @@ import { AuthService } from "./auth/auth.service.ts";
 import { UsersService } from "./users/users.service.ts";
 import type { SignUp } from "./auth/schemas/auth.schema.ts";
 import type { LoginDto } from "./auth/dto/login.dto.ts";
+import type { EmailVerificationResponseDto } from "./auth/dto/email-verification-response.dto.ts";
 import type { UpdateUserDto } from "./users/dto/update-user.dto.ts";
 import type { ChangePasswordDto } from "./users/dto/change-password.dto.ts";
 import { UserResponseDto } from "./users/dto/user-response.dto.ts";
 import { PaginatedResponseDto } from "../../libs/pagination/paginated-response.dto.ts";
 import type { Role } from "../../libs/auth/auth.constant.ts";
+import type { Locale } from "../../libs/contracts/index.ts";
 
 @Controller()
 export class IdentityMessagesController {
@@ -34,7 +36,7 @@ export class IdentityMessagesController {
   }
 
   @MessagePattern(RPC.identity.verifyEmail)
-  async verifyEmail(@Payload() payload: { token: string }): Promise<{ message: string }> {
+  async verifyEmail(@Payload() payload: { token: string }): Promise<EmailVerificationResponseDto> {
     const user = await this.auth.validateVerificationToken(payload.token);
     const result = await this.auth.verifyEmailAccept(payload.token);
 
@@ -45,7 +47,7 @@ export class IdentityMessagesController {
   }
 
   @MessagePattern(RPC.identity.declineEmail)
-  declineEmail(@Payload() payload: { token: string }): Promise<{ message: string }> {
+  declineEmail(@Payload() payload: { token: string }): Promise<EmailVerificationResponseDto> {
     return this.auth.verifyEmailDecline(payload.token);
   }
 
@@ -75,6 +77,11 @@ export class IdentityMessagesController {
   @MessagePattern(RPC.identity.setImage)
   setImage(@Payload() payload: { userId: string; imagePath: string }): Promise<UserResponseDto> {
     return this.users.setImagePath(payload.userId, payload.imagePath);
+  }
+
+  @MessagePattern(RPC.identity.setLocale)
+  setLocale(@Payload() payload: { userId: string; locale: Locale }): Promise<UserResponseDto> {
+    return this.users.setLocale(payload.userId, payload.locale);
   }
 
   @MessagePattern(RPC.identity.setRole)

@@ -70,6 +70,7 @@ export const usePizzasStore = defineStore("pizzas", () => {
 | Naming | A store with one resource uses plain `items`/`isLoading`/`error`; a store with several prefixes each resource (`page`/`isListLoading`/`listError`, `selected`/`isSelectedLoading`/`selectedError`). |
 | `$reset()` | Setup stores have none built in: hand-write it, restore every state ref, `cancel()` requests, clear timers, and call `registerStoreReset("<id>", $reset)` in setup. `auth.setAuthenticatedUser` calls `resetAllStores()` when the user identity changes (sign-out, 401, account deletion, user switch). `tests/unit/stores/all-stores-reset.spec.ts` checks every store; add new stores to it. |
 | Session leaks | Writes after an `await` that `createLatestRequest` doesn't cover capture a `session` object that `$reset()` replaces (`stores/cart.ts`, `stores/ingredients.ts`). |
+| Text | Stores hold no translated text: keep raw `ApiError`s in error state and enum values in data; views translate them (`getErrorMessage`, `t(meta.labelKey)`), so a language switch re-renders without a refetch. |
 | Cross-store imports | Only towards `auth` (e.g. `cart` reads `auth.isAuthenticated`). `auth` imports no other store. |
 
 ## Using a store from a view

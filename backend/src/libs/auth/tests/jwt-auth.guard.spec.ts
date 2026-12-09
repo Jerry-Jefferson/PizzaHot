@@ -1,10 +1,12 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { ExecutionContext, UnauthorizedException } from "@nestjs/common";
+import { ExecutionContext, HttpStatus } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
 import { JwtAuthGuard } from "../guards/jwt-auth.guard.ts";
 import { COOKIE_NAME, Role } from "../auth.constant.ts";
 import type { JwtPayload } from "../jwt-payload.schema.ts";
+import { ERROR_CODES } from "../../contracts/error-codes.constant.ts";
+import { domainError } from "../../mocks/domain-error.mock.ts";
 
 interface FakeRequest {
   headers: { authorization?: string };
@@ -93,15 +95,17 @@ describe("JwtAuthGuard", () => {
   });
 
   it("refuses when no token is supplied", async () => {
-    await expect(guard.canActivate(contextFor({ headers: {} }))).rejects.toThrow(
-      new UnauthorizedException("Missing authentication token")
+    await expect(guard.canActivate(contextFor({ headers: {} }))).rejects.toMatchObject(
+      domainError(HttpStatus.UNAUTHORIZED, ERROR_CODES.AUTH_TOKEN_MISSING)
     );
   });
 
   it("ignores an Authorization header with a different scheme", async () => {
     const request: FakeRequest = { headers: { authorization: "Basic abc123" } };
 
-    await expect(guard.canActivate(contextFor(request))).rejects.toThrow(UnauthorizedException);
+    await expect(guard.canActivate(contextFor(request))).rejects.toMatchObject(
+      domainError(HttpStatus.UNAUTHORIZED, ERROR_CODES.AUTH_TOKEN_MISSING)
+    );
   });
 
   it("refuses a token the signature check rejects", async () => {
@@ -109,8 +113,8 @@ describe("JwtAuthGuard", () => {
 
     const request: FakeRequest = { headers: { authorization: "Bearer stale" } };
 
-    await expect(guard.canActivate(contextFor(request))).rejects.toThrow(
-      new UnauthorizedException("Invalid or expired token")
+    await expect(guard.canActivate(contextFor(request))).rejects.toMatchObject(
+      domainError(HttpStatus.UNAUTHORIZED, ERROR_CODES.AUTH_TOKEN_INVALID)
     );
   });
 
@@ -127,8 +131,8 @@ describe("JwtAuthGuard", () => {
 
     const request: FakeRequest = { headers: { authorization: "Bearer shaped-wrong" } };
 
-    await expect(guard.canActivate(contextFor(request))).rejects.toThrow(
-      new UnauthorizedException("Token claims are not recognised")
+    await expect(guard.canActivate(contextFor(request))).rejects.toMatchObject(
+      domainError(HttpStatus.UNAUTHORIZED, ERROR_CODES.AUTH_TOKEN_INVALID)
     );
     expect(request.user).toBeUndefined();
   });

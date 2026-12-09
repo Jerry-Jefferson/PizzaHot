@@ -1,0 +1,11 @@
+{
+  "user": {
+    "deleted": "Gelöschter Benutzer",
+    "unknown": "Unbekannter Kunde",
+    "administrator": "Administrator",
+    "emailHint": {
+      "customer": "Die E-Mail-Adresse kann nicht geändert werden",
+      "admin": "Wende dich an den technischen Support, um die Admin-E-Mail-Adresse zu ändern."
+    }
+  }
+}

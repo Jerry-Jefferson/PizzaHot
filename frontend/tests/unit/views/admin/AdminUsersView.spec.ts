@@ -10,6 +10,7 @@ import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
 import { routes } from "@/router/routes";
 import * as ordersApi from "@/services/api/orders";
 import * as usersApi from "@/services/api/users";
+import type { Locale } from "@/types/locale.types";
 import type { Order } from "@/types/order.types";
 import type { PaginationQuery } from "@/types/pagination.types";
 import type { User, UserListQuery } from "@/types/user.types";
@@ -17,6 +18,8 @@ import { CUSTOMER_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";
 import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import { ADMIN_USERS_PAGE_SIZE } from "@/utils/constants/user.constants";
 import AdminUsersView from "@/views/admin/AdminUsersView.vue";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 vi.mock("@/services/api/users", () => ({ listUsers: vi.fn(), getUser: vi.fn() }));
 
@@ -37,6 +40,7 @@ const user = (id: string, overrides: Partial<User> = {}): User => ({
   gender: null,
   image: null,
   isEmailVerified: true,
+  locale: "en",
   createdAt: "2025-03-14T09:00:00.000Z",
   updatedAt: "2025-03-14T09:00:00.000Z",
   ...overrides,
@@ -116,7 +120,7 @@ function serveCustomerOrders(): void {
 
 let wrapper: VueWrapper | undefined;
 
-async function setup(path = "/admin/users") {
+async function setup(path = "/admin/users", locale: Locale = "en") {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   const Host = defineComponent({
@@ -125,7 +129,7 @@ async function setup(path = "/admin/users") {
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [createPinia(), router, PrimeVue, ConfirmationService],
+      plugins: [createPinia(), router, PrimeVue, ConfirmationService, createTestI18n(locale)],
     },
   });
   await flushPromises();
@@ -355,6 +359,22 @@ describe("AdminUsersView", () => {
         profile()?.querySelector("[data-test='customer-order'] [data-test='order-status']")
           ?.textContent
       ).toBe("Confirmed");
+    });
+  });
+
+  describe("in German", () => {
+    it("translates the roles, the verification badges and the join date", async () => {
+      const { wrapper } = await setup("/admin/users", "de");
+
+      expect(cells(wrapper, "user-role")[0]).toBe("Kunde");
+      expect(cells(wrapper, "user-verified").slice(0, 2)).toEqual([
+        "Verifiziert",
+        "Nicht verifiziert",
+      ]);
+      expect(wrapper.text()).toContain("14. März 2025");
+      expect(wrapper.find("input[type='search']").attributes("placeholder")).toBe(
+        "Nach Name suchen…"
+      );
     });
   });
 });

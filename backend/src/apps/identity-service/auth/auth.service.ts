@@ -1,18 +1,20 @@
 import crypto from "crypto";
-import { BadRequestException, Injectable, Logger, UnauthorizedException } from "@nestjs/common";
+import { Injectable, Logger, HttpStatus } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import bcrypt from "bcrypt";
 import { UserResponseDto } from "../users/dto/user-response.dto.ts";
 import { User } from "../users/user.entity.ts";
 import { UsersService } from "../users/users.service.ts";
 import { LoginDto } from "./dto/login.dto.ts";
+import { EmailVerificationResponseDto } from "./dto/email-verification-response.dto.ts";
 import type { SignUp } from "./schemas/auth.schema.ts";
 import { JwtPayload } from "../../../libs/auth/jwt-payload.schema.ts";
 import { Inject } from "@nestjs/common";
 import type { ClientProxy } from "@nestjs/microservices";
-import { EVENTS } from "../../../libs/contracts/index.ts";
+import { ERROR_CODES, EVENTS, SUCCESS_CODES } from "../../../libs/contracts/index.ts";
 import type { UserRegisteredEvent } from "../../../libs/contracts/index.ts";
 import { EVENTS_CLIENT } from "../../../libs/messaging/tokens.constant.ts";
+import { DomainException } from "../../../libs/errors/index.ts";
 
 @Injectable()
 export class AuthService {
@@ -35,6 +37,7 @@ export class AuthService {
       name: dto.name,
       surname: dto.surname,
       gender: dto.gender,
+      locale: dto.locale,
       isEmailVerified: false,
       verificationToken: rawToken,
       verificationTokenExpiresAt: expiresAt,
@@ -46,6 +49,7 @@ export class AuthService {
       userId: user.id,
       email: user.email,
       name: user.name,
+      locale: user.locale,
       verificationToken: rawToken,
     };
 
@@ -62,12 +66,20 @@ export class AuthService {
 
   async validateVerificationToken(token: string): Promise<User> {
     if (!token || typeof token !== "string" || token.trim() === "") {
-      throw new BadRequestException("Invalid or expired verification token");
+      throw new DomainException(
+        HttpStatus.BAD_REQUEST,
+        ERROR_CODES.AUTH_INVALID_VERIFICATION_TOKEN,
+        "Invalid or expired verification token"
+      );
     }
 
     const user = await this.usersService.findByVerificationToken(token);
     if (!user) {
-      throw new BadRequestException("Invalid or expired verification token");
+      throw new DomainException(
+        HttpStatus.BAD_REQUEST,
+        ERROR_CODES.AUTH_INVALID_VERIFICATION_TOKEN,
+        "Invalid or expired verification token"
+      );
     }
 
     if (user.verificationTokenExpiresAt && user.verificationTokenExpiresAt < new Date()) {
@@ -75,13 +87,17 @@ export class AuthService {
         verificationToken: null,
         verificationTokenExpiresAt: null,
       });
-      throw new BadRequestException("Invalid or expired verification token");
+      throw new DomainException(
+        HttpStatus.BAD_REQUEST,
+        ERROR_CODES.AUTH_INVALID_VERIFICATION_TOKEN,
+        "Invalid or expired verification token"
+      );
     }
 
     return user;
   }
 
-  async verifyEmailAccept(token: string): Promise<{ message: string }> {
+  async verifyEmailAccept(token: string): Promise<EmailVerificationResponseDto> {
     const user = await this.validateVerificationToken(token);
 
     await this.usersService.updateVerificationStatus(user.id, {
@@ -92,10 +108,13 @@ export class AuthService {
 
     this.logger.log(`User email verified: ${user.email} (id: ${user.id})`);
 
-    return { message: "Email successfully verified" };
+    return new EmailVerificationResponseDto(
+      SUCCESS_CODES.EMAIL_VERIFIED,
+      "Email successfully verified"
+    );
   }
 
-  async verifyEmailDecline(token: string): Promise<{ message: string }> {
+  async verifyEmailDecline(token: string): Promise<EmailVerificationResponseDto> {
     const user = await this.validateVerificationToken(token);
 
     await this.usersService.updateVerificationStatus(user.id, {
@@ -104,18 +123,29 @@ export class AuthService {
       verificationTokenExpiresAt: null,
     });
 
-    return { message: "Email verification request declined" };
+    return new EmailVerificationResponseDto(
+      SUCCESS_CODES.EMAIL_VERIFICATION_DECLINED,
+      "Email verification request declined"
+    );
   }
 
   async login(dto: LoginDto): Promise<{ token: string; user: UserResponseDto }> {
     const user = await this.usersService.findByEmail(dto.email);
     if (!user) {
-      throw new UnauthorizedException("Invalid email or password");
+      throw new DomainException(
+        HttpStatus.UNAUTHORIZED,
+        ERROR_CODES.AUTH_INVALID_CREDENTIALS,
+        "Invalid email or password"
+      );
     }
 
     const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!isPasswordValid) {
-      throw new UnauthorizedException("Invalid email or password");
+      throw new DomainException(
+        HttpStatus.UNAUTHORIZED,
+        ERROR_CODES.AUTH_INVALID_CREDENTIALS,
+        "Invalid email or password"
+      );
     }
 
     const token = this.generateToken(user);

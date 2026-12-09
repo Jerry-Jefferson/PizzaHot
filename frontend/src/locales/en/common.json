@@ -1,0 +1,41 @@
+{
+  "common": {
+    "language": "Language",
+    "languageCurrent": "Language: {code}",
+    "close": "Close",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "user": "User",
+    "nothingHereYet": "Nothing here yet",
+    "copyright": "© {year} {appName}. All rights reserved.",
+    "password": {
+      "show": "Show password",
+      "hide": "Hide password"
+    },
+    "quantity": {
+      "label": "Quantity",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {page}"
+    },
+    "saveChanges": "Save changes",
+    "remove": "Remove",
+    "apply": "Apply",
+    "add": "Add",
+    "retry": "Try again",
+    "total": "Total",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "each": "{price} each",
+    "loadErrorDescription": "Please check your connection and try again.",
+    "count": {
+      "orders": "{count} order | {count} orders",
+      "items": "{count} item | {count} items"
+    }
+  }
+}

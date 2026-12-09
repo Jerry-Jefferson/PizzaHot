@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 
 import LanguageSwitch from "@/components/layout/LanguageSwitch.vue";
@@ -19,6 +20,8 @@ interface AdminTopbarEmits {
 const { title, pendingCount, localeOptions } = defineProps<AdminTopbarProps>();
 const emit = defineEmits<AdminTopbarEmits>();
 const locale = defineModel<Locale>("locale", { required: true });
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -28,7 +31,7 @@ const locale = defineModel<Locale>("locale", { required: true });
     <button
       type="button"
       class="flex size-10 cursor-pointer items-center justify-center rounded-lg text-foreground hover:bg-muted lg:hidden"
-      aria-label="Open navigation"
+      :aria-label="t('nav.openNavigation')"
       @click="emit('openMenu')"
     >
       <i class="pi pi-bars" aria-hidden="true" />
@@ -43,7 +46,7 @@ const locale = defineModel<Locale>("locale", { required: true });
         class="inline-flex items-center gap-1.5 rounded-full bg-status-warning-bg px-3 py-1 text-xs font-medium text-status-warning-fg"
       >
         <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
-        {{ pendingCount }} pending
+        {{ t("nav.pendingOrders", { count: pendingCount }) }}
       </RouterLink>
     </div>
   </header>

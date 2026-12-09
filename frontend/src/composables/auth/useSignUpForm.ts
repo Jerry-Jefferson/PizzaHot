@@ -1,5 +1,6 @@
 import { email, helpers, required, sameAs } from "@vuelidate/validators";
 import { type ComputedRef, reactive, type Ref, toRef } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { useValidatedForm } from "@/composables/common/useValidatedForm";
 import type {
@@ -8,12 +9,10 @@ import type {
   SignUpFormValues,
   SignUpPayload,
 } from "@/types/auth.types";
-import { TOO_MANY_ATTEMPTS_MESSAGE } from "@/utils/constants/auth.constants";
+import { API_ERROR_CODES } from "@/utils/constants/error-code.constants";
 import { NAME_MAX } from "@/utils/constants/limits.constants";
-import { getErrorStatus } from "@/utils/errors";
+import { getErrorCode } from "@/utils/errors";
 import { passwordRuleValidators } from "@/utils/password-rules";
-
-export const EMAIL_TAKEN_MESSAGE = "An account with this email already exists";
 
 const SIGN_UP_FIELDS: readonly SignUpField[] = [
   "name",
@@ -37,6 +36,7 @@ interface SignUpForm {
 const fitsNameLength = (value: string): boolean => value.trim().length <= NAME_MAX;
 
 export function useSignUpForm(): SignUpForm {
+  const { t } = useI18n();
   const form = reactive<SignUpFormValues>({
     name: "",
     surname: "",
@@ -47,31 +47,31 @@ export function useSignUpForm(): SignUpForm {
 
   const rules = {
     name: {
-      required: helpers.withMessage("First name is required", required),
+      required: helpers.withMessage(() => t("validation.firstNameRequired"), required),
       maxLength: helpers.withMessage(
-        `First name must be at most ${String(NAME_MAX)} characters`,
+        () => t("validation.firstNameMaxLength", { max: NAME_MAX }),
         fitsNameLength
       ),
     },
     surname: {
-      required: helpers.withMessage("Last name is required", required),
+      required: helpers.withMessage(() => t("validation.lastNameRequired"), required),
       maxLength: helpers.withMessage(
-        `Last name must be at most ${String(NAME_MAX)} characters`,
+        () => t("validation.lastNameMaxLength", { max: NAME_MAX }),
         fitsNameLength
       ),
     },
     email: {
-      required: helpers.withMessage("Email is required", required),
-      email: helpers.withMessage("Please enter a valid email", email),
+      required: helpers.withMessage(() => t("validation.emailRequired"), required),
+      email: helpers.withMessage(() => t("validation.emailInvalid"), email),
     },
     password: {
-      required: helpers.withMessage("Password is required", required),
-      ...passwordRuleValidators(),
+      required: helpers.withMessage(() => t("validation.passwordRequired"), required),
+      ...passwordRuleValidators(t),
     },
     confirmPassword: {
-      required: helpers.withMessage("Please confirm your password", required),
+      required: helpers.withMessage(() => t("validation.confirmPasswordRequired"), required),
       sameAsPassword: helpers.withMessage(
-        "Passwords do not match",
+        () => t("validation.passwordsMismatch"),
         sameAs(toRef(form, "password"))
       ),
     },
@@ -94,11 +94,11 @@ export function useSignUpForm(): SignUpForm {
   }
 
   function applyServerError(error: unknown): void {
-    if (getErrorStatus(error) === 409) {
-      server.setFieldError("email", EMAIL_TAKEN_MESSAGE);
+    if (getErrorCode(error) === API_ERROR_CODES.USER_EMAIL_TAKEN) {
+      server.setFieldError("email", t("errors.api.userEmailTaken"));
       return;
     }
-    server.apply(error, { 429: TOO_MANY_ATTEMPTS_MESSAGE });
+    server.apply(error);
   }
 
   return {

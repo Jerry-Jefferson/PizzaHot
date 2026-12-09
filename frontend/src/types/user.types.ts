@@ -1,4 +1,5 @@
 import type { FormErrors } from "./form.types";
+import type { Locale } from "./locale.types";
 import type { PaginationQuery } from "./pagination.types";
 
 export const Role = {
@@ -24,6 +25,7 @@ export interface User {
   gender: Gender | null;
   image: string | null;
   isEmailVerified: boolean;
+  locale: Locale;
   createdAt: string;
   updatedAt: string;
 }

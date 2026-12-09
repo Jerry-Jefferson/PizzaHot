@@ -185,10 +185,13 @@ describe("users store", () => {
       expect(store.byId.get("u1")).toEqual(user("u1"));
     });
 
-    it.each([400, 404])(
+    it.each([
+      [400, "VALIDATION_FAILED"],
+      [404, "USER_NOT_FOUND"],
+    ])(
       "stores a user as null and does not retry it when the lookup fails with %s",
-      async (status) => {
-        vi.mocked(usersApi.getUser).mockRejectedValue(new ApiError("Not found", { status }));
+      async (status, code) => {
+        vi.mocked(usersApi.getUser).mockRejectedValue(new ApiError("Not found", { status, code }));
         const store = useUsersStore();
 
         await store.ensureUsers(["gone"]);
@@ -201,7 +204,9 @@ describe("users store", () => {
     );
 
     it("stores a user as null when the lookup fails temporarily", async () => {
-      vi.mocked(usersApi.getUser).mockRejectedValue(new ApiError("Server error", { status: 500 }));
+      vi.mocked(usersApi.getUser).mockRejectedValue(
+        new ApiError("Server error", { status: 500, code: "INTERNAL_ERROR" })
+      );
       const store = useUsersStore();
 
       await store.ensureUsers(["u1"]);

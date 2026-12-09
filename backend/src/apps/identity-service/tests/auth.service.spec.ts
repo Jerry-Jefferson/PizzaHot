@@ -1,5 +1,5 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { BadRequestException, UnauthorizedException } from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import bcrypt from "bcrypt";
 import type { ClientProxy } from "@nestjs/microservices";
@@ -8,7 +8,8 @@ import type { UsersService } from "../users/users.service.ts";
 import type { User } from "../users/user.entity.ts";
 import { Role } from "../../../libs/auth/auth.constant.ts";
 import { Gender } from "../users/constants/gender.constant.ts";
-import { EVENTS } from "../../../libs/contracts/index.ts";
+import { ERROR_CODES, EVENTS, SUCCESS_CODES } from "../../../libs/contracts/index.ts";
+import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
 
 function user(overrides: Partial<User> = {}): User {
   return {
@@ -19,6 +20,7 @@ function user(overrides: Partial<User> = {}): User {
     surname: "Ivanova",
     gender: Gender.FEMALE,
     image: null,
+    locale: "en",
     role: Role.USER,
     isEmailVerified: false,
     verificationToken: "raw-token",
@@ -74,6 +76,23 @@ describe("AuthService", () => {
           verificationToken: expect.any(String),
           verificationTokenExpiresAt: expect.any(Date),
         })
+      );
+    });
+
+    it("creates the account in the requested locale", async () => {
+      await service.register({ email: "anna@example.com", password: "Str0ng!", locale: "de" });
+
+      expect(users.create).toHaveBeenCalledWith(expect.objectContaining({ locale: "de" }));
+    });
+
+    it("announces the registration in the stored locale", async () => {
+      users.create.mockResolvedValue(user({ locale: "de" }));
+
+      await service.register({ email: "anna@example.com", password: "Str0ng!", locale: "de" });
+
+      expect(events.emit).toHaveBeenCalledWith(
+        EVENTS.userRegistered,
+        expect.objectContaining({ userId: "u1", locale: "de" })
       );
     });
 
@@ -145,8 +164,8 @@ describe("AuthService", () => {
     it("throws Unauthorized rather than NotFound", async () => {
       users.findByEmail.mockResolvedValue(null);
 
-      await expect(service.login({ email: "n@example.com", password: "x" })).rejects.toThrow(
-        UnauthorizedException
+      await expect(service.login({ email: "n@example.com", password: "x" })).rejects.toMatchObject(
+        domainError(HttpStatus.UNAUTHORIZED, ERROR_CODES.AUTH_INVALID_CREDENTIALS)
       );
     });
   });
@@ -156,14 +175,18 @@ describe("AuthService", () => {
       ["an empty string", ""],
       ["only spaces", "   "],
     ])("refuses %s", async (_label, token) => {
-      await expect(service.validateVerificationToken(token)).rejects.toThrow(BadRequestException);
+      await expect(service.validateVerificationToken(token)).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.AUTH_INVALID_VERIFICATION_TOKEN)
+      );
       expect(users.findByVerificationToken).not.toHaveBeenCalled();
     });
 
     it("refuses a token no user holds", async () => {
       users.findByVerificationToken.mockResolvedValue(null);
 
-      await expect(service.validateVerificationToken("nope")).rejects.toThrow(BadRequestException);
+      await expect(service.validateVerificationToken("nope")).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.AUTH_INVALID_VERIFICATION_TOKEN)
+      );
     });
 
     it("clears an expired token and refuses it", async () => {
@@ -171,7 +194,9 @@ describe("AuthService", () => {
         user({ verificationTokenExpiresAt: new Date(Date.now() - 60_000) })
       );
 
-      await expect(service.validateVerificationToken("stale")).rejects.toThrow(BadRequestException);
+      await expect(service.validateVerificationToken("stale")).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.AUTH_INVALID_VERIFICATION_TOKEN)
+      );
       expect(users.updateVerificationStatus).toHaveBeenCalledWith("u1", {
         verificationToken: null,
         verificationTokenExpiresAt: null,
@@ -188,6 +213,7 @@ describe("AuthService", () => {
   describe("verifyEmailAccept", () => {
     it("marks the address verified and burns the token", async () => {
       await expect(service.verifyEmailAccept("raw-token")).resolves.toEqual({
+        code: SUCCESS_CODES.EMAIL_VERIFIED,
         message: "Email successfully verified",
       });
 
@@ -202,6 +228,7 @@ describe("AuthService", () => {
   describe("verifyEmailDecline", () => {
     it("leaves the address unverified and burns the token", async () => {
       await expect(service.verifyEmailDecline("raw-token")).resolves.toEqual({
+        code: SUCCESS_CODES.EMAIL_VERIFICATION_DECLINED,
         message: "Email verification request declined",
       });
 

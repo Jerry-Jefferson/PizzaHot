@@ -1,4 +1,7 @@
+import type { MessageKey } from "@/locales/en";
+
 import type { FormErrors } from "./form.types";
+import type { Locale } from "./locale.types";
 import type { Gender, User } from "./user.types";
 
 export interface SignInPayload {
@@ -17,6 +20,7 @@ export interface SignUpPayload {
   name?: string;
   surname?: string;
   gender?: Gender;
+  locale?: Locale;
 }
 
 export interface SignUpFormValues {
@@ -42,6 +46,7 @@ export interface AuthResponse {
 
 export interface PasswordRule {
   id: string;
-  message: string;
+  messageKey: MessageKey;
+  params?: Record<string, number>;
   test: (password: string) => boolean;
 }

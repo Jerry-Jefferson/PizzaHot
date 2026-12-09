@@ -1,4 +1,5 @@
 import { storeToRefs } from "pinia";
+import { useI18n } from "vue-i18n";
 
 import { useAction } from "@/composables/common/useAction";
 import { useAppToast } from "@/composables/common/useAppToast";
@@ -16,6 +17,7 @@ interface ProfileSettings {
 }
 
 export function useProfileSettings(): ProfileSettings {
+  const { t } = useI18n();
   const auth = useAuthStore();
   const { user } = storeToRefs(auth);
   const { showSuccess } = useAppToast();
@@ -32,7 +34,7 @@ export function useProfileSettings(): ProfileSettings {
     }
     try {
       await updateProfile(personalInfo.toPayload());
-      showSuccess("Profile updated");
+      showSuccess(t("profile.personalInfo.updated"));
     } catch (error) {
       personalInfo.applyServerError(error);
     }
@@ -45,7 +47,7 @@ export function useProfileSettings(): ProfileSettings {
     try {
       await changePassword(passwordForm.toPayload());
       passwordForm.reset();
-      showSuccess("Password updated");
+      showSuccess(t("profile.password.updated"));
     } catch (error) {
       passwordForm.applyServerError(error);
     }

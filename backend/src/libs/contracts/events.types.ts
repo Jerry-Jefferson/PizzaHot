@@ -1,7 +1,10 @@
+import type { Locale } from "./locale.constant.ts";
+
 export interface UserRegisteredEvent {
   userId: string;
   email: string;
   name: string | null;
+  locale: Locale;
   verificationToken: string;
 }
 
@@ -14,6 +17,7 @@ export interface UserDeletedEvent {
   userId: string;
   email: string;
   name: string | null;
+  locale: Locale;
 }
 
 export interface PizzaUpsertedEvent {

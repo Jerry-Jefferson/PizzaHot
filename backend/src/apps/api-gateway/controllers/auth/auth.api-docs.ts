@@ -4,6 +4,7 @@ import { ApiAuth } from "../../../../libs/swagger/api-responses.decorator.ts";
 import { UserResponseDto } from "../../../identity-service/users/dto/user-response.dto.ts";
 import { AuthResponseDto } from "../../../identity-service/auth/dto/auth-response.dto.ts";
 import { LoginDto } from "../../../identity-service/auth/dto/login.dto.ts";
+import { EmailVerificationResponseDto } from "../../../identity-service/auth/dto/email-verification-response.dto.ts";
 import { SignupDto } from "../../../identity-service/auth/dto/signup.dto.ts";
 
 export const ApiSignupAuth = () =>
@@ -22,7 +23,11 @@ export const ApiVerifyEmailAcceptAuth = () =>
   applyDecorators(
     ApiOperation({ summary: "Accept email verification" }),
     ApiQuery({ name: "token", type: String, description: "Verification token", required: true }),
-    ApiResponse({ status: 200, description: "Email successfully verified" }),
+    ApiResponse({
+      status: 200,
+      description: "Email successfully verified",
+      type: EmailVerificationResponseDto,
+    }),
     ApiResponse({ status: 400, description: "Invalid or expired verification token" })
   );
 
@@ -30,7 +35,11 @@ export const ApiVerifyEmailDeclineAuth = () =>
   applyDecorators(
     ApiOperation({ summary: "Decline email verification" }),
     ApiQuery({ name: "token", type: String, description: "Verification token", required: true }),
-    ApiResponse({ status: 200, description: "Email verification request declined" }),
+    ApiResponse({
+      status: 200,
+      description: "Email verification request declined",
+      type: EmailVerificationResponseDto,
+    }),
     ApiResponse({ status: 400, description: "Invalid or expired verification token" })
   );
 

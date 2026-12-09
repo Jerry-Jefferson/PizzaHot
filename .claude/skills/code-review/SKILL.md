@@ -29,7 +29,8 @@ Paths are relative to `backend/src`. Work through the checklist top to bottom an
 ## Services (`apps/<service>/`)
 
 - Domain logic lives in the service, not in the `@MessagePattern` controller or the repository.
-- Throw NestJS exceptions (`NotFoundException`, `ConflictException`, `BadRequestException`, `UnauthorizedException`, …) — never a bare `Error`. `RpcExceptionFilter` carries them to the gateway.
+- Throw `DomainException(status, ERROR_CODES.X, message, params?)` (`libs/errors`) — never a bare `Error` or a bare Nest exception with English-only text. A new failure gets a new `ERROR_CODES` entry; dynamic values (ids, limits) go in `params`, not only in the message. `RpcExceptionFilter` carries code and params to the gateway. Flag a new code without `errors.api.*` / `validation.*` translations in both frontend locales.
+- User emails (`apps/notification-service/templates`) take their text from `templates/i18n/{en,de}.ts`, never inline English, and the event that triggers one carries the recipient's `locale`.
 - `private readonly logger = new Logger(XService.name)`; no `console.*`.
 - `events.emit(...)` is fire-and-forget and wrapped in `try/catch` + `logger.error`, so a broken broker never fails the main operation.
 - Unrecoverable anomalies (missing image, broken invariant) emit `EVENTS.criticalError`.
@@ -44,7 +45,7 @@ Paths are relative to `backend/src`. Work through the checklist top to bottom an
 
 ## Validation & pagination
 
-- Input is validated by a Zod 4 schema + `ZodValidationPipe` (`libs/validation`); schemas live in `apps/<service>/<feature>.schema.ts`, DTO classes in `apps/<service>/dto/`, and the gateway imports both from the owning service.
+- Input is validated by a Zod 4 schema + `ZodValidationPipe` (`libs/validation`); schemas live in `apps/<service>/<feature>.schema.ts`, DTO classes in `apps/<service>/dto/`, and the gateway imports both from the owning service. Every custom `.refine` carries `params: { code: VALIDATION_ISSUE_CODES.<x> }` (plus any values, e.g. `max`); without it the issue degrades to `validation.invalid`.
 - No manual shape checks in services — that's the pipe's job.
 - List endpoints accept `paginationSchema` and return `PaginatedResult<T>` / `PaginatedResponseDto<T>` from `libs/pagination`.
 

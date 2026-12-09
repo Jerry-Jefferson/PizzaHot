@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { VALIDATION_ISSUE_CODES } from "../../../libs/contracts/index.ts";
 import { Gender } from "./constants/gender.constant.ts";
 import { emailSchema } from "../auth/schemas/email.schema.ts";
 import { passwordSchema } from "../auth/schemas/password.schema.ts";
 import { personNameSchema } from "../auth/schemas/person-name.schema.ts";
+import { localeSchema } from "../auth/schemas/locale.schema.ts";
 import { paginationSchema } from "../../../libs/pagination/pagination.schema.ts";
 import { ROLES } from "../../../libs/auth/auth.constant.ts";
 
@@ -39,6 +41,10 @@ export const updateUserRoleSchema = z.object({
   role: z.enum(ROLES, { error: `Role must be one of: ${ROLES.join(", ")}` }),
 });
 
+export const updateUserLocaleSchema = z.object({
+  locale: localeSchema,
+});
+
 export const listUsersQuerySchema = paginationSchema.extend({
   search: z.string({ error: "Search must be a string" }).optional(),
   role: z.enum(ROLES, { error: `Role must be one of: ${ROLES.join(", ")}` }).optional(),
@@ -55,4 +61,5 @@ export const changePasswordSchema = z
   .refine((data) => data.currentPassword !== data.newPassword, {
     message: "New password must be different from the current password",
     path: ["newPassword"],
+    params: { code: VALIDATION_ISSUE_CODES.newPasswordUnchanged },
   });

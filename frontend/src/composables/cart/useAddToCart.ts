@@ -1,5 +1,6 @@
 import { storeToRefs } from "pinia";
 import { computed, type ComputedRef } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { useAction } from "@/composables/common/useAction";
@@ -16,6 +17,7 @@ interface AddToCart {
 }
 
 export function useAddToCart(): AddToCart {
+  const { t } = useI18n();
   const route = useRoute();
   const router = useRouter();
   const { isAuthenticated } = storeToRefs(useAuthStore());
@@ -50,7 +52,7 @@ export function useAddToCart(): AddToCart {
       await addItem({ pizzaId: pizza.id, quantity });
       return true;
     } catch (error) {
-      showError(error, "Couldn't add to cart");
+      showError(error, t("cart.addError"));
       return false;
     }
   }

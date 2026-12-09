@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
@@ -14,8 +15,9 @@ import { useSearchPageQuery } from "@/composables/common/useSearchPageQuery";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
-import { formatCount } from "@/utils/format";
 import { logError } from "@/utils/logger";
+
+const { t } = useI18n();
 
 const { showSuccess } = useAppToast();
 
@@ -41,13 +43,13 @@ const {
   error: () => pizzasStore.listError,
 });
 pizzasStore.fetchCatalogTotal().catch(logError("Menu catalog total load"));
-const resultsCaption = computed(() => `${formatCount(total.value, "result")} for “${search.value}”`);
+const resultsCaption = computed(() => t("menu.resultsFor", { query: search.value }, total.value));
 
 const { cartQuantities, addingPizzaIds, addToCart } = useAddToCart();
 
 async function handleAddToCart(pizza: Pizza): Promise<void> {
   if (await addToCart(pizza)) {
-    showSuccess(`Added ${pizza.name}`);
+    showSuccess(t("menu.added", { name: pizza.name }));
   }
 }
 </script>
@@ -55,9 +57,9 @@ async function handleAddToCart(pizza: Pizza): Promise<void> {
 <template>
   <section class="flex flex-col gap-6">
     <header class="flex flex-col gap-2">
-      <h1 class="text-page-title">Our Menu</h1>
+      <h1 class="text-page-title">{{ t("menu.title") }}</h1>
       <p v-if="catalogTotal !== null" class="text-muted-foreground" data-test="menu-subtitle">
-        {{ catalogTotal }} artisan pizzas, handcrafted fresh every day.
+        {{ t("menu.subtitle", catalogTotal) }}
       </p>
     </header>
 
@@ -71,30 +73,30 @@ async function handleAddToCart(pizza: Pizza): Promise<void> {
     <BaseEmptyState
       v-if="hasLoadError"
       icon="pi pi-exclamation-circle"
-      title="Couldn't load the menu"
-      description="Please check your connection and try again."
+      :title="t('menu.loadError.title')"
+      :description="t('common.loadErrorDescription')"
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="loadPizzas" />
+        <BaseButton variant="secondary" :label="t('common.retry')" @click="loadPizzas" />
       </template>
     </BaseEmptyState>
 
     <BaseEmptyState
       v-else-if="isEmpty && search"
       icon="pi pi-search"
-      title="No pizzas found"
-      description="Try a different search term."
+      :title="t('menu.noResults.title')"
+      :description="t('menu.noResults.description')"
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Clear search" @click="clearSearch" />
+        <BaseButton variant="secondary" :label="t('menu.search.clear')" @click="clearSearch" />
       </template>
     </BaseEmptyState>
 
     <BaseEmptyState
       v-else-if="isEmpty"
       icon="pi pi-inbox"
-      title="No pizzas yet"
-      description="Our menu is being prepared. Check back soon."
+      :title="t('menu.empty.title')"
+      :description="t('menu.empty.description')"
     />
 
     <template v-else>

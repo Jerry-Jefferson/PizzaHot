@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseCard from "@/components/base/BaseCard.vue";
 import BaseFormAlert from "@/components/base/BaseFormAlert.vue";
@@ -20,6 +22,8 @@ interface ChangePasswordFormEmits {
 const { errors = {}, formError = null, loading } = defineProps<ChangePasswordFormProps>();
 const emit = defineEmits<ChangePasswordFormEmits>();
 
+const { t } = useI18n();
+
 const currentPassword = defineModel<string>("currentPassword", { required: true });
 const newPassword = defineModel<string>("newPassword", { required: true });
 const confirmPassword = defineModel<string>("confirmPassword", { required: true });
@@ -30,7 +34,7 @@ const confirmPassword = defineModel<string>("confirmPassword", { required: true 
     <template #header>
       <h2 class="flex items-center gap-2 text-section-title">
         <i class="pi pi-lock text-muted-foreground" aria-hidden="true" />
-        Change password
+        {{ t("profile.password.title") }}
       </h2>
     </template>
 
@@ -40,7 +44,7 @@ const confirmPassword = defineModel<string>("confirmPassword", { required: true 
       <BaseFormField
         v-slot="{ id, invalid, describedBy }"
         input-id="current-password"
-        label="Current password"
+        :label="t('profile.password.current')"
         :error="errors.currentPassword"
       >
         <BaseInput
@@ -57,7 +61,7 @@ const confirmPassword = defineModel<string>("confirmPassword", { required: true 
       <BaseFormField
         v-slot="{ id, invalid, describedBy }"
         input-id="new-password"
-        label="New password"
+        :label="t('profile.password.new')"
         :error="errors.newPassword"
       >
         <BaseInput
@@ -74,7 +78,7 @@ const confirmPassword = defineModel<string>("confirmPassword", { required: true 
       <BaseFormField
         v-slot="{ id, invalid, describedBy }"
         input-id="confirm-new-password"
-        label="Confirm new password"
+        :label="t('profile.password.confirm')"
         :error="errors.confirmPassword"
       >
         <BaseInput
@@ -89,7 +93,12 @@ const confirmPassword = defineModel<string>("confirmPassword", { required: true 
       </BaseFormField>
 
       <div class="flex justify-end">
-        <BaseButton type="submit" variant="secondary" label="Update password" :loading="loading" />
+        <BaseButton
+          type="submit"
+          variant="secondary"
+          :label="t('profile.password.submit')"
+          :loading="loading"
+        />
       </div>
     </form>
   </BaseCard>

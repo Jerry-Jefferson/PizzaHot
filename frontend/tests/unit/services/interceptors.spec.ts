@@ -24,6 +24,7 @@ const CUSTOMER: User = {
   gender: null,
   image: null,
   isEmailVerified: true,
+  locale: "en",
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
@@ -31,7 +32,7 @@ const CUSTOMER: User = {
 const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig;
 const errorWithStatus = (status: number, url: string): AxiosError =>
   new AxiosError("Request failed", "ERR_BAD_REQUEST", { ...config, url }, null, {
-    data: { statusCode: status },
+    data: { statusCode: status, code: "NOT_FOUND", message: "Not found" },
     status,
     statusText: "",
     headers: {},
@@ -127,6 +128,7 @@ describe("normalizeError", () => {
     await expect(normalizeError(errorWithStatus(404, "/pizzas/1"))).rejects.toMatchObject({
       name: "ApiError",
       status: 404,
+      code: "NOT_FOUND",
     });
     await expect(normalizeError(errorWithStatus(404, "/pizzas/1"))).rejects.toBeInstanceOf(
       ApiError

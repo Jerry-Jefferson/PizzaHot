@@ -4,7 +4,10 @@ import { createMemoryHistory, createRouter } from "vue-router";
 
 import OrderListCard from "@/components/order/OrderListCard.vue";
 import { routes } from "@/router/routes";
+import type { Locale } from "@/types/locale.types";
 import type { Order, OrderItem } from "@/types/order.types";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 const ORDER_ID = "3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f";
 
@@ -26,9 +29,9 @@ const order = (orderItems: OrderItem[]): Order =>
     orderItems,
   }) as Order;
 
-function mountCard(props: { order: Order }) {
+function mountCard(props: { order: Order }, locale: Locale = "en") {
   const router = createRouter({ history: createMemoryHistory(), routes });
-  return mount(OrderListCard, { props, global: { plugins: [router] } });
+  return mount(OrderListCard, { props, global: { plugins: [router, createTestI18n(locale)] } });
 }
 
 describe("OrderListCard", () => {
@@ -68,5 +71,18 @@ describe("OrderListCard", () => {
     const summary = wrapper.get("[data-test='order-items']");
     expect(summary.text()).toBe("A ×1, B ×1, C ×1 +2 more");
     expect(summary.classes()).toContain("truncate");
+  });
+
+  describe("in German", () => {
+    it("translates the hidden-items suffix, the status and the card label", () => {
+      const wrapper = mountCard(
+        { order: order(["A", "B", "C", "D", "E"].map((name) => orderItem(name))) },
+        "de"
+      );
+
+      expect(wrapper.get("[data-test='order-items']").text()).toBe("A ×1, B ×1, C ×1 +2 weitere");
+      expect(wrapper.get("[data-test='order-status']").text()).toBe("In Zubereitung");
+      expect(wrapper.get("a").attributes("aria-label")).toBe("Bestellung #3f2a9c1e");
+    });
   });
 });

@@ -57,6 +57,38 @@ describe("EmailChannel", () => {
       );
     });
 
+    it.each([
+      [NotificationType.ACCOUNT_REGISTERED, "Willkommen bei PizzaHot!"],
+      [NotificationType.ACCOUNT_DELETED, "Dein PizzaHot-Konto wurde gelöscht"],
+      [NotificationType.EMAIL_VERIFICATION, "Bestätige deine E-Mail-Adresse für PizzaHot"],
+    ])("sends %s in the recipient's locale", async (type, subject) => {
+      await channel.send({
+        type,
+        recipient: "user@example.com",
+        locale: "de",
+        data: { name: "Anna", verificationToken: "token" },
+      });
+
+      expect(mockEmailService.sendMail).toHaveBeenCalledWith(
+        "user@example.com",
+        subject,
+        expect.any(String)
+      );
+    });
+
+    it("sends the email in English when the notification has no locale", async () => {
+      await channel.send({
+        type: NotificationType.ACCOUNT_DELETED,
+        recipient: "user@example.com",
+      });
+
+      expect(mockEmailService.sendMail).toHaveBeenCalledWith(
+        "user@example.com",
+        "Your PizzaHot account has been deleted",
+        expect.any(String)
+      );
+    });
+
     it("should not call sendMail if template is not found for notification type", async () => {
       await channel.send({
         type: "UNSUPPORTED_TYPE" as NotificationType,

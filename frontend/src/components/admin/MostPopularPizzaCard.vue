@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import Skeleton from "primevue/skeleton";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
 import type { MostOrderedPizza } from "@/types/analytics.types";
-import { formatCount } from "@/utils/format";
 
 interface MostPopularPizzaCardProps {
   pizza?: MostOrderedPizza | null;
@@ -21,8 +21,10 @@ interface MostPopularPizzaCardEmits {
 const { pizza = null, periodLabel, loading, error } = defineProps<MostPopularPizzaCardProps>();
 const emit = defineEmits<MostPopularPizzaCardEmits>();
 
-const ordersLabel = computed(
-  () => `${formatCount(pizza?.orderCount ?? 0, "order")} in ${periodLabel}`
+const { t } = useI18n();
+
+const ordersLabel = computed(() =>
+  t("admin.dashboard.ordersInPeriod", { period: periodLabel }, pizza?.orderCount ?? 0)
 );
 </script>
 
@@ -38,7 +40,7 @@ const ordersLabel = computed(
       >
         <i class="pi pi-trophy" />
       </span>
-      <h2 class="text-section-title">Most popular pizza</h2>
+      <h2 class="text-section-title">{{ t("admin.analytics.popularPizza.title") }}</h2>
     </header>
 
     <div v-if="loading" class="flex flex-col gap-2" data-test="popular-pizza-skeleton">
@@ -49,18 +51,23 @@ const ordersLabel = computed(
     <BaseEmptyState
       v-else-if="error"
       icon="pi pi-exclamation-circle"
-      title="Couldn't load the most popular pizza"
+      :title="t('admin.analytics.popularPizza.loadError')"
     >
       <template #actions>
-        <BaseButton variant="secondary" size="sm" label="Try again" @click="emit('retry')" />
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          :label="t('common.retry')"
+          @click="emit('retry')"
+        />
       </template>
     </BaseEmptyState>
 
     <BaseEmptyState
       v-else-if="!pizza"
       icon="pi pi-chart-bar"
-      title="No orders yet"
-      :description="`Nothing was ordered in ${periodLabel}.`"
+      :title="t('admin.common.noOrdersYet')"
+      :description="t('admin.analytics.popularPizza.emptyDescription', { period: periodLabel })"
     />
 
     <div v-else class="flex flex-col gap-1">

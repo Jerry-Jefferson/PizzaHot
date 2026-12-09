@@ -1,10 +1,12 @@
 import { describe, it, expect } from "@jest/globals";
-import { ExecutionContext, ForbiddenException } from "@nestjs/common";
+import { ExecutionContext, HttpStatus } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { PermissionsGuard } from "../guards/permissions.guard.ts";
 import { Permission, ROLE_PERMISSIONS } from "../permission.constant.ts";
 import { Role, ROLES } from "../auth.constant.ts";
 import type { JwtPayload } from "../jwt-payload.schema.ts";
+import { ERROR_CODES } from "../../contracts/error-codes.constant.ts";
+import { domainError } from "../../mocks/domain-error.mock.ts";
 
 function contextFor(user: JwtPayload | undefined): ExecutionContext {
   return {
@@ -41,12 +43,18 @@ describe("PermissionsGuard", () => {
 
   it("refuses a role that does not", () => {
     const guard = guardRequiring([Permission.LOG_READ]);
-    expect(() => guard.canActivate(contextFor(payload(Role.USER)))).toThrow(ForbiddenException);
+    expect(() => guard.canActivate(contextFor(payload(Role.USER)))).toThrow(
+      expect.objectContaining(
+        domainError(HttpStatus.FORBIDDEN, ERROR_CODES.AUTH_INSUFFICIENT_PERMISSIONS)
+      )
+    );
   });
 
   it("refuses when nothing was authenticated", () => {
     const guard = guardRequiring([Permission.CART_MANAGE]);
-    expect(() => guard.canActivate(contextFor(undefined))).toThrow(ForbiddenException);
+    expect(() => guard.canActivate(contextFor(undefined))).toThrow(
+      expect.objectContaining(domainError(HttpStatus.FORBIDDEN, ERROR_CODES.AUTH_NOT_AUTHENTICATED))
+    );
   });
 
   it("treats several permissions as any-of", () => {

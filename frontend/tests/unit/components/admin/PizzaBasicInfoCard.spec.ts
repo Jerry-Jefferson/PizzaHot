@@ -3,7 +3,10 @@ import PrimeVue from "primevue/config";
 import { describe, expect, it, vi } from "vitest";
 
 import PizzaBasicInfoCard from "@/components/admin/PizzaBasicInfoCard.vue";
+import type { Locale } from "@/types/locale.types";
 import type { PizzaFormErrors } from "@/types/pizza.types";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 vi.stubGlobal(
   "ResizeObserver",
@@ -14,7 +17,7 @@ vi.stubGlobal(
   }
 );
 
-function setup(errors: PizzaFormErrors = {}, price: number | null = 13.9) {
+function setup(errors: PizzaFormErrors = {}, price: number | null = 13.9, locale: Locale = "en") {
   const wrapper: VueWrapper = mount(PizzaBasicInfoCard, {
     props: {
       name: "Margherita",
@@ -23,7 +26,7 @@ function setup(errors: PizzaFormErrors = {}, price: number | null = 13.9) {
       errors,
       "onUpdate:name": (name: string) => wrapper.setProps({ name }),
     },
-    global: { plugins: [PrimeVue] },
+    global: { plugins: [PrimeVue, createTestI18n(locale)] },
   });
   return wrapper;
 }
@@ -56,5 +59,15 @@ describe("PizzaBasicInfoCard", () => {
     expect(wrapper.text()).toContain("Name cannot be empty");
     expect(wrapper.text()).toContain("Price must be greater than 0");
     expect(wrapper.get("#pizza-name").attributes("aria-invalid")).toBe("true");
+  });
+
+  describe("in German", () => {
+    it("translates the labels and formats the price as US dollars in German", () => {
+      const wrapper = setup({}, 13.9, "de");
+
+      expect(wrapper.text()).toContain("Grundangaben");
+      expect(wrapper.text()).toContain("Beschreibung");
+      expect(wrapper.get<HTMLInputElement>("#pizza-price").element.value).toBe("13,90 $");
+    });
   });
 });

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import Toast from "primevue/toast";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const SEVERITY_STYLES: Record<string, { classes: string; icon: string }> = {
   success: {
@@ -49,7 +52,7 @@ function styleFor(severity: unknown): { classes: string; icon: string } {
           <button
             type="button"
             class="cursor-pointer leading-none opacity-70 hover:opacity-100"
-            aria-label="Close"
+            :aria-label="t('common.close')"
             @click="closeCallback"
           >
             <span aria-hidden="true">×</span>

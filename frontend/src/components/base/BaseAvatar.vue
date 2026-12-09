@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 
 import type { ComponentSize } from "@/types/ui.types";
 import { getInitials } from "@/utils/initials";
@@ -21,6 +22,8 @@ const {
   size = "md",
 } = defineProps<BaseAvatarProps>();
 
+const { t } = useI18n();
+
 const SIZE_CLASSES: Record<ComponentSize, string> = {
   sm: "size-8 text-xs",
   md: "size-10 text-sm",
@@ -36,7 +39,7 @@ watch(
 );
 
 const initials = computed(() => getInitials({ name, surname, email }));
-const altText = computed(() => getFullName({ name, surname }) || (email ?? "User"));
+const altText = computed(() => getFullName({ name, surname }) || (email ?? t("common.user")));
 </script>
 
 <template>

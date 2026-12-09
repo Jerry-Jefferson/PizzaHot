@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { User } from "@/types/user.types";
-import { DELETED_USER_LABEL, UNKNOWN_USER_LABEL } from "@/utils/constants/user.constants";
-import {
-  findOrderCustomer,
-  getCustomerLabel,
-  getFullName,
-  getUserDisplayName,
-} from "@/utils/user";
+import { findOrderCustomer, getCustomerLabel, getFullName, getUserDisplayName } from "@/utils/user";
+
+import { createTestI18n } from "../helpers/i18n";
+
+const { t } = createTestI18n("en").global;
+const { t: tDe } = createTestI18n("de").global;
 
 const user = (overrides: Partial<User> = {}): User =>
   ({ id: "u1", email: "mario@x.io", name: "Mario", surname: "Rossi", ...overrides }) as User;
@@ -25,19 +24,24 @@ describe("getUserDisplayName", () => {
 
 describe("getCustomerLabel", () => {
   it("labels an order without a user as a deleted user", () => {
-    expect(getCustomerLabel(null, undefined)).toBe(DELETED_USER_LABEL);
+    expect(getCustomerLabel(null, undefined, t)).toBe("Deleted user");
   });
 
   it("labels a user that failed to load as unknown", () => {
-    expect(getCustomerLabel("u1", null)).toBe(UNKNOWN_USER_LABEL);
+    expect(getCustomerLabel("u1", null, t)).toBe("Unknown customer");
   });
 
   it("returns undefined while the user is still loading", () => {
-    expect(getCustomerLabel("u1", undefined)).toBeUndefined();
+    expect(getCustomerLabel("u1", undefined, t)).toBeUndefined();
   });
 
   it("uses the display name of a loaded user", () => {
-    expect(getCustomerLabel("u1", user())).toBe("Mario Rossi");
+    expect(getCustomerLabel("u1", user(), t)).toBe("Mario Rossi");
+  });
+
+  it("labels deleted and unknown users in German", () => {
+    expect(getCustomerLabel(null, undefined, tDe)).toBe("Gelöschter Benutzer");
+    expect(getCustomerLabel("u1", null, tDe)).toBe("Unbekannter Kunde");
   });
 });
 

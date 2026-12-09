@@ -1,0 +1,222 @@
+{
+  "admin": {
+    "common": {
+      "clearFilters": "Filter zurücksetzen",
+      "clearSearch": "Suche zurücksetzen",
+      "noOrdersYet": "Noch keine Bestellungen",
+      "newOrdersHint": "Neue Bestellungen erscheinen hier.",
+      "emptyValue": "—"
+    },
+    "table": {
+      "view": "{item} ansehen",
+      "edit": "{item} bearbeiten",
+      "delete": "{item} löschen"
+    },
+    "dashboard": {
+      "ordersInPeriod": "{count} Bestellung im {period} | {count} Bestellungen im {period}",
+      "kpi": {
+        "customers": "Kunden",
+        "pendingOrders": "Offene Bestellungen",
+        "mostPopular": "Am beliebtesten diesen Monat"
+      },
+      "recentOrders": {
+        "title": "Neueste Bestellungen",
+        "viewAll": "Alle ansehen",
+        "loadError": "Neueste Bestellungen konnten nicht geladen werden"
+      }
+    },
+    "analytics": {
+      "title": "Analysen",
+      "subtitle": "Monatliche Leistungsübersicht",
+      "chooseMonth": "Monat auswählen",
+      "popularPizza": {
+        "title": "Beliebteste Pizza",
+        "loadError": "Die beliebteste Pizza konnte nicht geladen werden",
+        "emptyDescription": "Im {period} wurde nichts bestellt."
+      },
+      "aboveAverage": {
+        "title": "Kunden über dem Durchschnittsbon",
+        "allTime": "Gesamter Zeitraum",
+        "allTimeWithAverage": "Gesamter Zeitraum · Gesamtdurchschnitt {average}",
+        "loadError": "Kunden konnten nicht geladen werden",
+        "emptyTitle": "Noch keine Kunden über dem Durchschnitt",
+        "emptyDescription": "Kunden erscheinen hier nach mehr als drei Bestellungen über dem Durchschnittsbon."
+      }
+    },
+    "orders": {
+      "title": "Bestellungen",
+      "totalCount": "{count} Bestellung insgesamt | {count} Bestellungen insgesamt",
+      "loadError": "Bestellungen konnten nicht geladen werden",
+      "itemLabel": "Bestellung {id}",
+      "noMatchesTitle": "Keine Bestellungen passen zu diesen Filtern",
+      "noMatchesDescription": "Probiere eine andere Kombination.",
+      "columns": {
+        "id": "Bestell-ID",
+        "customer": "Kunde",
+        "date": "Datum",
+        "payment": "Zahlung",
+        "delivery": "Lieferart",
+        "status": "Status"
+      },
+      "filters": {
+        "allStatuses": "Alle Status",
+        "allDeliveryTypes": "Alle Lieferarten",
+        "allPaymentMethods": "Alle Zahlungsarten",
+        "byStatus": "Nach Status filtern",
+        "byDelivery": "Nach Lieferart filtern",
+        "byPayment": "Nach Zahlungsart filtern"
+      },
+      "details": {
+        "title": "Bestellung {id}",
+        "quantity": "×{quantity}",
+        "discountWithCode": "Rabatt ({code})",
+        "discountAmount": "−{amount}",
+        "delivery": "Lieferart",
+        "address": "Adresse",
+        "payment": "Zahlung",
+        "comment": "Kommentar"
+      },
+      "statusActions": {
+        "title": "Status ändern",
+        "closed": "Diese Bestellung ist abgeschlossen."
+      }
+    },
+    "pizzas": {
+      "title": "Pizzaverwaltung",
+      "totalCount": "{count} Pizza auf der Speisekarte | {count} Pizzen auf der Speisekarte",
+      "add": "Pizza hinzufügen",
+      "loadError": "Pizzen konnten nicht geladen werden",
+      "columns": {
+        "pizza": "Pizza",
+        "ingredients": "Zutaten",
+        "price": "Preis",
+        "actions": "Aktionen"
+      },
+      "noMatchesTitle": "Keine Pizzen passen zu „{search}“",
+      "noMatchesDescription": "Probiere einen anderen Suchbegriff.",
+      "emptyTitle": "Noch keine Pizzen",
+      "emptyDescription": "Füge deine erste Pizza zur Speisekarte hinzu.",
+      "deleted": "Pizza gelöscht",
+      "deleteConfirm": {
+        "title": "„{name}“ löschen?",
+        "message": "Diese Pizza wird dauerhaft von deiner Speisekarte entfernt. Bestehende Bestellungen sind davon nicht betroffen.",
+        "confirm": "Pizza löschen",
+        "error": "Die Pizza konnte nicht gelöscht werden"
+      }
+    },
+    "pizzaForm": {
+      "addTitle": "Neue Pizza hinzufügen",
+      "editTitle": "Pizza bearbeiten",
+      "addSubtitle": "Fülle die Angaben aus, um eine neue Pizza zur Speisekarte hinzuzufügen.",
+      "editSubtitle": "Bearbeitung: {name}",
+      "submitAdd": "Pizza hinzufügen",
+      "backToList": "Zurück zu den Pizzen",
+      "notFoundTitle": "Pizza nicht gefunden",
+      "notFoundDescription": "Sie wurde möglicherweise gelöscht. Geh zurück zur Liste und versuche es erneut.",
+      "added": "Pizza hinzugefügt",
+      "updated": "Pizza aktualisiert",
+      "imageFailedAfterAdd": "Pizza hinzugefügt, aber das Bild wurde nicht hochgeladen",
+      "imageFailedAfterUpdate": "Änderungen gespeichert, aber das Bild wurde nicht hochgeladen",
+      "discard": {
+        "title": "Ungespeicherte Änderungen verwerfen?",
+        "message": "Deine Änderungen an dieser Pizza wurden nicht gespeichert und gehen verloren.",
+        "confirm": "Änderungen verwerfen",
+        "cancel": "Weiter bearbeiten"
+      },
+      "basicInfo": {
+        "title": "Grundangaben",
+        "name": "Name",
+        "namePlaceholder": "z. B. Margherita",
+        "description": "Beschreibung",
+        "descriptionPlaceholder": "Was macht diese Pizza besonders?",
+        "price": "Preis"
+      },
+      "image": {
+        "title": "Pizzabild",
+        "previewAlt": "Vorschau des Pizzabilds",
+        "replace": "Bild ersetzen",
+        "dropHint": "Zieh ein Bild hierher oder {browse}",
+        "browse": "durchsuche deine Dateien",
+        "requirements": "JPG, PNG oder WebP · bis zu {size} MB"
+      },
+      "ingredients": {
+        "title": "Zutaten",
+        "search": "Zutaten suchen",
+        "choose": "Zutaten auswählen",
+        "selectedCount": "{count} ausgewählt",
+        "selected": "Ausgewählt",
+        "empty": "Noch keine Zutaten hinzugefügt",
+        "addNew": "Neue Zutat hinzufügen",
+        "newPlaceholder": "z. B. Trüffelöl"
+      }
+    },
+    "promocodes": {
+      "title": "Aktionscodes",
+      "activeCount": "{count} aktiver Code | {count} aktive Codes",
+      "new": "Neuer Aktionscode",
+      "loadError": "Aktionscodes konnten nicht geladen werden",
+      "columns": {
+        "code": "Code",
+        "discount": "Rabatt",
+        "expires": "Gültig bis",
+        "status": "Status",
+        "active": "Aktiv"
+      },
+      "toggleLabel": "{code} aktiv",
+      "emptyTitle": "Noch keine Aktionscodes",
+      "emptyDescription": "Erstelle einen Code, um Kunden einen Rabatt anzubieten.",
+      "created": "Aktionscode erstellt",
+      "updated": "Aktionscode aktualisiert",
+      "updateError": "Der Aktionscode konnte nicht aktualisiert werden",
+      "discountOff": "{amount} Rabatt",
+      "form": {
+        "createTitle": "Neuer Aktionscode",
+        "editTitle": "Aktionscode bearbeiten",
+        "code": "Code",
+        "codePlaceholder": "z. B. WELCOME20",
+        "discountValue": "Rabattwert",
+        "discountType": "Rabattart",
+        "expiresOn": "Gültig bis",
+        "datePlaceholder": "Datum auswählen",
+        "active": "Aktiv",
+        "activeHint": "Inaktive Codes können nicht auf einen Warenkorb angewendet werden.",
+        "submitCreate": "Code erstellen"
+      }
+    },
+    "users": {
+      "title": "Benutzer",
+      "totalCount": "{count} registrierter Kunde | {count} registrierte Kunden",
+      "searchPlaceholder": "Nach Name suchen…",
+      "searchLabel": "Benutzer nach Name suchen",
+      "loadError": "Benutzer konnten nicht geladen werden",
+      "columns": {
+        "user": "Benutzer",
+        "email": "E-Mail",
+        "role": "Rolle",
+        "verified": "Verifiziert",
+        "memberSince": "Mitglied seit"
+      },
+      "verified": "Verifiziert",
+      "notVerified": "Nicht verifiziert",
+      "noMatchesTitle": "Keine Benutzer passen zu „{search}“",
+      "noMatchesDescription": "Die Suche durchsucht Vor- und Nachnamen.",
+      "emptyTitle": "Noch keine Benutzer",
+      "loadMoreError": "Weitere Bestellungen konnten nicht geladen werden",
+      "profile": {
+        "title": "Kundenprofil",
+        "totalOrders": "Bestellungen gesamt",
+        "memberSince": "Mitglied seit",
+        "orderHistory": "Bestellverlauf",
+        "loadError": "Bestellungen konnten nicht geladen werden",
+        "emptyDescription": "Dieser Kunde hat noch nichts bestellt.",
+        "viewOrder": "Bestellung {id} ansehen",
+        "orderMeta": "{date} · {items}",
+        "loadMore": "Mehr laden"
+      }
+    },
+    "profile": {
+      "title": "Profil",
+      "subtitle": "Verwalte deine Kontodaten"
+    }
+  }
+}

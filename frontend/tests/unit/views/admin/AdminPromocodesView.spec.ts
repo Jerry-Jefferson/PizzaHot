@@ -9,11 +9,7 @@ import { routes } from "@/router/routes";
 import * as promocodesApi from "@/services/api/promocodes";
 import { ApiError } from "@/services/errors";
 import type { Promocode } from "@/types/promocode.types";
-import {
-  ADMIN_PROMOCODES_PAGE_SIZE,
-  INACTIVE_PROMOCODE_EDIT_MESSAGE,
-  PROMOCODE_CODE_TAKEN_MESSAGE,
-} from "@/utils/constants/promocode.constants";
+import { ADMIN_PROMOCODES_PAGE_SIZE } from "@/utils/constants/promocode.constants";
 import AdminPromocodesView from "@/views/admin/AdminPromocodesView.vue";
 
 vi.mock("@/services/api/promocodes", () => ({
@@ -70,7 +66,7 @@ let stored: Promocode[] = [];
 function find(id: string): Promocode {
   const found = stored.find((item) => item.id === id);
   if (!found) {
-    throw new ApiError("Promocode not found", { status: 404 });
+    throw new ApiError("Promocode not found", { status: 404, code: "PROMOCODE_NOT_FOUND" });
   }
   return found;
 }
@@ -86,7 +82,10 @@ function serveApi(): void {
   vi.mocked(promocodesApi.createPromocode).mockImplementation((payload) => {
     if (stored.some((item) => item.code === payload.code)) {
       return Promise.reject(
-        new ApiError("Promocode with this code already exists", { status: 409 })
+        new ApiError("Promocode with this code already exists", {
+          status: 409,
+          code: "PROMOCODE_CODE_TAKEN",
+        })
       );
     }
     const created = promocode(payload.code, { ...payload, createdAt: NOW.toISOString() });
@@ -95,7 +94,9 @@ function serveApi(): void {
   });
   vi.mocked(promocodesApi.updatePromocode).mockImplementation((id, payload) =>
     find(id).deletedAt
-      ? Promise.reject(new ApiError("Promocode not found", { status: 404 }))
+      ? Promise.reject(
+          new ApiError("Promocode not found", { status: 404, code: "PROMOCODE_NOT_FOUND" })
+        )
       : Promise.resolve(replace(id, payload))
   );
   vi.mocked(promocodesApi.deletePromocode).mockImplementation((id) => {
@@ -313,7 +314,7 @@ describe("AdminPromocodesView", () => {
       await flushPromises();
       await submitForm();
 
-      expect(document.body.textContent).toContain(PROMOCODE_CODE_TAKEN_MESSAGE);
+      expect(document.body.textContent).toContain("A promo code with this code already exists");
       expect(formModal(view).props("visible")).toBe(true);
     });
 
@@ -402,7 +403,7 @@ describe("AdminPromocodesView", () => {
       await submitForm();
 
       expect(document.querySelector("[data-test='form-error']")?.textContent).toContain(
-        INACTIVE_PROMOCODE_EDIT_MESSAGE
+        "Turn the code on to edit it"
       );
       expect(promocodesApi.restorePromocode).not.toHaveBeenCalled();
       expect(formModal(view).props("visible")).toBe(true);

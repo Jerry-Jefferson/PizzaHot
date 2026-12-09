@@ -13,7 +13,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useCartStore } from "@/stores/cart";
 import { resetAllStores } from "@/stores/helpers/reset-stores";
 import type { Cart, CartItem } from "@/types/cart.types";
-import type { FieldErrors } from "@/types/form.types";
+import type { ErrorParams, FieldErrors } from "@/types/form.types";
 import type { Order } from "@/types/order.types";
 import { DiscountMode } from "@/types/promocode.types";
 import type { User } from "@/types/user.types";
@@ -68,8 +68,14 @@ const CART: Cart = {
 
 const ORDER_ID = "22222222-2222-4222-8222-222222222222";
 
-const httpError = (status: number, message: string, fieldErrors: FieldErrors = {}) =>
-  new ApiError(message, { status, fieldErrors });
+const httpError = (
+  status: number,
+  code: string | undefined,
+  message: string,
+  { params, fieldErrors }: { params?: ErrorParams; fieldErrors?: FieldErrors } = {}
+): ApiError => new ApiError(message, { status, code, params, fieldErrors });
+
+const ROUTE_CHUNK_TIMEOUT = { timeout: 5_000 };
 
 let wrapper: VueWrapper | undefined;
 
@@ -127,7 +133,7 @@ describe("CheckoutView", () => {
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe("cart");
-    });
+    }, ROUTE_CHUNK_TIMEOUT);
   });
 
   it("shows the address only for delivery and switches the instructions label", async () => {
@@ -170,7 +176,7 @@ describe("CheckoutView", () => {
     });
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe("my-order-details");
-    });
+    }, ROUTE_CHUNK_TIMEOUT);
     expect(router.currentRoute.value.params.id).toBe(ORDER_ID);
     expect(router.currentRoute.value.query.placed).toBe("1");
     expect(useCartStore().cart?.cartItems).toEqual([]);
@@ -221,9 +227,9 @@ describe("CheckoutView", () => {
     expect(wrapper.get("button[type='submit']").attributes()).toHaveProperty("disabled");
   });
 
-  it("shows the verification banner inline on 403 and hides it once verified", async () => {
+  it("shows the verification banner inline when the email is not verified", async () => {
     vi.mocked(ordersApi.createOrder).mockRejectedValue(
-      httpError(403, "Email is not verified. Please verify your email first.")
+      httpError(403, "AUTH_EMAIL_NOT_VERIFIED", "Email is not verified")
     );
     const { wrapper, router } = await setup();
     useAuthStore().user = { ...USER, isEmailVerified: false };
@@ -245,7 +251,9 @@ describe("CheckoutView", () => {
 
   it("shows an unavailable-pizza error with a link back to the cart", async () => {
     vi.mocked(ordersApi.createOrder).mockRejectedValue(
-      httpError(400, 'Pizza "p2" is no longer available')
+      httpError(400, "PIZZA_UNAVAILABLE", 'Pizza "p2" is no longer available', {
+        params: { pizzaId: "p2" },
+      })
     );
     const { wrapper } = await setup();
 
@@ -253,18 +261,26 @@ describe("CheckoutView", () => {
     await placeOrder(wrapper);
 
     const alert = wrapper.get("[data-test='order-error']");
-    expect(alert.text()).toContain('Pizza "p2" is no longer available');
+    expect(alert.text()).toContain("This pizza is no longer available.");
     expect(alert.get("a").attributes("href")).toBe("/cart");
     expect(toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({ severity: "error", detail: 'Pizza "p2" is no longer available' })
+      expect.objectContaining({ severity: "error", detail: "This pizza is no longer available." })
     );
     expect(wrapper.get("button[type='submit']").attributes()).not.toHaveProperty("disabled");
   });
 
   it("puts server field errors on the matching field", async () => {
     vi.mocked(ordersApi.createOrder).mockRejectedValue(
-      httpError(400, "Address must be at most 255 characters", {
-        address: ["Address must be at most 255 characters"],
+      httpError(400, "VALIDATION_FAILED", "Validation failed", {
+        fieldErrors: {
+          address: [
+            {
+              code: "validation.maxLength",
+              params: { max: 255 },
+              message: "Address must be at most 255 characters",
+            },
+          ],
+        },
       })
     );
     const { wrapper } = await setup();
@@ -272,9 +288,7 @@ describe("CheckoutView", () => {
     await wrapper.get("#checkout-address").setValue("1 Pizza Street");
     await placeOrder(wrapper);
 
-    expect(wrapper.get("#checkout-address-message").text()).toBe(
-      "Address must be at most 255 characters"
-    );
+    expect(wrapper.get("#checkout-address-message").text()).toBe("Must be at most 255 characters");
     expect(wrapper.find("[data-test='order-error']").exists()).toBe(false);
   });
 });

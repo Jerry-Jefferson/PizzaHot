@@ -12,7 +12,6 @@ import * as ingredientsApi from "@/services/api/ingredients";
 import * as pizzasApi from "@/services/api/pizzas";
 import { ApiError } from "@/services/errors";
 import type { Ingredient, Pizza } from "@/types/pizza.types";
-import { PIZZA_NAME_TAKEN_MESSAGE } from "@/utils/constants/pizza.constants";
 
 vi.mock("@/services/api/pizzas", () => ({
   listPizzas: vi.fn(),
@@ -151,7 +150,7 @@ beforeEach(() => {
     const known = [MARGHERITA, CREATED].find((pizza) => pizza.id === id);
     return known
       ? Promise.resolve(known)
-      : Promise.reject(new ApiError("Not found", { status: 404 }));
+      : Promise.reject(new ApiError("Pizza not found", { status: 404, code: "PIZZA_NOT_FOUND" }));
   });
 });
 
@@ -229,14 +228,14 @@ describe("AdminPizzaFormView — add", () => {
 
   it("shows a duplicate name on the name field", async () => {
     vi.mocked(pizzasApi.createPizza).mockRejectedValue(
-      new ApiError("Pizza with this name already exists", { status: 409 })
+      new ApiError("Pizza with this name already exists", { status: 409, code: "PIZZA_NAME_TAKEN" })
     );
     const { wrapper, router } = await setup("/admin/pizzas/new");
 
     await fillBasics(wrapper);
     await submit(wrapper);
 
-    expect(wrapper.text()).toContain(PIZZA_NAME_TAKEN_MESSAGE);
+    expect(wrapper.text()).toContain("A pizza with this name already exists");
     expect(router.currentRoute.value.name).toBe("admin-pizza-new");
   });
 
@@ -324,7 +323,9 @@ describe("AdminPizzaFormView — edit", () => {
   });
 
   it("shows a not-found state for a missing pizza", async () => {
-    vi.mocked(pizzasApi.getPizza).mockRejectedValue(new ApiError("Not found", { status: 404 }));
+    vi.mocked(pizzasApi.getPizza).mockRejectedValue(
+      new ApiError("Pizza not found", { status: 404, code: "PIZZA_NOT_FOUND" })
+    );
     const { wrapper } = await setup("/admin/pizzas/missing/edit");
 
     expect(wrapper.text()).toContain("Pizza not found");

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseAvatar from "@/components/base/BaseAvatar.vue";
 import BaseStatusBadge from "@/components/base/BaseStatusBadge.vue";
 import BaseSubtlePanel from "@/components/base/BaseSubtlePanel.vue";
 import type { UserSummary } from "@/types/user.types";
-import { ADMIN_ROLE_BADGE_LABEL } from "@/utils/constants/user.constants";
 import { toMediaUrl } from "@/utils/media";
 import { getUserDisplayName } from "@/utils/user";
 
@@ -14,6 +14,8 @@ interface AdminProfileHeaderProps {
 }
 
 const { user } = defineProps<AdminProfileHeaderProps>();
+
+const { t } = useI18n();
 
 const displayName = computed(() => getUserDisplayName(user));
 </script>
@@ -35,7 +37,7 @@ const displayName = computed(() => getUserDisplayName(user));
         </p>
       </div>
       <BaseStatusBadge tone="primary" data-test="admin-badge">
-        {{ ADMIN_ROLE_BADGE_LABEL }}
+        {{ t("user.administrator") }}
       </BaseStatusBadge>
     </div>
   </BaseSubtlePanel>

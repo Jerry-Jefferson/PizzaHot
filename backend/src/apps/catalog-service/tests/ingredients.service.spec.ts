@@ -1,8 +1,10 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { ConflictException, NotFoundException } from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import { IngredientsService } from "../ingredients/ingredients.service.ts";
 import type { IIngredientsRepository } from "../ingredients/ingredient.types.ts";
 import type { Ingredient } from "../ingredients/ingredient.entity.ts";
+import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
+import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
 
 function ingredient(id: string, name: string): Ingredient {
   return {
@@ -54,7 +56,9 @@ describe("IngredientsService", () => {
     it("refuses a duplicate name", async () => {
       repository.findByName.mockResolvedValue(ingredient("i1", "Basil"));
 
-      await expect(service.create({ name: "Basil" })).rejects.toThrow(ConflictException);
+      await expect(service.create({ name: "Basil" })).rejects.toMatchObject(
+        domainError(HttpStatus.CONFLICT, ERROR_CODES.INGREDIENT_NAME_TAKEN)
+      );
       expect(repository.save).not.toHaveBeenCalled();
     });
   });
@@ -86,8 +90,8 @@ describe("IngredientsService", () => {
     it("throws when it is not there", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.findById("missing")).rejects.toThrow(
-        new NotFoundException("Ingredient not found")
+      await expect(service.findById("missing")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.INGREDIENT_NOT_FOUND)
       );
     });
   });
@@ -108,8 +112,10 @@ describe("IngredientsService", () => {
     it("names exactly the ids that are missing", async () => {
       repository.findByIds.mockResolvedValue([ingredient("i1", "Basil")]);
 
-      await expect(service.validateIds(["i1", "i2", "i3"])).rejects.toThrow(
-        "Ingredients not found: i2, i3"
+      await expect(service.validateIds(["i1", "i2", "i3"])).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.INGREDIENT_NOT_FOUND, {
+          ingredientIds: "i2, i3",
+        })
       );
     });
   });
@@ -128,7 +134,9 @@ describe("IngredientsService", () => {
     it("throws when the ingredient does not exist", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.update("missing", { name: "X" })).rejects.toThrow(NotFoundException);
+      await expect(service.update("missing", { name: "X" })).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.INGREDIENT_NOT_FOUND)
+      );
       expect(repository.update).not.toHaveBeenCalled();
     });
 
@@ -136,7 +144,9 @@ describe("IngredientsService", () => {
       repository.findById.mockResolvedValue(ingredient("i1", "Basil"));
       repository.findByName.mockResolvedValue(ingredient("i2", "Ham"));
 
-      await expect(service.update("i1", { name: "Ham" })).rejects.toThrow(ConflictException);
+      await expect(service.update("i1", { name: "Ham" })).rejects.toMatchObject(
+        domainError(HttpStatus.CONFLICT, ERROR_CODES.INGREDIENT_NAME_TAKEN)
+      );
     });
 
     it("allows an ingredient to keep its own name", async () => {
@@ -152,7 +162,9 @@ describe("IngredientsService", () => {
       repository.findById.mockResolvedValue(ingredient("i1", "Basil"));
       repository.update.mockResolvedValue(null);
 
-      await expect(service.update("i1", { name: "Basil" })).rejects.toThrow(NotFoundException);
+      await expect(service.update("i1", { name: "Basil" })).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.INGREDIENT_NOT_FOUND)
+      );
     });
   });
 
@@ -168,7 +180,9 @@ describe("IngredientsService", () => {
     it("throws when it is not there", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.remove("missing")).rejects.toThrow(NotFoundException);
+      await expect(service.remove("missing")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.INGREDIENT_NOT_FOUND)
+      );
       expect(repository.remove).not.toHaveBeenCalled();
     });
 
@@ -176,7 +190,9 @@ describe("IngredientsService", () => {
       repository.findById.mockResolvedValue(ingredient("i1", "Basil"));
       repository.remove.mockResolvedValue(false);
 
-      await expect(service.remove("i1")).rejects.toThrow(NotFoundException);
+      await expect(service.remove("i1")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.INGREDIENT_NOT_FOUND)
+      );
     });
   });
 });

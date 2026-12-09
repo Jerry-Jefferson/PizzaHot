@@ -10,7 +10,7 @@ One unit, every collaborator faked at its boundary. Same rules on both stacks; o
 ## Shared rules
 
 - **AAA:** each `it` reads Arrange → Act → Assert, separated by a blank line, no comments. One behaviour per test and at most one Act.
-- **Naming:** `describe("<unit>")` → `describe("<method>")` → `it("<does X> when <Y>")`, in present tense from the caller's view — `"throws NotFoundException when the pizza does not exist"`, not `"test remove"`. Cases with the same shape use `it.each` with a `%s` in the name.
+- **Naming:** `describe("<unit>")` → `describe("<method>")` → `it("<does X> when <Y>")`, in present tense from the caller's view — `"throws PIZZA_NOT_FOUND when the pizza does not exist"`, not `"test remove"`. Cases with the same shape use `it.each` with a `%s` in the name.
 - **Deterministic:** fresh mocks and state in `beforeEach`; no shared mutable fixtures; fake timers with a fixed system time. No real network, DB, broker, SMTP, filesystem, randomness or sleeps. Every test passes alone and in any order.
 - **Data:** small typed factories at the top of the file (`const pizza = (overrides: Partial<Pizza> = {}): Pizza => ({ ...defaults, ...overrides })`), with fixed ids and ISO dates.
 - **Assert outcomes:** the return value, thrown error, state, rendered DOM, HTTP response, or the call at the outer boundary. Use `toEqual` for exact values, `toMatchObject` / `expect.objectContaining` for partial shapes, `rejects.toThrow(Type)` for errors, and `not.toHaveBeenCalled()` to prove nothing was written after a failure. No snapshots, no private internals.
@@ -36,16 +36,18 @@ beforeEach(() => {
   service = new PizzasService(repository, events as unknown as ClientProxy, images);
 });
 
-it("throws NotFoundException and emits nothing when the pizza does not exist", async () => {
+it("throws PIZZA_NOT_FOUND and emits nothing when the pizza does not exist", async () => {
   repository.findById.mockResolvedValue(null);
 
-  await expect(service.remove("p1")).rejects.toThrow(NotFoundException);
+  await expect(service.remove("p1")).rejects.toMatchObject(
+    domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PIZZA_NOT_FOUND)
+  );
 
   expect(events.emit).not.toHaveBeenCalled();
 });
 ```
 
-- **Services:** cover every public method — result, the specific Nest exception, `EVENTS.*` emitted with the payload on success and not on failure, image cleanup, and `EVENTS.criticalError` on anomalies.
+- **Services:** cover every public method — result, the `DomainException` status, `ERROR_CODES` entry and params (`domainError` from `libs/mocks/domain-error.mock.ts`), `EVENTS.*` emitted with the payload on success and not on failure, image cleanup, and `EVENTS.criticalError` on anomalies.
 - **RPC/event controllers:** the payload is unwrapped and passed to the service, the reply shape is correct, and `channel.ack` is called on success or `nack(msg, false, false)` on failure.
 - **Gateway clients:** `send` is called with the `RPC.*` constant and payload (stub it as `of(value)`); an RPC error maps to the right HTTP exception.
 - **Guards:** use `createHttpExecutionContext` from `libs/mocks`.
@@ -63,6 +65,7 @@ it("throws NotFoundException and emits nothing when the pizza does not exist", a
   - out-of-order responses: a `deferred()` promise per request, resolved in reverse order — only the latest wins;
   - `resetAllStores()` clears the store, and a response arriving after `$reset()` is dropped.
   Keep every promise a test starts: settle it and `await` it before the test ends (no `void`).
+- **i18n:** `tests/unit/setup.ts` installs the real English messages globally, so assert the English text users see. For a German check, mount with `createAppI18n("de")` in `global.plugins` (one smoke spec per area is enough). A store or composable that changes the locale gets `localStorage.clear()` in `beforeEach`.
 - **Timers and polling:** `vi.useFakeTimers()` + `await vi.advanceTimersByTimeAsync(MS)`, `vi.useRealTimers()` in `afterEach`. For `usePolling`, also cover a hidden tab (`document.hidden`) and stopping on unmount. A store that schedules timers (e.g. `cart.placeOrder`) must be reset in `afterEach` (`resetAllStores()`) so the timer does not leak into the next test.
 - **Dumb components:** `mount(Comp, { props, global: { plugins: [PrimeVue] } })`. Assert rendered text and `wrapper.emitted("event")`. Query by role, text, `aria-*` or `data-test` — never by `.p-*` classes.
 - Commands: `npx vitest run tests/unit/utils/format.spec.ts`, `npm test`, `npm run lint`, `npm run type-check`.

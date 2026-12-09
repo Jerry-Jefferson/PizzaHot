@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import Skeleton from "primevue/skeleton";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseAvatar from "@/components/base/BaseAvatar.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseCard from "@/components/base/BaseCard.vue";
 import BaseEmptyState from "@/components/base/BaseEmptyState.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import type { UserAboveAverageCheck } from "@/types/analytics.types";
-import { UNKNOWN_USER_LABEL } from "@/utils/constants/user.constants";
-import { formatCount, formatPrice } from "@/utils/format";
 
 interface AboveAverageCustomersCardProps {
   customers: UserAboveAverageCheck[];
@@ -25,6 +25,10 @@ const SKELETON_ROWS = 4;
 const { customers, loading, error } = defineProps<AboveAverageCustomersCardProps>();
 const emit = defineEmits<AboveAverageCustomersCardEmits>();
 
+const { formatPrice } = useFormat();
+
+const { t } = useI18n();
+
 const globalAverage = computed(() => customers[0]?.globalAverageCheck);
 const highestAverage = computed(() =>
   Math.max(0, ...customers.map((customer) => customer.averageCheck))
@@ -35,7 +39,7 @@ function displayName(customer: UserAboveAverageCheck): string {
   if (name) {
     return name;
   }
-  return customer.email === "" ? UNKNOWN_USER_LABEL : customer.email;
+  return customer.email === "" ? t("user.unknown") : customer.email;
 }
 
 function barWidth(customer: UserAboveAverageCheck): string {
@@ -48,11 +52,15 @@ function barWidth(customer: UserAboveAverageCheck): string {
   <BaseCard>
     <template #header>
       <div class="flex flex-col gap-1">
-        <h2 class="text-section-title">Customers above average check</h2>
+        <h2 class="text-section-title">{{ t("admin.analytics.aboveAverage.title") }}</h2>
         <p class="text-caption" data-test="global-average">
-          All time<template v-if="globalAverage !== undefined">
-            · Global average {{ formatPrice(globalAverage) }}</template
-          >
+          {{
+            globalAverage === undefined
+              ? t("admin.analytics.aboveAverage.allTime")
+              : t("admin.analytics.aboveAverage.allTimeWithAverage", {
+                  average: formatPrice(globalAverage),
+                })
+          }}
         </p>
       </div>
     </template>
@@ -69,18 +77,23 @@ function barWidth(customer: UserAboveAverageCheck): string {
     <BaseEmptyState
       v-else-if="error"
       icon="pi pi-exclamation-circle"
-      title="Couldn't load customers"
+      :title="t('admin.analytics.aboveAverage.loadError')"
     >
       <template #actions>
-        <BaseButton variant="secondary" size="sm" label="Try again" @click="emit('retry')" />
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          :label="t('common.retry')"
+          @click="emit('retry')"
+        />
       </template>
     </BaseEmptyState>
 
     <BaseEmptyState
       v-else-if="customers.length === 0"
       icon="pi pi-users"
-      title="No customers above average yet"
-      description="Customers show up here after more than three orders above the average check."
+      :title="t('admin.analytics.aboveAverage.emptyTitle')"
+      :description="t('admin.analytics.aboveAverage.emptyDescription')"
     />
 
     <ul v-else class="flex flex-col divide-y divide-border">
@@ -109,7 +122,7 @@ function barWidth(customer: UserAboveAverageCheck): string {
               />
             </div>
             <span class="shrink-0 text-caption" data-test="customer-orders">
-              {{ formatCount(customer.orderCount, "order") }}
+              {{ t("common.count.orders", customer.orderCount) }}
             </span>
           </div>
         </div>

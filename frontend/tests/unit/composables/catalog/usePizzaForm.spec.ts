@@ -5,7 +5,6 @@ import { defineComponent, nextTick, ref } from "vue";
 import { usePizzaForm } from "@/composables/catalog/usePizzaForm";
 import { ApiError } from "@/services/errors";
 import type { Ingredient, Pizza } from "@/types/pizza.types";
-import { PIZZA_NAME_TAKEN_MESSAGE } from "@/utils/constants/pizza.constants";
 
 const ingredient = (id: string) => ({ id, name: id }) as Ingredient;
 
@@ -133,9 +132,11 @@ describe("usePizzaForm", () => {
   it("shows a duplicate-name conflict on the name field", () => {
     const form = withForm();
 
-    form.applyServerError(new ApiError("Pizza with this name already exists", { status: 409 }));
+    form.applyServerError(
+      new ApiError("Pizza with this name already exists", { status: 409, code: "PIZZA_NAME_TAKEN" })
+    );
 
-    expect(form.errors.value.name).toBe(PIZZA_NAME_TAKEN_MESSAGE);
+    expect(form.errors.value.name).toBe("A pizza with this name already exists");
     expect(form.formError.value).toBeNull();
   });
 

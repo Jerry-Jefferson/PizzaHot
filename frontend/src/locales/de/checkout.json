@@ -1,0 +1,29 @@
+{
+  "checkout": {
+    "title": "Kasse",
+    "backToCart": "Zurück zum Warenkorb",
+    "reviewCart": "Warenkorb prüfen",
+    "placeOrder": "Bestellung aufgeben",
+    "placeOrderWithTotal": "Bestellung aufgeben · {total}",
+    "terms": "Mit deiner Bestellung stimmst du unseren Nutzungsbedingungen zu.",
+    "placeOrderError": "Deine Bestellung konnte nicht aufgegeben werden",
+    "deliveryMethod": {
+      "legend": "Lieferart",
+      "delivery": "Lieferung",
+      "pickup": "Abholung"
+    },
+    "paymentMethod": {
+      "legend": "Zahlungsart"
+    },
+    "address": {
+      "label": "Lieferadresse",
+      "placeholder": "Straße, Hausnummer, Wohnung"
+    },
+    "instructions": {
+      "deliveryLabel": "Hinweise zur Lieferung (optional)",
+      "pickupLabel": "Hinweise zur Abholung (optional)",
+      "deliveryPlaceholder": "Torcode, Stockwerk, vor der Tür abstellen…",
+      "pickupPlaceholder": "Gibt es etwas, das wir wissen sollten?"
+    }
+  }
+}

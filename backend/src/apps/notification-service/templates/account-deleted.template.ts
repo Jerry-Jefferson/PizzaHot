@@ -1,16 +1,20 @@
 import type { EmailTemplate } from "./account-registered.template.ts";
+import { emailMessages } from "./i18n/index.ts";
 
-export function accountDeletedTemplate(): EmailTemplate {
+export function accountDeletedTemplate(locale: unknown): EmailTemplate {
+  const messages = emailMessages(locale);
+  const text = messages.accountDeleted;
+
   return {
-    subject: "Your PizzaHot account has been deleted",
+    subject: text.subject,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <h1 style="color: #e53e3e;">Account Deleted</h1>
-        <p>Your PizzaHot account has been successfully deleted.</p>
-        <p>All your personal data has been removed from our system.</p>
-        <p>If you did not request this action, please contact our support team immediately.</p>
+        <h1 style="color: #e53e3e;">${text.heading}</h1>
+        <p>${text.deleted}</p>
+        <p>${text.dataRemoved}</p>
+        <p>${text.notYou}</p>
         <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-        <p style="color: #888; font-size: 12px;">This is an automated message from PizzaHot. Please do not reply.</p>
+        <p style="color: #888; font-size: 12px;">${messages.footer}</p>
       </div>
     `,
   };

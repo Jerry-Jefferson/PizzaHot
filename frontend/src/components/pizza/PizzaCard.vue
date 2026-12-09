@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import type { Pizza } from "@/types/pizza.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { formatPrice } from "@/utils/format";
 import { toMediaUrl } from "@/utils/media";
 
 interface PizzaCardProps {
@@ -20,6 +21,9 @@ interface PizzaCardEmits {
 
 const { pizza, cartQuantity = 0, adding } = defineProps<PizzaCardProps>();
 const emit = defineEmits<PizzaCardEmits>();
+
+const { t } = useI18n();
+const { formatPrice } = useFormat();
 
 const ingredientNames = computed(
   () => pizza.ingredients?.map((ingredient) => ingredient.name).join(", ") ?? ""
@@ -64,9 +68,9 @@ const isInCart = computed(() => cartQuantity > 0);
         block
         :variant="isInCart ? 'secondary' : 'primary'"
         :icon="isInCart ? 'pi pi-check' : 'pi pi-shopping-cart'"
-        :label="isInCart ? `In cart · ${cartQuantity}` : 'Add to cart'"
+        :label="isInCart ? t('pizza.inCart', { count: cartQuantity }) : t('pizza.addToCart')"
         :loading="adding"
-        :aria-label="`Add ${pizza.name} to cart`"
+        :aria-label="t('pizza.addNamedToCart', { name: pizza.name })"
         @click="emit('addToCart', pizza)"
       />
     </footer>

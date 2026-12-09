@@ -1,5 +1,5 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import { of, throwError } from "rxjs";
 import type { ClientProxy } from "@nestjs/microservices";
 import { OrdersService } from "../orders.service.ts";
@@ -10,6 +10,8 @@ import { DeliveryType } from "../constants/delivery-type.constant.ts";
 import { PaymentMethod } from "../constants/payment-method.constant.ts";
 import { DiscountMode, EVENTS, RPC } from "../../../libs/contracts/index.ts";
 import { MAX_PIZZA_QUANTITY } from "../../../libs/contracts/order-limit.constant.ts";
+import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
+import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
 
 function order(overrides: Partial<Order> = {}): Order {
   return {
@@ -126,16 +128,16 @@ describe("OrdersService", () => {
     it("refuses when the user has no cart", async () => {
       answers.set(RPC.cart.checkoutSnapshot, { cartId: null, promocodeId: null, items: [] });
 
-      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toThrow(
-        new NotFoundException("No cart")
+      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.CART_NOT_FOUND)
       );
     });
 
     it("refuses an empty cart", async () => {
       answers.set(RPC.cart.checkoutSnapshot, { cartId: "c1", promocodeId: null, items: [] });
 
-      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toThrow(
-        new BadRequestException("Cart is empty")
+      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.CART_EMPTY)
       );
     });
 
@@ -146,21 +148,27 @@ describe("OrdersService", () => {
         items: [{ pizzaId: "p1", quantity: MAX_PIZZA_QUANTITY + 1 }],
       });
 
-      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toThrow(BadRequestException);
+      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.CART_QUANTITY_LIMIT, {
+          max: MAX_PIZZA_QUANTITY,
+        })
+      );
     });
 
     it("refuses a pizza the catalog no longer resolves", async () => {
       answers.set(RPC.catalog.pizzaResolve, []);
 
-      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toThrow(
-        /Pizza "p1" is no longer available/
+      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.PIZZA_UNAVAILABLE, { pizzaId: "p1" })
       );
     });
 
     it("refuses a pizza the catalog marks unavailable", async () => {
       answers.set(RPC.catalog.pizzaResolve, [{ ...RESOLVED[0], isAvailable: false }]);
 
-      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toThrow(BadRequestException);
+      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.PIZZA_UNAVAILABLE, { pizzaId: "p1" })
+      );
     });
 
     describe("with a promocode", () => {
@@ -228,8 +236,8 @@ describe("OrdersService", () => {
     it("throws when the saved order cannot be read back", async () => {
       orders.findById.mockResolvedValue(null);
 
-      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toThrow(
-        new NotFoundException("Created order was not found")
+      await expect(service.create("u1", CHECKOUT_DTO)).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.ORDER_NOT_FOUND)
       );
     });
   });
@@ -244,13 +252,17 @@ describe("OrdersService", () => {
     it("hides someone else's order behind a 404", async () => {
       orders.findById.mockResolvedValue(order({ userId: "someone-else" }));
 
-      await expect(service.findMyOrderById("o1", "u1")).rejects.toThrow(NotFoundException);
+      await expect(service.findMyOrderById("o1", "u1")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.ORDER_NOT_FOUND, { orderId: "o1" })
+      );
     });
 
     it("throws for an unknown id", async () => {
       orders.findById.mockResolvedValue(null);
 
-      await expect(service.findMyOrderById("nope", "u1")).rejects.toThrow(NotFoundException);
+      await expect(service.findMyOrderById("nope", "u1")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.ORDER_NOT_FOUND, { orderId: "nope" })
+      );
     });
   });
 
@@ -300,8 +312,8 @@ describe("OrdersService", () => {
     it("throws for an unknown order", async () => {
       orders.findById.mockResolvedValue(null);
 
-      await expect(service.updateStatus("nope", OrderStatus.CONFIRMED)).rejects.toThrow(
-        NotFoundException
+      await expect(service.updateStatus("nope", OrderStatus.CONFIRMED)).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.ORDER_NOT_FOUND, { orderId: "nope" })
       );
       expect(orders.updateStatus).not.toHaveBeenCalled();
     });
@@ -309,8 +321,8 @@ describe("OrdersService", () => {
     it("throws when the order vanishes between the write and the read", async () => {
       orders.findById.mockResolvedValueOnce(order()).mockResolvedValueOnce(null);
 
-      await expect(service.updateStatus("o1", OrderStatus.CONFIRMED)).rejects.toThrow(
-        new NotFoundException("Updated order was not found")
+      await expect(service.updateStatus("o1", OrderStatus.CONFIRMED)).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.ORDER_NOT_FOUND)
       );
     });
   });

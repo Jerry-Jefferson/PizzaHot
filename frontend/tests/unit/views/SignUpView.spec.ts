@@ -8,18 +8,24 @@ import { routes } from "@/router/routes";
 import * as authApi from "@/services/api/auth";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
+import { useLocaleStore } from "@/stores/locale";
 import type { User } from "@/types/user.types";
 import SignUpView from "@/views/SignUpView.vue";
 
-vi.mock("@/services/api/auth", () => ({ signIn: vi.fn(), signUp: vi.fn(), me: vi.fn(), signOut: vi.fn() }));
+vi.mock("@/services/api/auth", () => ({
+  signIn: vi.fn(),
+  signUp: vi.fn(),
+  me: vi.fn(),
+  signOut: vi.fn(),
+}));
 
 const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }));
 vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: toastAdd }) }));
 
 const USER = { id: "u1", role: "user", email: "mario@x.io", isEmailVerified: false } as User;
 
-const httpError = (status: number) =>
-  new ApiError("User with this email already exists", { status });
+const httpError = (status: number, code: string) =>
+  new ApiError("User with this email already exists", { status, code });
 
 const ROUTE_CHUNK_TIMEOUT = { timeout: 5_000 };
 
@@ -117,6 +123,7 @@ describe("SignUpView", () => {
       email: "mario@x.io",
       password: "Secret1!",
       confirmPassword: "Secret1!",
+      locale: "en",
     });
     expect(useAuthStore().user).toEqual(USER);
     expect(toastAdd).toHaveBeenCalledWith(
@@ -130,8 +137,20 @@ describe("SignUpView", () => {
     }, ROUTE_CHUNK_TIMEOUT);
   });
 
+  it("sends the selected language so emails arrive in it", async () => {
+    vi.mocked(authApi.signUp).mockResolvedValue({ accessToken: "t", user: USER });
+    const { wrapper } = await setup();
+    useLocaleStore().locale = "de";
+
+    await fill(wrapper, VALID);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(authApi.signUp).toHaveBeenCalledWith(expect.objectContaining({ locale: "de" }));
+  });
+
   it("maps a taken email onto the email field and focuses it", async () => {
-    vi.mocked(authApi.signUp).mockRejectedValue(httpError(409));
+    vi.mocked(authApi.signUp).mockRejectedValue(httpError(409, "USER_EMAIL_TAKEN"));
     const { wrapper, router } = await setup();
 
     await fill(wrapper, VALID);
@@ -145,8 +164,8 @@ describe("SignUpView", () => {
     expect(router.currentRoute.value.name).toBe("sign-up");
   });
 
-  it("shows the throttle message on 429", async () => {
-    vi.mocked(authApi.signUp).mockRejectedValue(httpError(429));
+  it("shows the throttle message when there are too many requests", async () => {
+    vi.mocked(authApi.signUp).mockRejectedValue(httpError(429, "TOO_MANY_REQUESTS"));
     const { wrapper } = await setup();
 
     await fill(wrapper, VALID);

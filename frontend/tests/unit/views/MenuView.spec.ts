@@ -11,12 +11,15 @@ import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
 import { useCartStore } from "@/stores/cart";
 import type { Cart } from "@/types/cart.types";
+import type { Locale } from "@/types/locale.types";
 import type { Paginated } from "@/types/pagination.types";
 import type { Pizza, PizzaListQuery } from "@/types/pizza.types";
 import type { User } from "@/types/user.types";
 import { MENU_PAGE_SIZE } from "@/utils/constants/pizza.constants";
 import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import MenuView from "@/views/MenuView.vue";
+
+import { createTestI18n } from "../helpers/i18n";
 
 vi.mock("@/services/api/pizzas", () => ({ listPizzas: vi.fn(), getPizza: vi.fn() }));
 vi.mock("@/services/api/cart", () => ({
@@ -28,7 +31,12 @@ vi.mock("@/services/api/cart", () => ({
   applyPromocode: vi.fn(),
   removePromocode: vi.fn(),
 }));
-vi.mock("@/services/api/auth", () => ({ me: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), signOut: vi.fn() }));
+vi.mock("@/services/api/auth", () => ({
+  me: vi.fn(),
+  signIn: vi.fn(),
+  signUp: vi.fn(),
+  signOut: vi.fn(),
+}));
 
 const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }));
 vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: toastAdd }) }));
@@ -65,7 +73,11 @@ const EMPTY_CART: Cart = {
   updatedAt: "",
 };
 
-const badRequest = new ApiError("Quantity cannot exceed 50 (current: 50)", { status: 400 });
+const quantityLimit = new ApiError("Quantity cannot exceed 50 (current: 50)", {
+  status: 400,
+  code: "CART_QUANTITY_LIMIT",
+  params: { max: 50 },
+});
 
 function respondWithCatalog(totalPages = 1) {
   vi.mocked(pizzasApi.listPizzas).mockImplementation((query: PizzaListQuery = {}) => {
@@ -77,7 +89,10 @@ function respondWithCatalog(totalPages = 1) {
 
 let wrapper: VueWrapper | undefined;
 
-async function setup(path = "/", { signedIn = true } = {}) {
+async function setup(
+  path = "/",
+  { signedIn = true, locale = "en" }: { signedIn?: boolean; locale?: Locale } = {}
+) {
   const pinia = createPinia();
   setActivePinia(pinia);
   if (signedIn) {
@@ -88,7 +103,7 @@ async function setup(path = "/", { signedIn = true } = {}) {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   wrapper = mount(MenuView, {
-    global: { plugins: [pinia, router, PrimeVue] },
+    global: { plugins: [pinia, router, PrimeVue, createTestI18n(locale)] },
   });
   await flushPromises();
   return { wrapper, router };
@@ -224,7 +239,7 @@ describe("MenuView", () => {
   });
 
   it("shows the backend error when adding fails", async () => {
-    vi.mocked(cartApi.addItem).mockRejectedValue(badRequest);
+    vi.mocked(cartApi.addItem).mockRejectedValue(quantityLimit);
     const { wrapper } = await setup();
 
     await addButton(wrapper, "Margherita").trigger("click");
@@ -233,7 +248,7 @@ describe("MenuView", () => {
     expect(toastAdd).toHaveBeenCalledWith(
       expect.objectContaining({
         severity: "error",
-        detail: "Quantity cannot exceed 50 (current: 50)",
+        detail: "You can add at most 50 of each pizza.",
       })
     );
   });
@@ -250,5 +265,19 @@ describe("MenuView", () => {
       expect(router.currentRoute.value.name).toBe("sign-in");
     });
     expect(router.currentRoute.value.query.redirect).toBe("/?page=1");
+  });
+
+  describe("in German", () => {
+    it("translates the heading, the catalog size and the add buttons", async () => {
+      const { wrapper } = await setup("/", { locale: "de" });
+
+      expect(wrapper.get("h1").text()).toBe("Unsere Speisekarte");
+      expect(wrapper.get("[data-test='menu-subtitle']").text()).toBe(
+        "3 handgemachte Pizzen, jeden Tag frisch zubereitet."
+      );
+      expect(wrapper.find("button[aria-label='Margherita in den Warenkorb legen']").exists()).toBe(
+        true
+      );
+    });
   });
 });

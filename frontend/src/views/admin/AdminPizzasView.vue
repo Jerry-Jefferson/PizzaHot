@@ -2,6 +2,7 @@
 import { storeToRefs } from "pinia";
 import Column from "primevue/column";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
@@ -13,15 +14,19 @@ import BasePagination from "@/components/base/BasePagination.vue";
 import MenuSearchBar from "@/components/pizza/MenuSearchBar.vue";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
+import { useFormat } from "@/composables/common/useFormat";
 import { usePagedList } from "@/composables/common/usePagedList";
 import { useSearchPageQuery } from "@/composables/common/useSearchPageQuery";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { Pizza } from "@/types/pizza.types";
 import { ADMIN_PIZZAS_PAGE_SIZE } from "@/utils/constants/pizza.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { formatCount, formatPrice } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
+
+const { formatPrice } = useFormat();
+
+const { t } = useI18n();
 
 const router = useRouter();
 const { showSuccess } = useAppToast();
@@ -52,7 +57,7 @@ const subtitle = computed(() => {
   if (total === null) {
     return undefined;
   }
-  return `${formatCount(total, "pizza")} on the menu`;
+  return t("admin.pizzas.totalCount", total);
 });
 
 function ingredientList(pizza: Pizza): string {
@@ -73,16 +78,15 @@ async function removePizza(pizza: Pizza): Promise<void> {
   if (wasLastOnPage) {
     page.value = page.value - 1;
   }
-  showSuccess("Pizza deleted");
+  showSuccess(t("admin.pizzas.deleted"));
 }
 
 function confirmDelete(pizza: Pizza): void {
   confirmDanger({
-    title: `Delete "${pizza.name}"?`,
-    message:
-      "This pizza will be permanently removed from your menu. Existing orders will not be affected.",
-    confirmLabel: "Delete pizza",
-    errorSummary: "Couldn't delete the pizza",
+    title: t("admin.pizzas.deleteConfirm.title", { name: pizza.name }),
+    message: t("admin.pizzas.deleteConfirm.message"),
+    confirmLabel: t("admin.pizzas.deleteConfirm.confirm"),
+    errorSummary: t("admin.pizzas.deleteConfirm.error"),
     onConfirm: () => removePizza(pizza),
   });
 }
@@ -90,9 +94,9 @@ function confirmDelete(pizza: Pizza): void {
 
 <template>
   <section class="flex flex-col gap-6">
-    <AdminPageHeader title="Pizza Management" :subtitle="subtitle">
+    <AdminPageHeader :title="t('admin.pizzas.title')" :subtitle="subtitle">
       <template #actions>
-        <BaseButton icon="pi pi-plus" label="Add Pizza" @click="goToNewPizza" />
+        <BaseButton icon="pi pi-plus" :label="t('admin.pizzas.add')" @click="goToNewPizza" />
       </template>
     </AdminPageHeader>
 
@@ -103,17 +107,17 @@ function confirmDelete(pizza: Pizza): void {
     <BaseEmptyState
       v-if="hasLoadError"
       icon="pi pi-exclamation-circle"
-      title="Couldn't load pizzas"
-      description="Please check your connection and try again."
+      :title="t('admin.pizzas.loadError')"
+      :description="t('common.loadErrorDescription')"
     >
       <template #actions>
-        <BaseButton variant="secondary" label="Try again" @click="loadPizzas" />
+        <BaseButton variant="secondary" :label="t('common.retry')" @click="loadPizzas" />
       </template>
     </BaseEmptyState>
 
     <template v-else>
       <AdminTable :rows="pizzas" data-key="id" :loading="isPending">
-        <Column header="Pizza">
+        <Column :header="t('admin.pizzas.columns.pizza')">
           <template #body="{ data }: { data: Pizza }">
             <div class="flex items-center gap-3" data-test="pizza-row">
               <img
@@ -130,23 +134,26 @@ function confirmDelete(pizza: Pizza): void {
             </div>
           </template>
         </Column>
-        <Column header="Ingredients">
+        <Column :header="t('admin.pizzas.columns.ingredients')">
           <template #body="{ data }: { data: Pizza }">
             <span
               class="block max-w-xs truncate text-muted-foreground"
               :title="ingredientList(data)"
               data-test="pizza-ingredients"
             >
-              {{ ingredientList(data) || "—" }}
+              {{ ingredientList(data) || t("admin.common.emptyValue") }}
             </span>
           </template>
         </Column>
-        <Column header="Price">
+        <Column :header="t('admin.pizzas.columns.price')">
           <template #body="{ data }: { data: Pizza }">
             <span class="font-semibold whitespace-nowrap">{{ formatPrice(data.price) }}</span>
           </template>
         </Column>
-        <Column header="Actions" :pt="{ columnHeaderContent: { class: 'justify-end' } }">
+        <Column
+          :header="t('admin.pizzas.columns.actions')"
+          :pt="{ columnHeaderContent: { class: 'justify-end' } }"
+        >
           <template #body="{ data }: { data: Pizza }">
             <TableActionButtons
               :item-label="data.name"
@@ -159,18 +166,22 @@ function confirmDelete(pizza: Pizza): void {
           <BaseEmptyState
             v-if="search"
             icon="pi pi-search"
-            :title="`No pizzas match “${search}”`"
-            description="Try a different search term."
+            :title="t('admin.pizzas.noMatchesTitle', { search })"
+            :description="t('admin.pizzas.noMatchesDescription')"
           >
             <template #actions>
-              <BaseButton variant="secondary" label="Clear search" @click="clearSearch" />
+              <BaseButton
+                variant="secondary"
+                :label="t('admin.common.clearSearch')"
+                @click="clearSearch"
+              />
             </template>
           </BaseEmptyState>
           <BaseEmptyState
             v-else
             icon="pi pi-box"
-            title="No pizzas yet"
-            description="Add your first pizza to the menu."
+            :title="t('admin.pizzas.emptyTitle')"
+            :description="t('admin.pizzas.emptyDescription')"
           />
         </template>
       </AdminTable>

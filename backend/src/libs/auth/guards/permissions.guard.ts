@@ -1,8 +1,10 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from "@nestjs/common";
+import { CanActivate, ExecutionContext, Injectable, HttpStatus } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { PERMISSIONS_KEY } from "../decorators/can.decorator.ts";
 import { Permission, ROLE_PERMISSIONS } from "../permission.constant.ts";
 import { JwtPayload } from "../jwt-payload.schema.ts";
+import { DomainException } from "../../errors/index.ts";
+import { ERROR_CODES } from "../../contracts/error-codes.constant.ts";
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
@@ -22,13 +24,21 @@ export class PermissionsGuard implements CanActivate {
     const user = request.user;
 
     if (!user) {
-      throw new ForbiddenException("User is not authenticated");
+      throw new DomainException(
+        HttpStatus.FORBIDDEN,
+        ERROR_CODES.AUTH_NOT_AUTHENTICATED,
+        "User is not authenticated"
+      );
     }
 
     const granted = ROLE_PERMISSIONS[user.role] ?? [];
 
     if (!required.some((permission) => granted.includes(permission))) {
-      throw new ForbiddenException("Insufficient permissions");
+      throw new DomainException(
+        HttpStatus.FORBIDDEN,
+        ERROR_CODES.AUTH_INSUFFICIENT_PERMISSIONS,
+        "Insufficient permissions"
+      );
     }
 
     return true;

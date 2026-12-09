@@ -1,23 +1,28 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
+import type { MessageKey } from "@/locales/en";
 import { DeliveryType } from "@/types/order.types";
 
 interface DeliveryOption {
   value: DeliveryType;
-  label: string;
+  labelKey: MessageKey;
   emoji: string;
 }
 
 const OPTIONS: DeliveryOption[] = [
-  { value: DeliveryType.DELIVERY, label: "Delivery", emoji: "🛵" },
-  { value: DeliveryType.PICKUP, label: "Pick up", emoji: "🏪" },
+  { value: DeliveryType.DELIVERY, labelKey: "checkout.deliveryMethod.delivery", emoji: "🛵" },
+  { value: DeliveryType.PICKUP, labelKey: "checkout.deliveryMethod.pickup", emoji: "🏪" },
 ];
+
+const { t } = useI18n();
 
 const model = defineModel<DeliveryType>({ required: true });
 </script>
 
 <template>
   <fieldset class="flex flex-col gap-3">
-    <legend class="mb-3 text-label">Delivery method</legend>
+    <legend class="mb-3 text-label">{{ t("checkout.deliveryMethod.legend") }}</legend>
     <div class="grid grid-cols-2 gap-3">
       <label
         v-for="option in OPTIONS"
@@ -29,15 +34,9 @@ const model = defineModel<DeliveryType>({ required: true });
             : 'border-border bg-card text-foreground hover:border-primary/40',
         ]"
       >
-        <input
-          v-model="model"
-          type="radio"
-          name="delivery"
-          :value="option.value"
-          class="sr-only"
-        />
+        <input v-model="model" type="radio" name="delivery" :value="option.value" class="sr-only" />
         <span class="text-2xl" aria-hidden="true">{{ option.emoji }}</span>
-        {{ option.label }}
+        {{ t(option.labelKey) }}
       </label>
     </div>
   </fieldset>

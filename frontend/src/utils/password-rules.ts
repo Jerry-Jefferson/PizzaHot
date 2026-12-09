@@ -1,7 +1,10 @@
 import type { ValidationRuleCollection } from "@vuelidate/core";
 import { helpers, maxLength } from "@vuelidate/validators";
 
+import type { MessageKey } from "@/locales/en";
 import type { PasswordRule } from "@/types/auth.types";
+
+type Translate = (key: MessageKey, params?: Record<string, number>) => string;
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 72;
@@ -9,41 +12,44 @@ export const PASSWORD_MAX_LENGTH = 72;
 export const PASSWORD_RULES: readonly PasswordRule[] = [
   {
     id: "length",
-    message: `Password must be at least ${String(PASSWORD_MIN_LENGTH)} characters`,
+    messageKey: "validation.password.minLength",
+    params: { min: PASSWORD_MIN_LENGTH },
     test: (password) => password.length >= PASSWORD_MIN_LENGTH,
   },
   {
     id: "uppercase",
-    message: "Password must contain at least one uppercase letter",
+    messageKey: "validation.password.uppercase",
     test: (password) => /[A-Z]/.test(password),
   },
   {
     id: "lowercase",
-    message: "Password must contain at least one lowercase letter",
+    messageKey: "validation.password.lowercase",
     test: (password) => /[a-z]/.test(password),
   },
   {
     id: "digit",
-    message: "Password must contain at least one digit",
+    messageKey: "validation.password.digit",
     test: (password) => /\d/.test(password),
   },
   {
     id: "special",
-    message: "Password must contain at least one special character",
+    messageKey: "validation.password.special",
     test: (password) => /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]/.test(password),
   },
 ];
 
-export function passwordRuleValidators(): ValidationRuleCollection {
+export function passwordRuleValidators(t: Translate): ValidationRuleCollection {
   return {
     ...Object.fromEntries(
       PASSWORD_RULES.map((rule) => [
         rule.id,
-        helpers.withMessage(rule.message, (value: string) => value === "" || rule.test(value)),
+        helpers.withMessage(
+          () => t(rule.messageKey, rule.params),
+          (value: string) => value === "" || rule.test(value)),
       ])
     ),
     maxLength: helpers.withMessage(
-      `Password must be at most ${String(PASSWORD_MAX_LENGTH)} characters`,
+      () => t("validation.password.maxLength", { max: PASSWORD_MAX_LENGTH }),
       maxLength(PASSWORD_MAX_LENGTH)
     ),
   };

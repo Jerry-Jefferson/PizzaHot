@@ -1,0 +1,41 @@
+{
+  "common": {
+    "language": "Sprache",
+    "languageCurrent": "Sprache: {code}",
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "user": "Benutzer",
+    "nothingHereYet": "Hier ist noch nichts",
+    "copyright": "© {year} {appName}. Alle Rechte vorbehalten.",
+    "password": {
+      "show": "Passwort anzeigen",
+      "hide": "Passwort verbergen"
+    },
+    "quantity": {
+      "label": "Menge",
+      "decrease": "Menge verringern",
+      "increase": "Menge erhöhen"
+    },
+    "pagination": {
+      "label": "Seitennavigation",
+      "previous": "Vorherige Seite",
+      "next": "Nächste Seite",
+      "page": "Seite {page}"
+    },
+    "saveChanges": "Änderungen speichern",
+    "remove": "Entfernen",
+    "apply": "Anwenden",
+    "add": "Hinzufügen",
+    "retry": "Erneut versuchen",
+    "total": "Gesamt",
+    "subtotal": "Zwischensumme",
+    "discount": "Rabatt",
+    "each": "{price} pro Stück",
+    "loadErrorDescription": "Bitte prüfe deine Verbindung und versuche es erneut.",
+    "count": {
+      "orders": "{count} Bestellung | {count} Bestellungen",
+      "items": "{count} Artikel | {count} Artikel"
+    }
+  }
+}

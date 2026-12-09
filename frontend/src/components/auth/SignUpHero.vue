@@ -1,22 +1,28 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
+import type { MessageKey } from "@/locales/en";
+
 import AuthHeroPanel from "./AuthHeroPanel.vue";
 
-const BENEFITS = [
-  "Order from the full menu in a few taps",
-  "Follow the status of every order",
-  "Apply promo codes at checkout",
+const BENEFIT_KEYS: MessageKey[] = [
+  "auth.hero.signUp.benefits.order",
+  "auth.hero.signUp.benefits.track",
+  "auth.hero.signUp.benefits.promo",
 ];
+
+const { t } = useI18n();
 </script>
 
 <template>
   <AuthHeroPanel
-    headline="Join the famiglia."
-    subtitle="Create an account to order your favourite pizzas and keep all your orders in one place."
+    :headline="t('auth.hero.signUp.headline')"
+    :subtitle="t('auth.hero.signUp.subtitle')"
   >
-    <ul class="flex flex-col gap-3" aria-label="Account benefits">
+    <ul class="flex flex-col gap-3" :aria-label="t('auth.hero.signUp.benefitsLabel')">
       <li
-        v-for="benefit in BENEFITS"
-        :key="benefit"
+        v-for="benefitKey in BENEFIT_KEYS"
+        :key="benefitKey"
         class="flex items-center gap-3 text-sm text-sidebar-foreground"
       >
         <span
@@ -25,7 +31,7 @@ const BENEFITS = [
         >
           <i class="pi pi-check text-xs" />
         </span>
-        {{ benefit }}
+        {{ t(benefitKey) }}
       </li>
     </ul>
   </AuthHeroPanel>

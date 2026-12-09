@@ -1,8 +1,10 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { BadRequestException } from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import { RedemptionsService } from "../redemptions/redemptions.service.ts";
 import type { IRedemptionsRepository } from "../promocode.types.ts";
 import type { PromocodeRedemption } from "../redemptions/promocode-redemption.entity.ts";
+import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
+import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
 
 type Repo = { [K in keyof IRedemptionsRepository]: jest.Mock<IRedemptionsRepository[K]> };
 
@@ -35,8 +37,8 @@ describe("RedemptionsService", () => {
       repository.findActive.mockResolvedValue({ id: "r1" } as PromocodeRedemption);
 
       await expect(service.isAvailableFor("u1", "c1")).resolves.toBe(false);
-      await expect(service.assertAvailableFor("u1", "c1")).rejects.toThrow(
-        new BadRequestException("You have already used this promocode in a previous order")
+      await expect(service.assertAvailableFor("u1", "c1")).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.PROMOCODE_ALREADY_USED)
       );
     });
   });
@@ -51,7 +53,9 @@ describe("RedemptionsService", () => {
     it("refuses when the reservation could not be taken", async () => {
       repository.reserve.mockResolvedValue(null);
 
-      await expect(service.reserve("u1", "c1")).rejects.toThrow(BadRequestException);
+      await expect(service.reserve("u1", "c1")).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.PROMOCODE_ALREADY_USED)
+      );
     });
   });
 

@@ -1,5 +1,5 @@
 import { jest, describe, it, expect, beforeEach } from "@jest/globals";
-import { ExecutionContext, ForbiddenException } from "@nestjs/common";
+import { ExecutionContext, HttpStatus } from "@nestjs/common";
 import { EmailVerifiedGuard } from "../guards/email-verified.guard.ts";
 import type { RpcSender } from "../../messaging/message-client.types.ts";
 import { createHttpExecutionContext } from "../../mocks/http-context.mock.ts";
@@ -7,6 +7,8 @@ import { of } from "rxjs";
 import type { JwtPayload } from "../jwt-payload.schema.ts";
 import { Role } from "../auth.constant.ts";
 import { RPC } from "../../contracts/index.ts";
+import { ERROR_CODES } from "../../contracts/error-codes.constant.ts";
+import { domainError } from "../../mocks/domain-error.mock.ts";
 
 describe("EmailVerifiedGuard", () => {
   let guard: EmailVerifiedGuard;
@@ -20,9 +22,11 @@ describe("EmailVerifiedGuard", () => {
     guard = new EmailVerifiedGuard(mockIdentityClient);
   });
 
-  it("should throw ForbiddenException if user isn't authenticated", async () => {
+  it("should reject with a forbidden code if user isn't authenticated", async () => {
     const context = createMockContext(undefined);
-    await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
+    await expect(guard.canActivate(context)).rejects.toMatchObject(
+      domainError(HttpStatus.FORBIDDEN, ERROR_CODES.AUTH_NOT_AUTHENTICATED)
+    );
   });
 
   it("should allow access immediately if user.isEmailVerified is true in token", async () => {
@@ -63,7 +67,7 @@ describe("EmailVerifiedGuard", () => {
     });
   });
 
-  it("should throw ForbiddenException if user is not verified in DB either", async () => {
+  it("should reject with a forbidden code if user is not verified in DB either", async () => {
     const user: JwtPayload = {
       sub: "user-123",
       email: "test@example.com",
@@ -79,6 +83,8 @@ describe("EmailVerifiedGuard", () => {
       })
     );
 
-    await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
+    await expect(guard.canActivate(context)).rejects.toMatchObject(
+      domainError(HttpStatus.FORBIDDEN, ERROR_CODES.AUTH_EMAIL_NOT_VERIFIED)
+    );
   });
 });

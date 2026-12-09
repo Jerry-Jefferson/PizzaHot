@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import AdminKpiCard from "@/components/admin/AdminKpiCard.vue";
 import RecentOrdersCard from "@/components/admin/RecentOrdersCard.vue";
@@ -9,8 +10,9 @@ import { useAllOrdersStore } from "@/stores/all-orders";
 import { useAnalyticsStore } from "@/stores/analytics";
 import { useUsersStore } from "@/stores/users";
 import { RECENT_ORDERS_LIMIT } from "@/utils/constants/order.constants";
-import { formatCount } from "@/utils/format";
 import { logError } from "@/utils/logger";
+
+const { t } = useI18n();
 
 const today = new Date();
 
@@ -39,7 +41,7 @@ const popularPizzaName = computed(() => {
   if (popularPizzaError.value !== null) {
     return null;
   }
-  return popularPizza.value?.pizzaName ?? "No orders yet";
+  return popularPizza.value?.pizzaName ?? t("admin.common.noOrdersYet");
 });
 
 const popularPizzaCaption = computed(() => {
@@ -47,7 +49,7 @@ const popularPizzaCaption = computed(() => {
   if (orderCount === undefined) {
     return undefined;
   }
-  return formatCount(orderCount, "order");
+  return t("common.count.orders", orderCount);
 });
 </script>
 
@@ -55,7 +57,7 @@ const popularPizzaCaption = computed(() => {
   <section class="flex flex-col gap-6">
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <AdminKpiCard
-        label="Customers"
+        :label="t('admin.dashboard.kpi.customers')"
         icon="pi pi-users"
         tone="info"
         :value="customersCount"
@@ -63,7 +65,7 @@ const popularPizzaCaption = computed(() => {
         data-test="kpi-customers"
       />
       <AdminKpiCard
-        label="Pending orders"
+        :label="t('admin.dashboard.kpi.pendingOrders')"
         icon="pi pi-clock"
         tone="warning"
         :value="pendingCount"
@@ -71,7 +73,7 @@ const popularPizzaCaption = computed(() => {
         data-test="kpi-pending"
       />
       <AdminKpiCard
-        label="Most popular this month"
+        :label="t('admin.dashboard.kpi.mostPopular')"
         icon="pi pi-star"
         tone="success"
         :value="popularPizzaName"

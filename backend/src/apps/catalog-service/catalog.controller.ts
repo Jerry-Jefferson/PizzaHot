@@ -1,7 +1,7 @@
-import { Controller, Inject, Logger, NotFoundException } from "@nestjs/common";
+import { Controller, Inject, Logger, HttpStatus } from "@nestjs/common";
 import type { ClientProxy } from "@nestjs/microservices";
 import { Ctx, EventPattern, MessagePattern, Payload, RmqContext } from "@nestjs/microservices";
-import { EVENTS, RPC } from "../../libs/contracts/index.ts";
+import { ERROR_CODES, EVENTS, RPC } from "../../libs/contracts/index.ts";
 import type { OrderCreatedEvent, ResolvedPizza } from "../../libs/contracts/index.ts";
 import { EVENTS_CLIENT } from "../../libs/messaging/tokens.constant.ts";
 import { PIZZAS_REPOSITORY } from "../../libs/database/tokens.ts";
@@ -16,6 +16,7 @@ import type { UpdatePizzaDto } from "./pizzas/dto/update-pizza.dto.ts";
 import type { CreateIngredientDto } from "./ingredients/dto/create-ingredient.dto.ts";
 import type { UpdateIngredientDto } from "./ingredients/dto/update-ingredient.dto.ts";
 import type { PaginatedResult } from "../../libs/pagination/pagination.types.ts";
+import { DomainException } from "../../libs/errors/index.ts";
 
 @Controller()
 export class CatalogMessagesController {
@@ -72,7 +73,12 @@ export class CatalogMessagesController {
     return payload.pizzaIds.map((pizzaId) => {
       const pizza = byId.get(pizzaId);
       if (!pizza) {
-        throw new NotFoundException(`Pizza ${pizzaId} is no longer available`);
+        throw new DomainException(
+          HttpStatus.NOT_FOUND,
+          ERROR_CODES.PIZZA_UNAVAILABLE,
+          `Pizza ${pizzaId} is no longer available`,
+          { pizzaId }
+        );
       }
       return {
         pizzaId: pizza.id,

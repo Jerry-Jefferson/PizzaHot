@@ -1,7 +1,9 @@
-import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, HttpStatus } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
 import { REDEMPTIONS_REPOSITORY } from "../../../libs/database/tokens.ts";
 import type { IRedemptionsRepository } from "../promocode.types.ts";
+import { DomainException } from "../../../libs/errors/index.ts";
+import { ERROR_CODES } from "../../../libs/contracts/index.ts";
 
 const RESERVATION_TTL_MS = 15 * 60 * 1000;
 
@@ -21,7 +23,11 @@ export class RedemptionsService {
 
   async assertAvailableFor(userId: string, promocodeId: string): Promise<void> {
     if (!(await this.isAvailableFor(userId, promocodeId))) {
-      throw new BadRequestException("You have already used this promocode in a previous order");
+      throw new DomainException(
+        HttpStatus.BAD_REQUEST,
+        ERROR_CODES.PROMOCODE_ALREADY_USED,
+        "You have already used this promocode in a previous order"
+      );
     }
   }
 
@@ -29,7 +35,11 @@ export class RedemptionsService {
     const reserved = await this.redemptions.reserve(userId, promocodeId);
 
     if (!reserved) {
-      throw new BadRequestException("You have already used this promocode in a previous order");
+      throw new DomainException(
+        HttpStatus.BAD_REQUEST,
+        ERROR_CODES.PROMOCODE_ALREADY_USED,
+        "You have already used this promocode in a previous order"
+      );
     }
   }
 

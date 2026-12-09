@@ -2,11 +2,10 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { defineComponent, nextTick } from "vue";
 
-import { EMAIL_TAKEN_MESSAGE, useSignUpForm } from "@/composables/auth/useSignUpForm";
+import { useSignUpForm } from "@/composables/auth/useSignUpForm";
 import { ApiError } from "@/services/errors";
 import type { SignUpFormValues } from "@/types/auth.types";
 import type { FieldErrors } from "@/types/form.types";
-import { TOO_MANY_ATTEMPTS_MESSAGE } from "@/utils/constants/auth.constants";
 
 const VALID: SignUpFormValues = {
   name: "Mario",
@@ -30,8 +29,12 @@ function setup(values: Partial<SignUpFormValues> = {}) {
   return result;
 }
 
-const httpError = (status: number, message = "Failed", fieldErrors: FieldErrors = {}) =>
-  new ApiError(message, { status, fieldErrors });
+const httpError = (
+  status: number,
+  code?: string,
+  message = "Failed",
+  fieldErrors: FieldErrors = {}
+): ApiError => new ApiError(message, { status, code, fieldErrors });
 
 describe("useSignUpForm", () => {
   it("accepts a valid form", async () => {
@@ -103,12 +106,12 @@ describe("useSignUpForm", () => {
     expect(form.toPayload()).toEqual(VALID);
   });
 
-  it("maps a 409 onto the email field until the email changes", async () => {
+  it("maps a taken email onto the email field until the email changes", async () => {
     const form = setup();
 
-    form.applyServerError(httpError(409, "exists"));
+    form.applyServerError(httpError(409, "USER_EMAIL_TAKEN", "exists"));
 
-    expect(form.errors.value.email).toBe(EMAIL_TAKEN_MESSAGE);
+    expect(form.errors.value.email).toBe("An account with this email already exists");
     expect(form.firstInvalidField.value).toBe("email");
     expect(form.formError.value).toBeNull();
 
@@ -122,23 +125,26 @@ describe("useSignUpForm", () => {
     const form = setup();
 
     form.applyServerError(
-      httpError(400, "Too weak", { password: ["Too weak"], other: ["x"] })
+      httpError(400, "VALIDATION_FAILED", "Validation failed", {
+        password: [{ code: "validation.password.digit", message: "Too weak" }],
+        other: [{ code: "validation.invalid", message: "x" }],
+      })
     );
 
-    expect(form.errors.value).toEqual({ password: "Too weak" });
+    expect(form.errors.value).toEqual({ password: "Password must contain at least one digit" });
   });
 
-  it("shows the throttle message on 429", () => {
+  it("shows the throttle message when there are too many requests", () => {
     const form = setup();
 
-    form.applyServerError(httpError(429));
+    form.applyServerError(httpError(429, "TOO_MANY_REQUESTS"));
 
-    expect(form.formError.value).toBe(TOO_MANY_ATTEMPTS_MESSAGE);
+    expect(form.formError.value).toBe("Too many attempts, try again in a minute");
   });
 
   it("clears server errors on the next validation", async () => {
     const form = setup();
-    form.applyServerError(httpError(500, "Boom"));
+    form.applyServerError(httpError(500, undefined, "Boom"));
     expect(form.formError.value).toBe("Boom");
 
     await form.validate();

@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
-import { applyDocumentTitle, authGuard } from "@/router";
+import { authGuard } from "@/router";
 import { routes } from "@/router/routes";
 import * as authApi from "@/services/api/auth";
 import { ApiError } from "@/services/errors";
@@ -20,6 +20,7 @@ const user = (role: User["role"]): User => ({
   gender: null,
   image: null,
   isEmailVerified: true,
+  locale: "en",
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 });
@@ -30,11 +31,12 @@ const ADMIN = user("admin");
 function setup(signedIn: User | null) {
   const router = createRouter({ history: createMemoryHistory(), routes });
   router.beforeEach(authGuard);
-  router.afterEach(applyDocumentTitle);
   if (signedIn) {
     vi.mocked(authApi.me).mockResolvedValue(signedIn);
   } else {
-    vi.mocked(authApi.me).mockRejectedValue(new ApiError("Unauthorized", { status: 401 }));
+    vi.mocked(authApi.me).mockRejectedValue(
+      new ApiError("Unauthorized", { status: 401, code: "AUTH_TOKEN_MISSING" })
+    );
   }
   return router;
 }
@@ -66,7 +68,9 @@ describe("route guards", () => {
     it("continues as a guest when the server is unreachable", async () => {
       vi.spyOn(console, "error").mockImplementation(() => undefined);
       const router = setup(null);
-      vi.mocked(authApi.me).mockRejectedValue(new ApiError("Network Error", { status: 0 }));
+      vi.mocked(authApi.me).mockRejectedValue(
+        new ApiError("Network Error", { status: undefined, code: "NETWORK_ERROR" })
+      );
 
       await router.push("/cart");
 
@@ -119,18 +123,5 @@ describe("route guards", () => {
     it.each(["/sign-in", "/sign-up"])("is sent to the dashboard from %s", async (path) => {
       expect((await landOn(ADMIN, path)).name).toBe("admin-dashboard");
     });
-  });
-});
-
-describe("document title", () => {
-  it.each([
-    [CUSTOMER, "/cart", "Cart · Pizzeria"],
-    [CUSTOMER, "/does/not/exist", "Page not found · Pizzeria"],
-    [ADMIN, "/admin/orders", "Orders · Pizzeria"],
-    [null, "/checkout", "Sign in · Pizzeria"],
-  ])("titles the page after the route it lands on", async (signedIn, path, title) => {
-    await landOn(signedIn, path);
-
-    expect(document.title).toBe(title);
   });
 });

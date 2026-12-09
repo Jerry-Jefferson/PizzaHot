@@ -1,5 +1,5 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { NotFoundException } from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import type { ClientProxy, RmqContext } from "@nestjs/microservices";
 import { CatalogMessagesController } from "../catalog.controller.ts";
 import type { PizzasService } from "../pizzas/pizzas.service.ts";
@@ -7,6 +7,8 @@ import type { IngredientsService } from "../ingredients/ingredients.service.ts";
 import type { IPizzasRepository } from "../pizzas/pizza.types.ts";
 import type { Pizza } from "../pizzas/pizza.entity.ts";
 import { EVENTS } from "../../../libs/contracts/index.ts";
+import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
+import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
 
 type AnyMock = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
 
@@ -96,8 +98,8 @@ describe("CatalogMessagesController", () => {
     it("refuses when one of the pizzas is gone", async () => {
       repository.findByIds.mockResolvedValue([pizza("p1", "Margherita", 8.5)]);
 
-      await expect(controller.resolve({ pizzaIds: ["p1", "p2"] })).rejects.toThrow(
-        new NotFoundException("Pizza p2 is no longer available")
+      await expect(controller.resolve({ pizzaIds: ["p1", "p2"] })).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PIZZA_UNAVAILABLE, { pizzaId: "p2" })
       );
     });
 

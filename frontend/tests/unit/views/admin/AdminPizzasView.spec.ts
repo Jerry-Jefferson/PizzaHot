@@ -9,11 +9,14 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import BaseConfirmDialog from "@/components/base/BaseConfirmDialog.vue";
 import { routes } from "@/router/routes";
 import * as pizzasApi from "@/services/api/pizzas";
+import type { Locale } from "@/types/locale.types";
 import type { Paginated } from "@/types/pagination.types";
 import type { Ingredient, Pizza, PizzaListQuery } from "@/types/pizza.types";
 import { ADMIN_PIZZAS_PAGE_SIZE } from "@/utils/constants/pizza.constants";
 import { SEARCH_DEBOUNCE_MS } from "@/utils/constants/ui.constants";
 import AdminPizzasView from "@/views/admin/AdminPizzasView.vue";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 vi.mock("@/services/api/pizzas", () => ({
   listPizzas: vi.fn(),
@@ -62,7 +65,7 @@ function serveCatalog(): void {
 
 let wrapper: VueWrapper | undefined;
 
-async function setup(path = "/admin/pizzas") {
+async function setup(path = "/admin/pizzas", locale: Locale = "en") {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   const Host = defineComponent({
@@ -71,7 +74,7 @@ async function setup(path = "/admin/pizzas") {
   wrapper = mount(Host, {
     attachTo: document.body,
     global: {
-      plugins: [createPinia(), router, PrimeVue, ConfirmationService],
+      plugins: [createPinia(), router, PrimeVue, ConfirmationService, createTestI18n(locale)],
     },
   });
   await flushPromises();
@@ -239,5 +242,22 @@ describe("AdminPizzasView", () => {
     await flushPromises();
 
     expect(rowNames(wrapper)).toEqual(["Margherita", "Diavola", "Plain"]);
+  });
+
+  describe("in German", () => {
+    it("translates the page, the prices and the delete confirmation", async () => {
+      const { wrapper } = await setup("/admin/pizzas", "de");
+
+      expect(wrapper.text()).toContain("Pizzaverwaltung");
+      expect(wrapper.get("[data-test='page-subtitle']").text()).toBe(
+        "3 Pizzen auf der Speisekarte"
+      );
+      expect(wrapper.text()).toContain("12,50 $");
+
+      await wrapper.get("[aria-label='Diavola löschen']").trigger("click");
+      await flushPromises();
+
+      expect(document.body.textContent).toContain("„Diavola“ löschen?");
+    });
   });
 });

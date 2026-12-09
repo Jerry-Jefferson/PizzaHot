@@ -5,10 +5,6 @@ import { defineComponent, type MaybeRefOrGetter, ref } from "vue";
 import { usePromocodeForm } from "@/composables/catalog/usePromocodeForm";
 import { ApiError } from "@/services/errors";
 import type { Promocode, PromocodeFormMode } from "@/types/promocode.types";
-import {
-  INACTIVE_PROMOCODE_EDIT_MESSAGE,
-  PROMOCODE_CODE_TAKEN_MESSAGE,
-} from "@/utils/constants/promocode.constants";
 
 const NOW = new Date(2026, 10, 18, 15, 30);
 
@@ -176,26 +172,35 @@ describe("usePromocodeForm", () => {
   it("shows a taken code on the code field", () => {
     const form = withForm();
 
-    form.applyServerError(new ApiError("Promocode with this code already exists", { status: 409 }));
+    form.applyServerError(
+      new ApiError("Promocode with this code already exists", {
+        status: 409,
+        code: "PROMOCODE_CODE_TAKEN",
+      })
+    );
 
-    expect(form.errors.value.code).toBe(PROMOCODE_CODE_TAKEN_MESSAGE);
+    expect(form.errors.value.code).toBe("A promo code with this code already exists");
   });
 
   it("asks to switch an inactive code on before editing it", () => {
     const form = withForm("edit");
     form.fill(promocode({ deletedAt: "2026-11-10T00:00:00.000Z" }));
 
-    form.applyServerError(new ApiError("Promocode not found", { status: 404 }));
+    form.applyServerError(
+      new ApiError("Promocode not found", { status: 404, code: "PROMOCODE_NOT_FOUND" })
+    );
 
-    expect(form.formError.value).toBe(INACTIVE_PROMOCODE_EDIT_MESSAGE);
+    expect(form.formError.value).toBe("Turn the code on to edit it");
   });
 
   it("reports a missing active code as a plain error", () => {
     const form = withForm("edit");
     form.fill(promocode());
 
-    form.applyServerError(new ApiError("Promocode not found", { status: 404 }));
+    form.applyServerError(
+      new ApiError("Promocode not found", { status: 404, code: "PROMOCODE_NOT_FOUND" })
+    );
 
-    expect(form.formError.value).toBe("Promocode not found");
+    expect(form.formError.value).toBe("This promo code does not exist.");
   });
 });

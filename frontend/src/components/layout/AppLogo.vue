@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PizzaIcon from "@/components/icon/PizzaIcon.vue";
+import { APP_NAME } from "@/utils/constants/ui.constants";
 
 interface AppLogoProps {
   inverted?: boolean;
@@ -22,7 +23,7 @@ const { inverted } = defineProps<AppLogoProps>();
         inverted ? 'text-sidebar-foreground' : 'text-foreground',
       ]"
     >
-      Pizzeria
+      {{ APP_NAME }}
     </span>
   </span>
 </template>

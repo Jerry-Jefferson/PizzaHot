@@ -16,6 +16,7 @@ vi.mock("@/services/api/auth", () => ({
 }));
 vi.mock("@/services/api/users", () => ({
   updateMe: vi.fn(),
+  updateMyLocale: vi.fn(),
   changePassword: vi.fn(),
   deleteMe: vi.fn(),
 }));
@@ -29,12 +30,20 @@ const user = (overrides: Partial<User> = {}): User => ({
   gender: null,
   image: null,
   isEmailVerified: true,
+  locale: "en",
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
   ...overrides,
 });
 
-const httpError = (status: number): ApiError => new ApiError("Failed", { status });
+const STATUS_CODES: Partial<Record<number, string>> = {
+  400: "BAD_REQUEST",
+  401: "AUTH_TOKEN_INVALID",
+  500: "INTERNAL_ERROR",
+};
+
+const httpError = (status: number): ApiError =>
+  new ApiError("Failed", { status, code: STATUS_CODES[status] });
 
 const CREDENTIALS = { email: "mario@x.io", password: "Secret1!" };
 
@@ -246,6 +255,31 @@ describe("auth store", () => {
 
     expect(auth.initials).toBe(initials);
     expect(auth.displayName).toBe(displayName);
+  });
+
+  describe("updateLocale", () => {
+    it("sends the locale and stores the updated user", async () => {
+      const updatedUser = user({ locale: "de" });
+      vi.mocked(usersApi.updateMyLocale).mockResolvedValue(updatedUser);
+      const auth = useAuthStore();
+      auth.user = user();
+
+      const result = await auth.updateLocale("de");
+
+      expect(usersApi.updateMyLocale).toHaveBeenCalledWith("de");
+      expect(result).toEqual(updatedUser);
+      expect(auth.user).toEqual(updatedUser);
+    });
+
+    it("keeps the current user and re-throws when the update fails", async () => {
+      const error = httpError(400);
+      vi.mocked(usersApi.updateMyLocale).mockRejectedValue(error);
+      const auth = useAuthStore();
+      auth.user = user();
+
+      await expect(auth.updateLocale("de")).rejects.toBe(error);
+      expect(auth.user).toEqual(user());
+    });
   });
 
   describe("updateProfile", () => {

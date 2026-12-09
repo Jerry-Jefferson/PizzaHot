@@ -25,12 +25,14 @@ export class NotificationsMessagesController {
       await this.notifications.send({
         type: NotificationType.ACCOUNT_REGISTERED,
         recipient: event.email,
+        locale: event.locale,
         data: { name: event.name },
       });
 
       await this.notifications.send({
         type: NotificationType.EMAIL_VERIFICATION,
         recipient: event.email,
+        locale: event.locale,
         data: { name: event.name, verificationToken: event.verificationToken },
       });
     });
@@ -45,6 +47,7 @@ export class NotificationsMessagesController {
       this.notifications.send({
         type: NotificationType.ACCOUNT_DELETED,
         recipient: event.email,
+        locale: event.locale,
         data: { name: event.name },
       })
     );

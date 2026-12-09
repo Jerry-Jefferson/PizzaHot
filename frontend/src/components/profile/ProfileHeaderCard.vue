@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseAvatar from "@/components/base/BaseAvatar.vue";
 import BaseCard from "@/components/base/BaseCard.vue";
@@ -13,7 +14,9 @@ interface ProfileHeaderCardProps {
 
 const { user } = defineProps<ProfileHeaderCardProps>();
 
-const fullName = computed(() => getFullName(user) || "Your profile");
+const { t } = useI18n();
+
+const fullName = computed(() => getFullName(user) || t("profile.fallbackName"));
 </script>
 
 <template>

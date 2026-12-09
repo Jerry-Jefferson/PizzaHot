@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Select from "primevue/select";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseCard from "@/components/base/BaseCard.vue";
@@ -29,6 +30,8 @@ const {
 } = defineProps<PizzaIngredientsCardProps>();
 const emit = defineEmits<PizzaIngredientsCardEmits>();
 
+const { t } = useI18n();
+
 const selectedIds = defineModel<string[]>("selectedIds", { required: true });
 const newIngredientName = defineModel<string>("newIngredientName", { default: "" });
 
@@ -52,7 +55,7 @@ function submitNewIngredient(): void {
 <template>
   <BaseCard>
     <template #header>
-      <h2 class="text-section-title">Ingredients</h2>
+      <h2 class="text-section-title">{{ t("admin.pizzaForm.ingredients.title") }}</h2>
     </template>
 
     <Select
@@ -63,35 +66,43 @@ function submitNewIngredient(): void {
       multiple
       checkmark
       filter
-      filter-placeholder="Search ingredients"
-      placeholder="Choose ingredients"
+      :filter-placeholder="t('admin.pizzaForm.ingredients.search')"
+      :placeholder="t('admin.pizzaForm.ingredients.choose')"
       :loading="loading"
       :disabled="disabled"
-      aria-label="Choose ingredients"
+      :aria-label="t('admin.pizzaForm.ingredients.choose')"
       class="w-full"
       data-test="ingredient-select"
     >
       <template #value="{ placeholder }">
-        {{ selectedIds.length > 0 ? `${String(selectedIds.length)} selected` : placeholder }}
+        {{
+          selectedIds.length > 0
+            ? t("admin.pizzaForm.ingredients.selectedCount", { count: selectedIds.length })
+            : placeholder
+        }}
       </template>
     </Select>
 
     <IngredientChips
       v-if="selectedIngredients.length > 0"
       :ingredients="selectedIngredients"
-      label="Selected"
+      :label="t('admin.pizzaForm.ingredients.selected')"
       removable
       @remove="removeIngredient"
     />
-    <p v-else class="text-caption" data-test="no-ingredients">No ingredients added yet</p>
+    <p v-else class="text-caption" data-test="no-ingredients">
+      {{ t("admin.pizzaForm.ingredients.empty") }}
+    </p>
 
     <div class="flex flex-col gap-1.5">
-      <label for="new-ingredient" class="text-label">Add a new ingredient</label>
+      <label for="new-ingredient" class="text-label">{{
+        t("admin.pizzaForm.ingredients.addNew")
+      }}</label>
       <div class="flex gap-2">
         <BaseInput
           id="new-ingredient"
           v-model="newIngredientName"
-          placeholder="e.g. Truffle oil"
+          :placeholder="t('admin.pizzaForm.ingredients.newPlaceholder')"
           :invalid="addError !== null"
           :disabled="disabled"
           class="bg-card-subtle"
@@ -101,7 +112,7 @@ function submitNewIngredient(): void {
         <BaseButton
           variant="secondary"
           icon="pi pi-plus"
-          label="Add"
+          :label="t('common.add')"
           :loading="adding"
           :disabled="!canAdd"
           @click="submitNewIngredient"

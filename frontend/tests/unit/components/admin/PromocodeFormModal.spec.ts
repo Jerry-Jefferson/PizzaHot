@@ -3,7 +3,11 @@ import PrimeVue from "primevue/config";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import PromocodeFormModal from "@/components/admin/PromocodeFormModal.vue";
+import { PRIMEVUE_LOCALES } from "@/i18n/primevue-locales";
+import type { Locale } from "@/types/locale.types";
 import type { DiscountMode, PromocodeFormErrors, PromocodeFormMode } from "@/types/promocode.types";
+
+import { createTestI18n } from "../../helpers/i18n";
 
 vi.stubGlobal(
   "matchMedia",
@@ -29,7 +33,7 @@ interface ModalProps {
 
 let wrapper: VueWrapper | undefined;
 
-async function mountModal(props: ModalProps = {}) {
+async function mountModal(props: ModalProps = {}, locale: Locale = "en") {
   wrapper = mount(PromocodeFormModal, {
     props: {
       visible: true,
@@ -41,7 +45,9 @@ async function mountModal(props: ModalProps = {}) {
       ...props,
     },
     attachTo: document.body,
-    global: { plugins: [PrimeVue] },
+    global: {
+      plugins: [[PrimeVue, { locale: PRIMEVUE_LOCALES[locale] }], createTestI18n(locale)],
+    },
   });
   await flushPromises();
   return wrapper;
@@ -170,5 +176,36 @@ describe("PromocodeFormModal", () => {
     expect(
       document.querySelector<HTMLButtonElement>("[data-test='promocode-submit']")?.disabled
     ).toBe(true);
+  });
+
+  describe("in German", () => {
+    const NBSP = " ";
+
+    it("translates the form", async () => {
+      await mountModal({ mode: "create" }, "de");
+
+      expect(document.body.textContent).toContain("Neuer Aktionscode");
+      expect(button("Code erstellen")).toBeDefined();
+      expect(inputAt("#promocode-valid-till")?.placeholder).toBe("Datum auswählen");
+    });
+
+    it.each([
+      ["percentage", `20${NBSP}%`, `20${NBSP}%`],
+      ["fixed_amount", `20${NBSP}$`, `10${NBSP}$`],
+    ] as const)("puts the %s affix after the number", async (discountMode, shown, placeholder) => {
+      await mountModal({ discount: 20, discountMode }, "de");
+
+      expect(inputAt("#promocode-discount")?.value).toBe(shown);
+
+      await wrapper?.setProps({ discount: null });
+
+      expect(inputAt("#promocode-discount")?.placeholder).toBe(placeholder);
+    });
+
+    it("shows the expiry date in German order", async () => {
+      await mountModal({ validTill: new Date(2026, 11, 31) }, "de");
+
+      expect(inputAt("#promocode-valid-till")?.value).toBe("31. Dez 2026");
+    });
   });
 });

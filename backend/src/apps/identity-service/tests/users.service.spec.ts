@@ -1,10 +1,5 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-  UnauthorizedException,
-} from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import bcrypt from "bcrypt";
 import type { ClientProxy } from "@nestjs/microservices";
 import { UsersService } from "../users/users.service.ts";
@@ -14,6 +9,8 @@ import { Role } from "../../../libs/auth/auth.constant.ts";
 import { Gender } from "../users/constants/gender.constant.ts";
 import { EVENTS } from "../../../libs/contracts/index.ts";
 import type { IImageStorage } from "../../../libs/upload/index.ts";
+import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
+import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
 
 function user(overrides: Partial<User> = {}): User {
   return {
@@ -24,6 +21,7 @@ function user(overrides: Partial<User> = {}): User {
     surname: "Ivanova",
     gender: Gender.FEMALE,
     image: null,
+    locale: "en",
     role: Role.USER,
     isEmailVerified: true,
     verificationToken: null,
@@ -95,7 +93,7 @@ describe("UsersService", () => {
 
       await expect(
         service.create({ email: "anna@example.com", password: "p", isEmailVerified: false })
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toMatchObject(domainError(HttpStatus.CONFLICT, ERROR_CODES.USER_EMAIL_TAKEN));
       expect(repository.save).not.toHaveBeenCalled();
     });
 
@@ -111,6 +109,31 @@ describe("UsersService", () => {
         verificationToken: null,
         verificationTokenExpiresAt: null,
       });
+    });
+
+    it("stores the requested locale", async () => {
+      repository.findByEmail.mockResolvedValue(null);
+      repository.create.mockImplementation((data) => data as User);
+      repository.save.mockImplementation((u) => Promise.resolve(u));
+
+      await service.create({
+        email: "n@example.com",
+        password: "p",
+        isEmailVerified: false,
+        locale: "de",
+      });
+
+      expect(repository.create.mock.calls[0][0]).toMatchObject({ locale: "de" });
+    });
+
+    it("defaults the locale to English when none is given", async () => {
+      repository.findByEmail.mockResolvedValue(null);
+      repository.create.mockImplementation((data) => data as User);
+      repository.save.mockImplementation((u) => Promise.resolve(u));
+
+      await service.create({ email: "n@example.com", password: "p", isEmailVerified: false });
+
+      expect(repository.create.mock.calls[0][0]).toMatchObject({ locale: "en" });
     });
   });
 
@@ -128,7 +151,9 @@ describe("UsersService", () => {
     it("throws for an unknown id", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.findById("nope")).rejects.toThrow(NotFoundException);
+      await expect(service.findById("nope")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.USER_NOT_FOUND, { userId: "nope" })
+      );
     });
 
     it("returns the entity to callers inside the service", async () => {
@@ -171,7 +196,40 @@ describe("UsersService", () => {
 
       await expect(
         service.changePassword("u1", { currentPassword: "WrongPass1!", newPassword: "NewPass1!" })
-      ).rejects.toThrow(UnauthorizedException);
+      ).rejects.toMatchObject(
+        domainError(HttpStatus.UNAUTHORIZED, ERROR_CODES.USER_INCORRECT_PASSWORD)
+      );
+      expect(repository.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("setLocale", () => {
+    it("stores the new locale and returns the updated user", async () => {
+      repository.findById
+        .mockResolvedValueOnce(user({ locale: "en" }))
+        .mockResolvedValueOnce(user({ locale: "de" }));
+
+      const result = await service.setLocale("u1", "de");
+
+      expect(repository.update).toHaveBeenCalledWith("u1", { locale: "de" });
+      expect(result.locale).toBe("de");
+    });
+
+    it("does not write when the locale is already set", async () => {
+      repository.findById.mockResolvedValue(user({ locale: "de" }));
+
+      const result = await service.setLocale("u1", "de");
+
+      expect(repository.update).not.toHaveBeenCalled();
+      expect(result.locale).toBe("de");
+    });
+
+    it("throws USER_NOT_FOUND when the user does not exist", async () => {
+      repository.findById.mockResolvedValue(null);
+
+      await expect(service.setLocale("u1", "de")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.USER_NOT_FOUND, { userId: "u1" })
+      );
       expect(repository.update).not.toHaveBeenCalled();
     });
   });
@@ -196,8 +254,8 @@ describe("UsersService", () => {
     it("refuses to change your own role", async () => {
       repository.findById.mockResolvedValue(user({ id: "admin-1", role: Role.ADMIN }));
 
-      await expect(service.setRole("admin-1", Role.USER, "admin-1")).rejects.toThrow(
-        new BadRequestException("You cannot change your own role")
+      await expect(service.setRole("admin-1", Role.USER, "admin-1")).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.USER_OWN_ROLE_CHANGE)
       );
     });
 
@@ -205,8 +263,8 @@ describe("UsersService", () => {
       repository.findById.mockResolvedValue(user({ id: "u2", role: Role.ADMIN }));
       repository.countByRole.mockResolvedValue(1);
 
-      await expect(service.setRole("u2", Role.USER, "admin-1")).rejects.toThrow(
-        new BadRequestException("Cannot demote the last remaining admin")
+      await expect(service.setRole("u2", Role.USER, "admin-1")).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.USER_LAST_ADMIN)
       );
     });
 
@@ -222,7 +280,7 @@ describe("UsersService", () => {
 
   describe("remove", () => {
     it("announces the deletion so other services can react", async () => {
-      repository.findById.mockResolvedValue(user());
+      repository.findById.mockResolvedValue(user({ locale: "de" }));
 
       await service.remove("u1");
 
@@ -230,6 +288,7 @@ describe("UsersService", () => {
         userId: "u1",
         email: "anna@example.com",
         name: null,
+        locale: "de",
       });
     });
 
@@ -264,7 +323,9 @@ describe("UsersService", () => {
     it("throws when the user is not there", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.remove("nope")).rejects.toThrow(NotFoundException);
+      await expect(service.remove("nope")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.USER_NOT_FOUND, { userId: "nope" })
+      );
     });
 
     it("survives a broker that refuses the event", async () => {
@@ -297,8 +358,8 @@ describe("UsersService", () => {
     it("removes the uploaded file when the user is gone", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.setImagePath("nope", "/uploads/users/new.png")).rejects.toThrow(
-        NotFoundException
+      await expect(service.setImagePath("nope", "/uploads/users/new.png")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.USER_NOT_FOUND, { userId: "nope" })
       );
       expect(images.remove).toHaveBeenCalledWith("/uploads/users/new.png");
     });

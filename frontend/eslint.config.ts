@@ -75,6 +75,17 @@ export default defineConfig(
   },
 
   {
+    name: "app/module-augmentation",
+    files: ["**/*.d.ts"],
+    rules: {
+      "@typescript-eslint/no-empty-object-type": [
+        "error",
+        { allowInterfaces: "with-single-extends" },
+      ],
+    },
+  },
+
+  {
     ...pluginVitest.configs.recommended,
     name: "app/tests",
     files: ["tests/unit/**/*.{ts,tsx}"],

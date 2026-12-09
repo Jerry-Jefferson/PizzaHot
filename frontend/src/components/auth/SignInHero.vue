@@ -1,15 +1,28 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+
+import type { MessageKey } from "@/locales/en";
+
 import AuthHeroPanel from "./AuthHeroPanel.vue";
 
-const CHIPS = ["Wood-fired", "Organic", "35 min delivery"];
+const CHIP_KEYS: MessageKey[] = [
+  "auth.hero.signIn.chips.woodFired",
+  "auth.hero.signIn.chips.organic",
+  "auth.hero.signIn.chips.fastDelivery",
+];
+
+const { t } = useI18n();
+
+const chips = computed(() => CHIP_KEYS.map((key) => t(key)));
 </script>
 
 <template>
   <AuthHeroPanel
-    headline="Craft. Fire. Deliver."
-    subtitle="Hand-stretched dough, slow-fermented for 48 hours and baked in a stone oven — straight to your door."
-    :chips="CHIPS"
+    :headline="t('auth.hero.signIn.headline')"
+    :subtitle="t('auth.hero.signIn.subtitle')"
+    :chips="chips"
   >
-    <template #footnote>Trusted by pizza lovers across the city.</template>
+    <template #footnote>{{ t("auth.hero.signIn.footnote") }}</template>
   </AuthHeroPanel>
 </template>

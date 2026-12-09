@@ -1,3 +1,4 @@
+import type { MessageKey } from "@/locales/en";
 import {
   DeliveryType,
   type NextOrderStatus,
@@ -8,26 +9,30 @@ import {
   DELIVERY_PROGRESS_STEPS,
   FINAL_ORDER_STATUSES,
   NEXT_ORDER_STATUSES,
-  ORDER_STATUS_ACTION_LABELS,
+  ORDER_STATUS_ACTION_LABEL_KEYS,
   ORDER_STATUSES,
   ORDER_SUMMARY_VISIBLE_ITEMS,
   PICKUP_NEXT_ORDER_STATUSES,
-  PICKUP_ORDER_STATUS_ACTION_LABELS,
+  PICKUP_ORDER_STATUS_ACTION_LABEL_KEYS,
   PICKUP_PROGRESS_STEPS,
   type ProgressStep,
   type ProgressStepState,
 } from "@/utils/constants/order.constants";
 
+export interface OrderItemsSummary {
+  visibleItems: string;
+  hiddenCount: number;
+}
+
 export function summarizeOrderItems(
   items: Pick<OrderItem, "pizzaName" | "quantity">[],
-  visibleItems = ORDER_SUMMARY_VISIBLE_ITEMS
-): string {
-  const summary = items
-    .slice(0, visibleItems)
+  visibleLimit = ORDER_SUMMARY_VISIBLE_ITEMS
+): OrderItemsSummary {
+  const visibleItems = items
+    .slice(0, visibleLimit)
     .map((item) => `${item.pizzaName} ×${String(item.quantity)}`)
     .join(", ");
-  const hiddenCount = items.length - visibleItems;
-  return hiddenCount > 0 ? `${summary} +${String(hiddenCount)} more` : summary;
+  return { visibleItems, hiddenCount: Math.max(items.length - visibleLimit, 0) };
 }
 
 export function isFinalOrderStatus(status: OrderStatus): boolean {
@@ -62,10 +67,13 @@ export function getNextStatuses(
   return pickupOverride ?? NEXT_ORDER_STATUSES[status];
 }
 
-export function getStatusActionLabel(status: NextOrderStatus, delivery: DeliveryType): string {
-  const pickupLabel =
-    delivery === DeliveryType.PICKUP ? PICKUP_ORDER_STATUS_ACTION_LABELS[status] : undefined;
-  return pickupLabel ?? ORDER_STATUS_ACTION_LABELS[status];
+export function getStatusActionLabelKey(
+  status: NextOrderStatus,
+  delivery: DeliveryType
+): MessageKey {
+  const pickupKey =
+    delivery === DeliveryType.PICKUP ? PICKUP_ORDER_STATUS_ACTION_LABEL_KEYS[status] : undefined;
+  return pickupKey ?? ORDER_STATUS_ACTION_LABEL_KEYS[status];
 }
 
 export function countOrderItems(items: Pick<OrderItem, "quantity">[]): number {

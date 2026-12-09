@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PizzaImageCard from "@/components/admin/PizzaImageCard.vue";
 import { MAX_IMAGE_BYTES } from "@/utils/constants/limits.constants";
-import { IMAGE_TOO_LARGE_MESSAGE, INVALID_IMAGE_TYPE_MESSAGE } from "@/utils/media";
 
 const imageFile = (type = "image/png", size = 2048, name = "pizza.png") => {
   const file = new File(["x"], name, { type });
@@ -62,8 +61,8 @@ describe("PizzaImageCard", () => {
   });
 
   it.each([
-    ["an unsupported type", imageFile("image/gif"), INVALID_IMAGE_TYPE_MESSAGE],
-    ["a file over 5 MB", imageFile("image/png", MAX_IMAGE_BYTES + 1), IMAGE_TOO_LARGE_MESSAGE],
+    ["an unsupported type", imageFile("image/gif"), "Use a JPG, PNG or WebP image."],
+    ["a file over 5 MB", imageFile("image/png", MAX_IMAGE_BYTES + 1), "The image must be 5 MB or smaller."],
   ])("rejects %s with an inline error", async (_label, file, message) => {
     const wrapper = setup();
 

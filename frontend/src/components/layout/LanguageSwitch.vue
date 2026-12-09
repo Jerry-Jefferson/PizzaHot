@@ -2,9 +2,9 @@
 import Menu from "primevue/menu";
 import type { MenuItem } from "primevue/menuitem";
 import { computed, ref, useId, useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
 
 import type { Locale, LocaleOption } from "@/types/locale.types";
-import { LANGUAGE_MENU_LABEL } from "@/utils/constants/locale.constants";
 
 interface LanguageSwitchProps {
   options: readonly LocaleOption[];
@@ -12,6 +12,8 @@ interface LanguageSwitchProps {
 
 const { options } = defineProps<LanguageSwitchProps>();
 const locale = defineModel<Locale>({ required: true });
+
+const { t } = useI18n();
 
 const menu = useTemplateRef<InstanceType<typeof Menu>>("menu");
 const menuId = useId();
@@ -23,16 +25,14 @@ const currentCode = computed(
 
 const items = computed<MenuItem[]>(() => [
   {
-    label: LANGUAGE_MENU_LABEL,
-    items: options.map(
-      (option): MenuItem => ({
-        key: option.value,
-        label: option.label,
-        command: (): void => {
-          locale.value = option.value;
-        },
-      })
-    ),
+    label: t("common.language"),
+    items: options.map((option): MenuItem => ({
+      key: option.value,
+      label: option.label,
+      command: (): void => {
+        locale.value = option.value;
+      },
+    })),
   },
 ]);
 
@@ -56,7 +56,7 @@ function toggle(event: MouseEvent): void {
       aria-haspopup="menu"
       :aria-expanded="isOpen"
       :aria-controls="menuId"
-      :aria-label="`Language: ${currentCode}`"
+      :aria-label="t('common.languageCurrent', { code: currentCode })"
       data-test="language-trigger"
       class="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-control border border-border bg-card px-3 text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       @click="toggle"
@@ -96,9 +96,7 @@ function toggle(event: MouseEvent): void {
           :data-test="`language-option-${String(item.key)}`"
           :class="[
             'flex cursor-pointer items-center justify-between px-3 py-2 text-sm',
-            isActive(item)
-              ? 'bg-primary/10 font-semibold text-primary-hover'
-              : 'text-foreground',
+            isActive(item) ? 'bg-primary/10 font-semibold text-primary-hover' : 'text-foreground',
           ]"
         >
           <span>{{ item.label }}</span>

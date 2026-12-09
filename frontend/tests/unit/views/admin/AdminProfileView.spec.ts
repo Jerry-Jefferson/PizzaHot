@@ -40,6 +40,7 @@ const ADMIN: User = {
   gender: "female",
   image: null,
   isEmailVerified: true,
+  locale: "en",
   createdAt: "2024-01-10T10:00:00.000Z",
   updatedAt: "2024-01-10T10:00:00.000Z",
 };

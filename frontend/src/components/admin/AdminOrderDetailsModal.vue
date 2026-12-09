@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import Skeleton from "primevue/skeleton";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseModal from "@/components/base/BaseModal.vue";
 import BaseSubtlePanel from "@/components/base/BaseSubtlePanel.vue";
 import OrderItemTile from "@/components/order/OrderItemTile.vue";
 import OrderStatusBadge from "@/components/order/OrderStatusBadge.vue";
+import { useFormat } from "@/composables/common/useFormat";
 import { DeliveryType, type NextOrderStatus, type Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
-import { DELIVERY_TYPE_LABELS, PAYMENT_METHOD_META } from "@/utils/constants/order.constants";
-import { formatDateTime, formatPrice, shortId } from "@/utils/format";
+import { DELIVERY_TYPE_LABEL_KEYS, PAYMENT_METHOD_META } from "@/utils/constants/order.constants";
+import { shortId } from "@/utils/format";
 import { getCustomerLabel } from "@/utils/user";
 
 import OrderStatusActions from "./OrderStatusActions.vue";
@@ -29,7 +31,11 @@ const emit = defineEmits<AdminOrderDetailsModalEmits>();
 
 const visible = defineModel<boolean>("visible", { required: true });
 
-const customerLabel = computed(() => getCustomerLabel(order.userId, customer));
+const { formatDateTime, formatPrice } = useFormat();
+
+const { t } = useI18n();
+
+const customerLabel = computed(() => getCustomerLabel(order.userId, customer, t));
 const customerEmail = computed(() =>
   customer && customer.email !== customerLabel.value ? customer.email : undefined
 );
@@ -38,7 +44,10 @@ const payment = computed(() => PAYMENT_METHOD_META[order.paymentMethod]);
 </script>
 
 <template>
-  <BaseModal v-model:visible="visible" :header="`Order ${shortId(order.id)}`">
+  <BaseModal
+    v-model:visible="visible"
+    :header="t('admin.orders.details.title', { id: shortId(order.id) })"
+  >
     <div class="flex flex-col gap-5" data-test="order-details">
       <div class="flex flex-col gap-1">
         <div class="flex items-start justify-between gap-3">
@@ -63,7 +72,9 @@ const payment = computed(() => PAYMENT_METHOD_META[order.paymentMethod]);
           <OrderItemTile size="sm" />
           <div class="flex min-w-0 flex-1 flex-col">
             <span class="truncate text-label">{{ item.pizzaName }}</span>
-            <span class="text-caption">×{{ item.quantity }}</span>
+            <span class="text-caption">{{
+              t("admin.orders.details.quantity", { quantity: item.quantity })
+            }}</span>
           </div>
           <span class="shrink-0 text-sm font-semibold">{{ formatPrice(item.subtotal) }}</span>
         </li>
@@ -72,35 +83,41 @@ const payment = computed(() => PAYMENT_METHOD_META[order.paymentMethod]);
       <BaseSubtlePanel>
         <dl class="flex flex-col gap-2 text-sm">
           <div class="flex justify-between">
-            <dt class="text-muted-foreground">Subtotal</dt>
+            <dt class="text-muted-foreground">{{ t("common.subtotal") }}</dt>
             <dd>{{ formatPrice(order.totalPrice) }}</dd>
           </div>
           <div v-if="discount > 0" class="flex justify-between" data-test="order-discount">
             <dt class="text-muted-foreground">
-              Discount<template v-if="order.codeApplied"> ({{ order.codeApplied }})</template>
+              {{
+                order.codeApplied
+                  ? t("admin.orders.details.discountWithCode", { code: order.codeApplied })
+                  : t("common.discount")
+              }}
             </dt>
-            <dd class="text-status-success-fg">−{{ formatPrice(discount) }}</dd>
+            <dd class="text-status-success-fg">
+              {{ t("admin.orders.details.discountAmount", { amount: formatPrice(discount) }) }}
+            </dd>
           </div>
           <div class="flex justify-between border-t border-border pt-2 font-semibold">
-            <dt>Total</dt>
+            <dt>{{ t("common.total") }}</dt>
             <dd data-test="order-total">{{ formatPrice(order.finalPrice) }}</dd>
           </div>
         </dl>
       </BaseSubtlePanel>
 
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt class="text-muted-foreground">Delivery</dt>
-        <dd data-test="order-delivery">{{ DELIVERY_TYPE_LABELS[order.delivery] }}</dd>
+        <dt class="text-muted-foreground">{{ t("admin.orders.details.delivery") }}</dt>
+        <dd data-test="order-delivery">{{ t(DELIVERY_TYPE_LABEL_KEYS[order.delivery]) }}</dd>
         <template v-if="order.delivery === DeliveryType.DELIVERY">
-          <dt class="text-muted-foreground">Address</dt>
+          <dt class="text-muted-foreground">{{ t("admin.orders.details.address") }}</dt>
           <dd class="break-words" data-test="order-address">{{ order.address }}</dd>
         </template>
-        <dt class="text-muted-foreground">Payment</dt>
+        <dt class="text-muted-foreground">{{ t("admin.orders.details.payment") }}</dt>
         <dd class="flex items-center gap-2">
-          <i :class="payment.icon" aria-hidden="true" />{{ payment.label }}
+          <i :class="payment.icon" aria-hidden="true" />{{ t(payment.labelKey) }}
         </dd>
         <template v-if="order.comment">
-          <dt class="text-muted-foreground">Comment</dt>
+          <dt class="text-muted-foreground">{{ t("admin.orders.details.comment") }}</dt>
           <dd class="break-words whitespace-pre-line" data-test="order-comment">
             {{ order.comment }}
           </dd>

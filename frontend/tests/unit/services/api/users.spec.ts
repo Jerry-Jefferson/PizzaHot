@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/services";
-import { changePassword, deleteMe, getUser, listUsers, updateMe } from "@/services/api/users";
+import {
+  changePassword,
+  deleteMe,
+  getUser,
+  listUsers,
+  updateMe,
+  updateMyLocale,
+} from "@/services/api/users";
 import type { User } from "@/types/user.types";
 
 const response = (data: unknown) => ({ data }) as Awaited<ReturnType<typeof apiClient.get>>;
@@ -18,6 +25,14 @@ describe("users api", () => {
 
     await expect(updateMe(payload)).resolves.toEqual(user);
     expect(put).toHaveBeenCalledWith("/users/me", payload);
+  });
+
+  it("sets the language through PATCH /users/me/locale", async () => {
+    const user = { id: "u1", locale: "de" } as User;
+    const patch = vi.spyOn(apiClient, "patch").mockResolvedValue(response(user));
+
+    await expect(updateMyLocale("de")).resolves.toEqual(user);
+    expect(patch).toHaveBeenCalledWith("/users/me/locale", { locale: "de" });
   });
 
   it("changes the password through PATCH /users/me/password", async () => {

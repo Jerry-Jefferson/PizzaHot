@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
 interface AuthHeroPanelProps {
   headline: string;
   subtitle: string;
@@ -6,6 +8,8 @@ interface AuthHeroPanelProps {
 }
 
 const { headline, subtitle, chips = [] } = defineProps<AuthHeroPanelProps>();
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -14,7 +18,11 @@ const { headline, subtitle, chips = [] } = defineProps<AuthHeroPanelProps>();
       {{ headline }}
     </h2>
     <p class="text-base leading-relaxed text-sidebar-muted">{{ subtitle }}</p>
-    <ul v-if="chips.length > 0" class="flex flex-wrap gap-2" aria-label="Highlights">
+    <ul
+      v-if="chips.length > 0"
+      class="flex flex-wrap gap-2"
+      :aria-label="t('auth.hero.highlights')"
+    >
       <li
         v-for="chip in chips"
         :key="chip"

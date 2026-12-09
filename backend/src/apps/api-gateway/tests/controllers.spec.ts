@@ -254,6 +254,7 @@ describe("UsersController", () => {
       "setRole",
       "update",
       "setImage",
+      "setLocale",
       "changePassword",
       "remove"
     );
@@ -283,6 +284,12 @@ describe("UsersController", () => {
       currentPassword: "a",
       newPassword: "b",
     });
+  });
+
+  it("sets the locale of the caller's own account", async () => {
+    await controller.updateLocale(USER, { locale: "de" });
+
+    expect(client.setLocale).toHaveBeenCalledWith("u1", "de");
   });
 
   it("builds the avatar path from the users category", async () => {

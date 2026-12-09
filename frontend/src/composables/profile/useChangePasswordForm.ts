@@ -1,5 +1,6 @@
 import { helpers, required, sameAs } from "@vuelidate/validators";
 import { type ComputedRef, reactive, type Ref, toRef } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { useValidatedForm } from "@/composables/common/useValidatedForm";
 import type {
@@ -8,10 +9,9 @@ import type {
   ChangePasswordFormValues,
   ChangePasswordPayload,
 } from "@/types/user.types";
-import { getErrorStatus } from "@/utils/errors";
+import { API_ERROR_CODES } from "@/utils/constants/error-code.constants";
+import { getErrorCode } from "@/utils/errors";
 import { passwordRuleValidators } from "@/utils/password-rules";
-
-const INCORRECT_CURRENT_PASSWORD_MESSAGE = "Current password is incorrect";
 
 const CHANGE_PASSWORD_FIELDS: readonly ChangePasswordField[] = [
   "currentPassword",
@@ -31,6 +31,7 @@ interface ChangePasswordForm {
 }
 
 export function useChangePasswordForm(): ChangePasswordForm {
+  const { t } = useI18n();
   const form = reactive<ChangePasswordFormValues>({
     currentPassword: "",
     newPassword: "",
@@ -39,20 +40,20 @@ export function useChangePasswordForm(): ChangePasswordForm {
 
   const rules = {
     currentPassword: {
-      required: helpers.withMessage("Current password is required", required),
+      required: helpers.withMessage(() => t("validation.currentPasswordRequired"), required),
     },
     newPassword: {
-      required: helpers.withMessage("New password is required", required),
-      ...passwordRuleValidators(),
+      required: helpers.withMessage(() => t("validation.newPasswordRequired"), required),
+      ...passwordRuleValidators(t),
       differsFromCurrent: helpers.withMessage(
-        "New password must be different from the current password",
+        () => t("validation.newPasswordUnchanged"),
         (value: string) => value === "" || value !== form.currentPassword
       ),
     },
     confirmPassword: {
-      required: helpers.withMessage("Please confirm your new password", required),
+      required: helpers.withMessage(() => t("validation.confirmNewPasswordRequired"), required),
       sameAsNewPassword: helpers.withMessage(
-        "Passwords do not match",
+        () => t("validation.passwordsMismatch"),
         sameAs(toRef(form, "newPassword"))
       ),
     },
@@ -69,8 +70,8 @@ export function useChangePasswordForm(): ChangePasswordForm {
   }
 
   function applyServerError(error: unknown): void {
-    if (getErrorStatus(error) === 401) {
-      server.setFieldError("currentPassword", INCORRECT_CURRENT_PASSWORD_MESSAGE);
+    if (getErrorCode(error) === API_ERROR_CODES.USER_INCORRECT_PASSWORD) {
+      server.setFieldError("currentPassword", t("errors.api.userIncorrectPassword"));
       return;
     }
     server.apply(error);

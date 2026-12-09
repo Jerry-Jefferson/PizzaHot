@@ -9,6 +9,7 @@ export const RPC = {
     updateMe: "identity.user.update_me",
     setImage: "identity.user.set_image",
     setRole: "identity.user.set_role",
+    setLocale: "identity.user.set_locale",
     changePassword: "identity.user.change_password",
     deleteMe: "identity.user.delete_me",
   },

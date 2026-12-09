@@ -1,3 +1,4 @@
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { useAction } from "@/composables/common/useAction";
@@ -11,6 +12,7 @@ interface RefreshSession {
 }
 
 export function useRefreshSession(): RefreshSession {
+  const { t } = useI18n();
   const auth = useAuthStore();
   const route = useRoute();
   const router = useRouter();
@@ -21,7 +23,7 @@ export function useRefreshSession(): RefreshSession {
     if (!auth.user) {
       await router.push({ name: ROUTES.SIGN_IN.NAME, query: { redirect: route.fullPath } });
     } else if (auth.isEmailVerified) {
-      showSuccess("Email verified", "You can now place orders");
+      showSuccess(t("auth.verification.verified"), t("auth.verification.verifiedDetail"));
     }
   }
 
@@ -34,7 +36,7 @@ export function useRefreshSession(): RefreshSession {
     try {
       await restore();
     } catch (error) {
-      showError(error, "Could not refresh your account");
+      showError(error, t("auth.verification.refreshError"));
     }
   }
 

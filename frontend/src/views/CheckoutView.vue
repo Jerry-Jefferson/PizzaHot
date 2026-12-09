@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import { computed, nextTick, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { RouterLink, useRouter } from "vue-router";
 
 import EmailVerificationBanner from "@/components/auth/EmailVerificationBanner.vue";
@@ -14,13 +15,17 @@ import PaymentMethodPicker from "@/components/checkout/PaymentMethodPicker.vue";
 import { useRefreshSession } from "@/composables/auth/useRefreshSession";
 import { useCheckoutForm } from "@/composables/cart/useCheckoutForm";
 import { useAppToast } from "@/composables/common/useAppToast";
+import { useFormat } from "@/composables/common/useFormat";
 import { useAuthStore } from "@/stores/auth";
 import { useCartStore } from "@/stores/cart";
 import { DeliveryType } from "@/types/order.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage, isEmailNotVerifiedError } from "@/utils/errors";
-import { formatPrice } from "@/utils/format";
 import { logError } from "@/utils/logger";
+
+const i18n = useI18n();
+const { t } = i18n;
+const { formatPrice } = useFormat();
 
 const FIELD_INPUT_IDS: Partial<Record<string, string>> = {
   address: "checkout-address",
@@ -46,7 +51,9 @@ const orderError = ref<string | null>(null);
 const items = computed(() => cart.value?.cartItems.filter((item) => item.pizza !== null) ?? []);
 const isDelivery = computed(() => checkout.form.delivery === DeliveryType.DELIVERY);
 const placeOrderLabel = computed(() =>
-  cart.value ? `Place order · ${formatPrice(cart.value.finalPrice)}` : "Place order"
+  cart.value
+    ? t("checkout.placeOrderWithTotal", { total: formatPrice(cart.value.finalPrice) })
+    : t("checkout.placeOrder")
 );
 const showVerificationBanner = computed(() => emailNotVerified.value && !isEmailVerified.value);
 
@@ -111,8 +118,8 @@ async function handleOrderError(error: unknown): Promise<void> {
     await focusFirstInvalidField();
     return;
   }
-  orderError.value = getErrorMessage(error);
-  showError(error, "Couldn't place your order");
+  orderError.value = getErrorMessage(error, i18n);
+  showError(error, t("checkout.placeOrderError"));
 }
 </script>
 
@@ -121,12 +128,12 @@ async function handleOrderError(error: unknown): Promise<void> {
     <header class="flex items-center gap-3">
       <RouterLink
         :to="{ name: ROUTES.CART.NAME }"
-        aria-label="Back to cart"
+        :aria-label="t('checkout.backToCart')"
         class="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <i class="pi pi-arrow-left" aria-hidden="true" />
       </RouterLink>
-      <h1 class="text-page-title">Checkout</h1>
+      <h1 class="text-page-title">{{ t("checkout.title") }}</h1>
     </header>
 
     <EmailVerificationBanner
@@ -148,7 +155,7 @@ async function handleOrderError(error: unknown): Promise<void> {
         :to="{ name: ROUTES.CART.NAME }"
         class="font-semibold underline underline-offset-2"
       >
-        Review your cart
+        {{ t("checkout.reviewCart") }}
       </RouterLink>
     </div>
 
@@ -206,7 +213,7 @@ async function handleOrderError(error: unknown): Promise<void> {
             :loading="isSubmitting"
           />
           <p class="text-center text-caption">
-            By placing your order you agree to our terms of service.
+            {{ t("checkout.terms") }}
           </p>
         </template>
       </OrderSummaryCard>

@@ -27,6 +27,7 @@ const USER: User = {
   gender: "male",
   image: null,
   isEmailVerified: true,
+  locale: "en",
   createdAt: "2024-03-15T10:00:00.000Z",
   updatedAt: "2024-03-15T10:00:00.000Z",
 };
@@ -96,16 +97,19 @@ describe("useProfileSettings", () => {
 
     it("maps server field errors without a success toast", async () => {
       vi.mocked(usersApi.updateMe).mockRejectedValue(
-        new ApiError("Surname must not be empty", {
+        new ApiError("Validation failed", {
           status: 400,
-          fieldErrors: { surname: ["Surname must not be empty"] },
+          code: "VALIDATION_FAILED",
+          fieldErrors: {
+            surname: [{ code: "validation.required", message: "Surname must not be empty" }],
+          },
         })
       );
       const settings = await setup();
 
       await settings.savePersonalInfo();
 
-      expect(settings.personalInfo.errors.value.surname).toBe("Surname must not be empty");
+      expect(settings.personalInfo.errors.value.surname).toBe("This field is required");
       expect(toastAdd).not.toHaveBeenCalled();
     });
 
@@ -153,11 +157,11 @@ describe("useProfileSettings", () => {
       expect(usersApi.changePassword).not.toHaveBeenCalled();
     });
 
-    it("keeps the form and maps server field errors on failure", async () => {
+    it("keeps the form and shows a wrong current password on its field", async () => {
       vi.mocked(usersApi.changePassword).mockRejectedValue(
         new ApiError("Current password is incorrect", {
-          status: 400,
-          fieldErrors: { currentPassword: ["Current password is incorrect"] },
+          status: 401,
+          code: "USER_INCORRECT_PASSWORD",
         })
       );
       const settings = await setup();

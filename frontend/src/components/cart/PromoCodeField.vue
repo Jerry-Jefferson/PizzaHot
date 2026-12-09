@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseInput from "@/components/base/BaseInput.vue";
@@ -18,6 +19,8 @@ interface PromoCodeFieldEmits {
 const { appliedCode = null, error = null, loading } = defineProps<PromoCodeFieldProps>();
 const emit = defineEmits<PromoCodeFieldEmits>();
 
+const { t } = useI18n();
+
 const code = defineModel<string>({ default: "" });
 
 const INPUT_ID = "promo-code";
@@ -35,22 +38,22 @@ function apply(): void {
   <div class="flex flex-col gap-2">
     <label :for="INPUT_ID" class="flex items-center gap-2 text-label">
       <i class="pi pi-tag text-muted-foreground" aria-hidden="true" />
-      Promo code
+      {{ t("cart.promo.label") }}
     </label>
     <div v-if="appliedCode" class="flex gap-2">
-      <BaseInput
-        :id="INPUT_ID"
-        :model-value="appliedCode"
-        class="font-mono uppercase"
-        disabled
+      <BaseInput :id="INPUT_ID" :model-value="appliedCode" class="font-mono uppercase" disabled />
+      <BaseButton
+        variant="secondary"
+        :label="t('cart.promo.change')"
+        :loading="loading"
+        @click="emit('change')"
       />
-      <BaseButton variant="secondary" label="Change" :loading="loading" @click="emit('change')" />
     </div>
     <form v-else class="flex gap-2" novalidate @submit.prevent="apply">
       <BaseInput
         :id="INPUT_ID"
         v-model="code"
-        placeholder="Enter code"
+        :placeholder="t('cart.promo.placeholder')"
         autocomplete="off"
         :invalid="!!error"
         :aria-describedby="error ? `${INPUT_ID}-message` : undefined"
@@ -59,7 +62,7 @@ function apply(): void {
       <BaseButton
         type="submit"
         variant="secondary"
-        label="Apply"
+        :label="t('common.apply')"
         :loading="loading"
         :disabled="!canApply"
       />

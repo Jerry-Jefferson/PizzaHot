@@ -3,7 +3,8 @@ import { ref } from "vue";
 
 import * as promocodesApi from "@/services/api/promocodes";
 import type { Promocode, PromocodePayload } from "@/types/promocode.types";
-import { getErrorStatus } from "@/utils/errors";
+import { API_ERROR_CODES } from "@/utils/constants/error-code.constants";
+import { getErrorCode } from "@/utils/errors";
 
 import { createLatestRequest } from "./helpers/latest-request";
 import { registerStoreReset } from "./helpers/reset-stores";
@@ -31,7 +32,7 @@ async function updateExisting(
   try {
     await promocodesApi.updatePromocode(existing.id, payload);
   } catch (error) {
-    if (getErrorStatus(error) !== 404 || wasActive || !active) {
+    if (getErrorCode(error) !== API_ERROR_CODES.PROMOCODE_NOT_FOUND || wasActive || !active) {
       throw error;
     }
     await promocodesApi.restorePromocode(existing.id);

@@ -1,5 +1,6 @@
 import { helpers } from "@vuelidate/validators";
 import { type ComputedRef, type MaybeRefOrGetter, reactive, type Ref, toValue, watch } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { useValidatedForm } from "@/composables/common/useValidatedForm";
 import type {
@@ -27,18 +28,19 @@ const fitsNameLength = (value: string): boolean => value.trim().length <= NAME_M
 const toNullable = (value: string): string | null => value.trim() || null;
 
 export function usePersonalInfoForm(user: MaybeRefOrGetter<User | null>): PersonalInfoForm {
+  const { t } = useI18n();
   const form = reactive<PersonalInfoFormValues>({ name: "", surname: "", gender: "" });
 
   const rules = {
     name: {
       maxLength: helpers.withMessage(
-        `First name must be at most ${String(NAME_MAX)} characters`,
+        () => t("validation.firstNameMaxLength", { max: NAME_MAX }),
         fitsNameLength
       ),
     },
     surname: {
       maxLength: helpers.withMessage(
-        `Last name must be at most ${String(NAME_MAX)} characters`,
+        () => t("validation.lastNameMaxLength", { max: NAME_MAX }),
         fitsNameLength
       ),
     },

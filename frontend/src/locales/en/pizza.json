@@ -1,0 +1,22 @@
+{
+  "pizza": {
+    "ingredients": "Ingredients",
+    "removeIngredient": "Remove {name}",
+    "addToCart": "Add to cart",
+    "addNamedToCart": "Add {name} to cart",
+    "inCart": "In cart · {count}",
+    "orderNow": "Order now",
+    "price": "Price",
+    "alreadyInCart": "Already in cart: {count}",
+    "limitReached": "You already have the maximum of {max} in your cart.",
+    "limitRemaining": "You can add up to {remaining} more (limit {max} per pizza).",
+    "addedToCart": "{name} ×{quantity} added to cart",
+    "notFound": {
+      "title": "This pizza is no longer on the menu",
+      "description": "It may have been removed. Take a look at what else we have."
+    },
+    "loadError": {
+      "title": "Couldn't load this pizza"
+    }
+  }
+}
