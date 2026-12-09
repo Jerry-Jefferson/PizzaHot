@@ -4,6 +4,7 @@ import { Gender } from "./constants/gender.constant.ts";
 import { emailSchema } from "../auth/schemas/email.schema.ts";
 import { passwordSchema } from "../auth/schemas/password.schema.ts";
 import { personNameSchema } from "../auth/schemas/person-name.schema.ts";
+import { localeSchema } from "../auth/schemas/locale.schema.ts";
 import { paginationSchema } from "../../../libs/pagination/pagination.schema.ts";
 import { ROLES } from "../../../libs/auth/auth.constant.ts";
 
@@ -38,6 +39,10 @@ export const updateUserSchema = z.object({
 
 export const updateUserRoleSchema = z.object({
   role: z.enum(ROLES, { error: `Role must be one of: ${ROLES.join(", ")}` }),
+});
+
+export const updateUserLocaleSchema = z.object({
+  locale: localeSchema,
 });
 
 export const listUsersQuerySchema = paginationSchema.extend({

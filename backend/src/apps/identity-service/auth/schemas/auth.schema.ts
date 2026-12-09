@@ -3,6 +3,7 @@ import { VALIDATION_ISSUE_CODES } from "../../../../libs/contracts/index.ts";
 import { emailSchema } from "./email.schema.ts";
 import { passwordSchema } from "./password.schema.ts";
 import { personNameSchema } from "./person-name.schema.ts";
+import { localeSchema } from "./locale.schema.ts";
 import { Gender } from "../../users/constants/gender.constant.ts";
 
 export const signupSchema = z
@@ -15,6 +16,7 @@ export const signupSchema = z
         error: `Gender must be one of: ${Object.values(Gender).join(", ")}`,
       })
       .optional(),
+    locale: localeSchema.optional(),
     password: passwordSchema,
     confirmPassword: z.string({ error: "Password confirmation is required" }),
   })

@@ -2,6 +2,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { Gender } from "../constants/gender.constant.ts";
 import { Role } from "../../../../libs/auth/auth.constant.ts";
 import { User } from "../user.entity.ts";
+import { SUPPORTED_LOCALES, type Locale } from "../../../../libs/contracts/index.ts";
 
 export class UserResponseDto {
   @ApiProperty({ example: "550e8400-e29b-41d4-a716-446655440000", format: "uuid" })
@@ -28,6 +29,9 @@ export class UserResponseDto {
   @ApiProperty({ example: true })
   isEmailVerified: boolean;
 
+  @ApiProperty({ enum: SUPPORTED_LOCALES, example: "en" })
+  locale: Locale;
+
   @ApiProperty()
   createdAt: Date;
 
@@ -44,6 +48,7 @@ export class UserResponseDto {
     dto.gender = user.gender;
     dto.image = user.image;
     dto.isEmailVerified = user.isEmailVerified;
+    dto.locale = user.locale;
     dto.createdAt = user.createdAt;
     dto.updatedAt = user.updatedAt;
     return dto;

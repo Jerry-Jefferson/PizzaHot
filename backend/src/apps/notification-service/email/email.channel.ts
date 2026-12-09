@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NotificationChannel } from "../notification-channel.constant.ts";
 import { NotificationType } from "../../../libs/contracts/index.ts";
+import type { Locale } from "../../../libs/contracts/index.ts";
 import type { NotificationChannelHandler } from "../notification.types.ts";
 import type { SendNotificationParams } from "../notification.types.ts";
 import type { EmailTemplate } from "../templates/account-registered.template.ts";
@@ -41,7 +42,7 @@ export class EmailChannel implements NotificationChannelHandler {
 
   async send(params: SendNotificationParams): Promise<void> {
     const data = params.data ?? {};
-    const template = this.resolveTemplate(params.type, data);
+    const template = this.resolveTemplate(params.type, data, params.locale);
 
     if (!template) {
       this.logger.warn(`No email template found for notification type: ${params.type}`);
@@ -53,15 +54,16 @@ export class EmailChannel implements NotificationChannelHandler {
 
   private resolveTemplate(
     type: NotificationType,
-    data: Record<string, unknown>
+    data: Record<string, unknown>,
+    locale: Locale | undefined
   ): EmailTemplate | null {
     switch (type) {
       case NotificationType.ACCOUNT_REGISTERED:
-        return accountRegisteredTemplate(data);
+        return accountRegisteredTemplate(data, locale);
       case NotificationType.ACCOUNT_DELETED:
-        return accountDeletedTemplate();
+        return accountDeletedTemplate(locale);
       case NotificationType.EMAIL_VERIFICATION:
-        return emailVerificationTemplate(data, this.backendUrl);
+        return emailVerificationTemplate(data, this.backendUrl, locale);
       case NotificationType.CRITICAL_ERROR:
         return criticalErrorTemplate(data);
       default:

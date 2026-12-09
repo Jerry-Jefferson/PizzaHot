@@ -20,6 +20,7 @@ function user(overrides: Partial<User> = {}): User {
     surname: "Ivanova",
     gender: Gender.FEMALE,
     image: null,
+    locale: "en",
     role: Role.USER,
     isEmailVerified: false,
     verificationToken: "raw-token",
@@ -75,6 +76,23 @@ describe("AuthService", () => {
           verificationToken: expect.any(String),
           verificationTokenExpiresAt: expect.any(Date),
         })
+      );
+    });
+
+    it("creates the account in the requested locale", async () => {
+      await service.register({ email: "anna@example.com", password: "Str0ng!", locale: "de" });
+
+      expect(users.create).toHaveBeenCalledWith(expect.objectContaining({ locale: "de" }));
+    });
+
+    it("announces the registration in the stored locale", async () => {
+      users.create.mockResolvedValue(user({ locale: "de" }));
+
+      await service.register({ email: "anna@example.com", password: "Str0ng!", locale: "de" });
+
+      expect(events.emit).toHaveBeenCalledWith(
+        EVENTS.userRegistered,
+        expect.objectContaining({ userId: "u1", locale: "de" })
       );
     });
 

@@ -130,7 +130,13 @@ describe("AnalyticsMessagesController", () => {
     const { context } = rmqContext();
 
     await controller.onUserRegistered(
-      { userId: "u1", email: "anna@example.com", name: "Anna", verificationToken: "t" },
+      {
+        userId: "u1",
+        email: "anna@example.com",
+        name: "Anna",
+        locale: "en",
+        verificationToken: "t",
+      },
       context
     );
 
@@ -145,7 +151,10 @@ describe("AnalyticsMessagesController", () => {
   it("marks a deleted user instead of dropping the row", async () => {
     const { context } = rmqContext();
 
-    await controller.onUserDeleted({ userId: "u1", email: "a@b.c", name: null }, context);
+    await controller.onUserDeleted(
+      { userId: "u1", email: "a@b.c", name: null, locale: "en" },
+      context
+    );
 
     expect(readModel.markUserDeleted).toHaveBeenCalledWith("u1");
   });

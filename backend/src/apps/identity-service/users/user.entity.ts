@@ -8,11 +8,13 @@ import {
 } from "typeorm";
 import { Gender } from "./constants/gender.constant.ts";
 import { Role } from "../../../libs/auth/auth.constant.ts";
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from "../../../libs/contracts/index.ts";
 import { checkIn, checkName } from "../../../libs/database/check-in.util.ts";
 
 @Entity("users")
 @Check(checkName("users", "role"), checkIn("role", Object.values(Role)))
 @Check(checkName("users", "gender"), checkIn("gender", Object.values(Gender)))
+@Check(checkName("users", "locale"), checkIn("locale", SUPPORTED_LOCALES))
 export class User {
   @PrimaryGeneratedColumn("uuid")
   id: string;
@@ -46,6 +48,9 @@ export class User {
 
   @Column({ type: "varchar", nullable: true, default: null })
   image: string | null;
+
+  @Column({ type: "varchar", length: 5, default: DEFAULT_LOCALE })
+  locale: Locale;
 
   @CreateDateColumn()
   createdAt: Date;

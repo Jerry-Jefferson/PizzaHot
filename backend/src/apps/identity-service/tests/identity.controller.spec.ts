@@ -35,6 +35,7 @@ describe("IdentityMessagesController", () => {
       update: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1" }),
       setImagePath: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1" }),
       setRole: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u2" }),
+      setLocale: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1", locale: "de" }),
       changePassword: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
       remove: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     };
@@ -113,6 +114,13 @@ describe("IdentityMessagesController", () => {
     expect(users.update).toHaveBeenCalledWith("u1", { name: "Anna", surname: null, gender: null });
     expect(users.setImagePath).toHaveBeenCalledWith("u1", "/uploads/users/a.png");
     expect(users.setRole).toHaveBeenCalledWith("u2", Role.ADMIN, "u1");
+  });
+
+  it("passes the locale to the service and returns the updated user", async () => {
+    const result = await controller.setLocale({ userId: "u1", locale: "de" });
+
+    expect(users.setLocale).toHaveBeenCalledWith("u1", "de");
+    expect(result).toEqual({ id: "u1", locale: "de" });
   });
 
   it("answers the write handlers with an acknowledgement object", async () => {

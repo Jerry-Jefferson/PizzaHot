@@ -17,6 +17,7 @@ import {
 import { PaginatedResponseDto } from "../../../../libs/pagination/paginated-response.dto.ts";
 import { ChangePasswordDto } from "../../../identity-service/users/dto/change-password.dto.ts";
 import { UpdateUserDto } from "../../../identity-service/users/dto/update-user.dto.ts";
+import { UpdateUserLocaleDto } from "../../../identity-service/users/dto/update-user-locale.dto.ts";
 import { UserResponseDto } from "../../../identity-service/users/dto/user-response.dto.ts";
 import { UpdateUserRoleDto } from "../../../identity-service/users/dto/update-user-role.dto.ts";
 
@@ -53,6 +54,19 @@ export const ApiUpdateMeUser = () =>
     ApiBody({ type: UpdateUserDto }),
     ApiResponse({ status: 200, description: "Profile updated", type: UserResponseDto }),
     ApiAuth()
+  );
+
+export const ApiUpdateMyLocaleUser = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: "Set your language",
+      description: "Sets the language your emails are sent in. Other profile fields are kept.",
+    }),
+    ApiBody({ type: UpdateUserLocaleDto }),
+    ApiResponse({ status: 200, description: "Language updated", type: UserResponseDto }),
+    ApiResponse({ status: 400, description: "Locale is not supported" }),
+    ApiAuth(),
+    ApiNotFound("User")
   );
 
 export const ApiUpdateUserRole = () =>

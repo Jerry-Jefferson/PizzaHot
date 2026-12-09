@@ -37,6 +37,7 @@ export class AuthService {
       name: dto.name,
       surname: dto.surname,
       gender: dto.gender,
+      locale: dto.locale,
       isEmailVerified: false,
       verificationToken: rawToken,
       verificationTokenExpiresAt: expiresAt,
@@ -48,6 +49,7 @@ export class AuthService {
       userId: user.id,
       email: user.email,
       name: user.name,
+      locale: user.locale,
       verificationToken: rawToken,
     };
 

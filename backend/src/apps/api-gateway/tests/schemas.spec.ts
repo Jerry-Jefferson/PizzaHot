@@ -22,6 +22,7 @@ import { signupSchema, loginSchema } from "../../identity-service/auth/schemas/a
 import { passwordSchema } from "../../identity-service/auth/schemas/password.schema.ts";
 import {
   changePasswordSchema,
+  updateUserLocaleSchema,
   updateUserSchema,
 } from "../../identity-service/users/user.schema.ts";
 import { listLogsQuerySchema } from "../../log-service/schemas/log-query.schema.ts";
@@ -296,6 +297,18 @@ describe("auth schemas", () => {
     expect(signupSchema.safeParse({ ...valid, email: "anna-at-example" }).success).toBe(false);
   });
 
+  it("accepts a supported locale", () => {
+    expect(signupSchema.parse({ ...valid, locale: "de" })).toMatchObject({ locale: "de" });
+  });
+
+  it("leaves the locale out when the body has none", () => {
+    expect(signupSchema.parse(valid)).not.toHaveProperty("locale");
+  });
+
+  it("refuses an unsupported locale", () => {
+    expect(signupSchema.safeParse({ ...valid, locale: "fr" }).success).toBe(false);
+  });
+
   it("accepts any non-empty password when logging in", () => {
     expect(loginSchema.safeParse({ email: "anna@example.com", password: "old" }).success).toBe(
       true
@@ -332,6 +345,16 @@ describe("updateUserSchema", () => {
     expect(updateUserSchema.parse({ image: "https://example.com/a.png" })).not.toHaveProperty(
       "image"
     );
+  });
+});
+
+describe("updateUserLocaleSchema", () => {
+  it.each(["en", "de"])("accepts %s", (locale) => {
+    expect(updateUserLocaleSchema.parse({ locale })).toEqual({ locale });
+  });
+
+  it.each([{}, { locale: "fr" }, { locale: "EN" }, { locale: null }])("refuses %p", (body) => {
+    expect(updateUserLocaleSchema.safeParse(body).success).toBe(false);
   });
 });
 

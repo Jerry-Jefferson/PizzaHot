@@ -9,8 +9,12 @@ import { User } from "./user.entity.ts";
 import { USERS_REPOSITORY } from "../../../libs/database/tokens.ts";
 import type { IUsersRepository } from "./user.types.ts";
 import type { ClientProxy } from "@nestjs/microservices";
-import { ERROR_CODES, EVENTS } from "../../../libs/contracts/index.ts";
-import type { CriticalErrorEvent, UserDeletedEvent } from "../../../libs/contracts/index.ts";
+import { DEFAULT_LOCALE, ERROR_CODES, EVENTS } from "../../../libs/contracts/index.ts";
+import type {
+  CriticalErrorEvent,
+  Locale,
+  UserDeletedEvent,
+} from "../../../libs/contracts/index.ts";
 import { EVENTS_CLIENT } from "../../../libs/messaging/tokens.constant.ts";
 import { UserResponseDto } from "./dto/user-response.dto.ts";
 import { IMAGE_STORAGE } from "../../../libs/upload/index.ts";
@@ -53,6 +57,7 @@ export class UsersService {
       name: dto.name,
       surname: dto.surname,
       gender: dto.gender,
+      locale: dto.locale ?? DEFAULT_LOCALE,
       role,
       isEmailVerified: dto.isEmailVerified ?? false,
       verificationToken: dto.verificationToken ?? null,
@@ -141,6 +146,19 @@ export class UsersService {
     return this.findById(id);
   }
 
+  async setLocale(id: string, locale: Locale): Promise<UserResponseDto> {
+    const user = await this.findEntityById(id);
+
+    if (user.locale === locale) {
+      return UserResponseDto.fromEntity(user);
+    }
+
+    await this.usersRepository.update(id, { locale });
+    this.logger.log(`User locale changed: ${user.email} (id: ${id}) ${user.locale} -> ${locale}`);
+
+    return this.findById(id);
+  }
+
   async setRole(id: string, role: Role, actingUserId: string): Promise<UserResponseDto> {
     const user = await this.findEntityById(id);
 
@@ -196,7 +214,7 @@ export class UsersService {
       );
     }
 
-    const event: UserDeletedEvent = { userId: id, email, name: null };
+    const event: UserDeletedEvent = { userId: id, email, name: null, locale: user.locale };
 
     try {
       this.events.emit(EVENTS.userDeleted, event);

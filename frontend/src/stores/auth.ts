@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 import * as authApi from "@/services/api/auth";
 import * as usersApi from "@/services/api/users";
 import type { SignInPayload, SignUpPayload } from "@/types/auth.types";
+import type { Locale } from "@/types/locale.types";
 import {
   type ChangePasswordPayload,
   Role,
@@ -78,6 +79,12 @@ export const useAuthStore = defineStore("auth", () => {
     return updatedUser;
   }
 
+  async function updateLocale(locale: Locale): Promise<User> {
+    const updatedUser = await usersApi.updateMyLocale(locale);
+    setAuthenticatedUser(updatedUser);
+    return updatedUser;
+  }
+
   async function changePassword(payload: ChangePasswordPayload): Promise<void> {
     await usersApi.changePassword(payload);
   }
@@ -104,6 +111,7 @@ export const useAuthStore = defineStore("auth", () => {
     signUp,
     signOut,
     updateProfile,
+    updateLocale,
     changePassword,
     deleteAccount,
     reset,

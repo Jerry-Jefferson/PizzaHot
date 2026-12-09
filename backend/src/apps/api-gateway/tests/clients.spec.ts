@@ -178,6 +178,12 @@ describe("gateway clients", () => {
         { userId: "u1", imagePath: "/uploads/users/a.png" },
       ],
       [
+        "setLocale",
+        () => client.setLocale("u1", "de"),
+        RPC.identity.setLocale,
+        { userId: "u1", locale: "de" },
+      ],
+      [
         "setRole",
         () => client.setRole("u2", Role.ADMIN, "u1"),
         RPC.identity.setRole,

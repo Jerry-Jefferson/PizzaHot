@@ -8,6 +8,7 @@ import { routes } from "@/router/routes";
 import * as authApi from "@/services/api/auth";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
+import { useLocaleStore } from "@/stores/locale";
 import type { User } from "@/types/user.types";
 import SignUpView from "@/views/SignUpView.vue";
 
@@ -122,6 +123,7 @@ describe("SignUpView", () => {
       email: "mario@x.io",
       password: "Secret1!",
       confirmPassword: "Secret1!",
+      locale: "en",
     });
     expect(useAuthStore().user).toEqual(USER);
     expect(toastAdd).toHaveBeenCalledWith(
@@ -133,6 +135,18 @@ describe("SignUpView", () => {
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe("menu");
     }, ROUTE_CHUNK_TIMEOUT);
+  });
+
+  it("sends the selected language so emails arrive in it", async () => {
+    vi.mocked(authApi.signUp).mockResolvedValue({ accessToken: "t", user: USER });
+    const { wrapper } = await setup();
+    useLocaleStore().locale = "de";
+
+    await fill(wrapper, VALID);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(authApi.signUp).toHaveBeenCalledWith(expect.objectContaining({ locale: "de" }));
   });
 
   it("maps a taken email onto the email field and focuses it", async () => {

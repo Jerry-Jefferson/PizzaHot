@@ -21,6 +21,7 @@ function user(overrides: Partial<User> = {}): User {
     surname: "Ivanova",
     gender: Gender.FEMALE,
     image: null,
+    locale: "en",
     role: Role.USER,
     isEmailVerified: true,
     verificationToken: null,
@@ -109,6 +110,31 @@ describe("UsersService", () => {
         verificationTokenExpiresAt: null,
       });
     });
+
+    it("stores the requested locale", async () => {
+      repository.findByEmail.mockResolvedValue(null);
+      repository.create.mockImplementation((data) => data as User);
+      repository.save.mockImplementation((u) => Promise.resolve(u));
+
+      await service.create({
+        email: "n@example.com",
+        password: "p",
+        isEmailVerified: false,
+        locale: "de",
+      });
+
+      expect(repository.create.mock.calls[0][0]).toMatchObject({ locale: "de" });
+    });
+
+    it("defaults the locale to English when none is given", async () => {
+      repository.findByEmail.mockResolvedValue(null);
+      repository.create.mockImplementation((data) => data as User);
+      repository.save.mockImplementation((u) => Promise.resolve(u));
+
+      await service.create({ email: "n@example.com", password: "p", isEmailVerified: false });
+
+      expect(repository.create.mock.calls[0][0]).toMatchObject({ locale: "en" });
+    });
   });
 
   describe("findById", () => {
@@ -177,6 +203,37 @@ describe("UsersService", () => {
     });
   });
 
+  describe("setLocale", () => {
+    it("stores the new locale and returns the updated user", async () => {
+      repository.findById
+        .mockResolvedValueOnce(user({ locale: "en" }))
+        .mockResolvedValueOnce(user({ locale: "de" }));
+
+      const result = await service.setLocale("u1", "de");
+
+      expect(repository.update).toHaveBeenCalledWith("u1", { locale: "de" });
+      expect(result.locale).toBe("de");
+    });
+
+    it("does not write when the locale is already set", async () => {
+      repository.findById.mockResolvedValue(user({ locale: "de" }));
+
+      const result = await service.setLocale("u1", "de");
+
+      expect(repository.update).not.toHaveBeenCalled();
+      expect(result.locale).toBe("de");
+    });
+
+    it("throws USER_NOT_FOUND when the user does not exist", async () => {
+      repository.findById.mockResolvedValue(null);
+
+      await expect(service.setLocale("u1", "de")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.USER_NOT_FOUND, { userId: "u1" })
+      );
+      expect(repository.update).not.toHaveBeenCalled();
+    });
+  });
+
   describe("setRole", () => {
     it("promotes another user", async () => {
       repository.findById.mockResolvedValue(user({ id: "u2", role: Role.USER }));
@@ -223,7 +280,7 @@ describe("UsersService", () => {
 
   describe("remove", () => {
     it("announces the deletion so other services can react", async () => {
-      repository.findById.mockResolvedValue(user());
+      repository.findById.mockResolvedValue(user({ locale: "de" }));
 
       await service.remove("u1");
 
@@ -231,6 +288,7 @@ describe("UsersService", () => {
         userId: "u1",
         email: "anna@example.com",
         name: null,
+        locale: "de",
       });
     });
 

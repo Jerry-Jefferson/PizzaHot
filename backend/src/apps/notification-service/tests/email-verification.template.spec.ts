@@ -10,7 +10,8 @@ describe("emailVerificationTemplate", () => {
         verificationToken: "sample-token-abc",
         name: "Alice",
       },
-      backendUrl
+      backendUrl,
+      "en"
     );
 
     expect(template.subject).toBe("Verify your PizzaHot email");
@@ -29,7 +30,8 @@ describe("emailVerificationTemplate", () => {
       {
         verificationToken: "xyz123",
       },
-      backendUrl
+      backendUrl,
+      "en"
     );
 
     expect(template.html).toContain("Hello there");

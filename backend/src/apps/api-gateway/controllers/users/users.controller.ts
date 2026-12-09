@@ -23,6 +23,7 @@ import {
   ApiFindOneUser,
   ApiRemoveMeUser,
   ApiUpdateMeUser,
+  ApiUpdateMyLocaleUser,
   ApiUpdateUserRole,
   ApiUploadAvatarUser,
 } from "./users.api-docs.ts";
@@ -38,11 +39,13 @@ import {
 } from "../../../../libs/upload/index.ts";
 import { ChangePasswordDto } from "../../../identity-service/users/dto/change-password.dto.ts";
 import { UpdateUserDto } from "../../../identity-service/users/dto/update-user.dto.ts";
+import { UpdateUserLocaleDto } from "../../../identity-service/users/dto/update-user-locale.dto.ts";
 import { UserResponseDto } from "../../../identity-service/users/dto/user-response.dto.ts";
 import {
   changePasswordSchema,
   listUsersQuerySchema,
   updateUserSchema,
+  updateUserLocaleSchema,
   updateUserRoleSchema,
 } from "../../../identity-service/users/user.schema.ts";
 import { IdentityClient } from "../../clients/identity.client.ts";
@@ -111,6 +114,16 @@ export class UsersController {
   ): Promise<UserResponseDto> {
     const imagePath = `${UPLOADS_URL_PREFIX}/${ImageCategory.USERS}/${image.filename}`;
     return this.usersService.setImage(currentUser.sub, imagePath);
+  }
+
+  @Patch("me/locale")
+  @Can(Permission.USER_MANAGE_OWN)
+  @ApiUpdateMyLocaleUser()
+  async updateLocale(
+    @CurrentUser() currentUser: JwtPayload,
+    @Body(new ZodValidationPipe(updateUserLocaleSchema)) dto: UpdateUserLocaleDto
+  ): Promise<UserResponseDto> {
+    return this.usersService.setLocale(currentUser.sub, dto.locale);
   }
 
   @Patch("me/password")

@@ -112,7 +112,10 @@ describe("OrderMessagesController", () => {
         getMessage: () => ({}),
       } as unknown as RmqContext;
 
-      await controller.onUserDeleted({ userId: "u1", email: "a@b.c", name: null }, context);
+      await controller.onUserDeleted(
+        { userId: "u1", email: "a@b.c", name: null, locale: "en" },
+        context
+      );
 
       expect(repository.detachUser).toHaveBeenCalledWith("u1");
       expect(channel.ack).toHaveBeenCalled();
@@ -126,7 +129,10 @@ describe("OrderMessagesController", () => {
         getMessage: () => ({}),
       } as unknown as RmqContext;
 
-      await controller.onUserDeleted({ userId: "u1", email: "a@b.c", name: null }, context);
+      await controller.onUserDeleted(
+        { userId: "u1", email: "a@b.c", name: null, locale: "en" },
+        context
+      );
 
       expect(channel.nack).toHaveBeenCalledWith({}, false, false);
     });

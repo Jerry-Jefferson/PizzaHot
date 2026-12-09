@@ -14,6 +14,7 @@ import type { ChangePasswordDto } from "./users/dto/change-password.dto.ts";
 import { UserResponseDto } from "./users/dto/user-response.dto.ts";
 import { PaginatedResponseDto } from "../../libs/pagination/paginated-response.dto.ts";
 import type { Role } from "../../libs/auth/auth.constant.ts";
+import type { Locale } from "../../libs/contracts/index.ts";
 
 @Controller()
 export class IdentityMessagesController {
@@ -76,6 +77,11 @@ export class IdentityMessagesController {
   @MessagePattern(RPC.identity.setImage)
   setImage(@Payload() payload: { userId: string; imagePath: string }): Promise<UserResponseDto> {
     return this.users.setImagePath(payload.userId, payload.imagePath);
+  }
+
+  @MessagePattern(RPC.identity.setLocale)
+  setLocale(@Payload() payload: { userId: string; locale: Locale }): Promise<UserResponseDto> {
+    return this.users.setLocale(payload.userId, payload.locale);
   }
 
   @MessagePattern(RPC.identity.setRole)

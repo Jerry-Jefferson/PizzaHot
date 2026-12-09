@@ -20,6 +20,7 @@ const user = (role: User["role"]): User => ({
   gender: null,
   image: null,
   isEmailVerified: true,
+  locale: "en",
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 });

@@ -39,6 +39,7 @@ const user = (id: string, overrides: Partial<User> = {}): User => ({
   gender: null,
   image: null,
   isEmailVerified: true,
+  locale: "en",
   createdAt: "2025-03-14T09:00:00.000Z",
   updatedAt: "2025-03-14T09:00:00.000Z",
   ...overrides,

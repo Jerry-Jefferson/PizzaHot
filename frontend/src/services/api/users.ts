@@ -1,3 +1,4 @@
+import type { Locale } from "@/types/locale.types";
 import type { Paginated } from "@/types/pagination.types";
 import type {
   ChangePasswordPayload,
@@ -10,6 +11,11 @@ import { apiClient } from "..";
 
 export async function updateMe(payload: UpdateMePayload): Promise<User> {
   const { data } = await apiClient.put<User>("/users/me", payload);
+  return data;
+}
+
+export async function updateMyLocale(locale: Locale): Promise<User> {
+  const { data } = await apiClient.patch<User>("/users/me/locale", { locale });
   return data;
 }
 

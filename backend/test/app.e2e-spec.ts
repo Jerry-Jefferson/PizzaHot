@@ -163,6 +163,26 @@ describe("api-gateway (e2e)", () => {
       }
     });
 
+    it("refuses an unsupported locale before any service is asked", async () => {
+      const response = await request(app.getHttpServer())
+        .patch("/api/users/me/locale")
+        .set("Authorization", `Bearer ${tokenFor(Role.USER)}`)
+        .send({ locale: "fr" });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        code: "VALIDATION_FAILED",
+        fieldErrors: { locale: [{ code: "validation.invalidOption" }] },
+      });
+    });
+
+    it("refuses to set a locale without a token", () => {
+      return request(app.getHttpServer())
+        .patch("/api/users/me/locale")
+        .send({ locale: "de" })
+        .expect(401);
+    });
+
     it("refuses a path parameter that is not a uuid", () => {
       return request(app.getHttpServer())
         .get("/api/pizzas/not-a-uuid")

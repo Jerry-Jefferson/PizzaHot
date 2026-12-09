@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { ClientProxy } from "@nestjs/microservices";
 import { IDENTITY_CLIENT } from "../../../libs/messaging/tokens.constant.ts";
 import { RPC } from "../../../libs/contracts/index.ts";
+import type { Locale } from "../../../libs/contracts/index.ts";
 import { rpc } from "../../../libs/messaging/rpc.util.ts";
 import type { SignUp } from "../../identity-service/auth/schemas/auth.schema.ts";
 import type { LoginDto } from "../../identity-service/auth/dto/login.dto.ts";
@@ -55,6 +56,10 @@ export class IdentityClient {
 
   setImage(userId: string, imagePath: string): Promise<UserResponseDto> {
     return rpc(this.client, RPC.identity.setImage, { userId, imagePath });
+  }
+
+  setLocale(userId: string, locale: Locale): Promise<UserResponseDto> {
+    return rpc(this.client, RPC.identity.setLocale, { userId, locale });
   }
 
   setRole(id: string, role: Role, actingUserId: string): Promise<UserResponseDto> {

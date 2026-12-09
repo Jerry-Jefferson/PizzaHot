@@ -44,6 +44,7 @@ const USER: User = {
   gender: "male",
   image: null,
   isEmailVerified: true,
+  locale: "en",
   createdAt: "2024-03-15T10:00:00.000Z",
   updatedAt: "2024-03-15T10:00:00.000Z",
 };

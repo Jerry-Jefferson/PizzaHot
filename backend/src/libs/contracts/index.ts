@@ -15,6 +15,8 @@ export type {
 } from "./events.types.ts";
 export { DiscountMode } from "./discount-mode.constant.ts";
 export { NotificationType } from "./notification-type.constant.ts";
+export { DEFAULT_LOCALE, SUPPORTED_LOCALES, isLocale } from "./locale.constant.ts";
+export type { Locale } from "./locale.constant.ts";
 export type {
   CheckoutSnapshot,
   ResolvedPizza,
