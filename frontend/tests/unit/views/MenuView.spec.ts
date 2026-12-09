@@ -72,7 +72,11 @@ const EMPTY_CART: Cart = {
   updatedAt: "",
 };
 
-const badRequest = new ApiError("Quantity cannot exceed 50 (current: 50)", { status: 400 });
+const quantityLimit = new ApiError("Quantity cannot exceed 50 (current: 50)", {
+  status: 400,
+  code: "CART_QUANTITY_LIMIT",
+  params: { max: 50 },
+});
 
 function respondWithCatalog(totalPages = 1) {
   vi.mocked(pizzasApi.listPizzas).mockImplementation((query: PizzaListQuery = {}) => {
@@ -234,7 +238,7 @@ describe("MenuView", () => {
   });
 
   it("shows the backend error when adding fails", async () => {
-    vi.mocked(cartApi.addItem).mockRejectedValue(badRequest);
+    vi.mocked(cartApi.addItem).mockRejectedValue(quantityLimit);
     const { wrapper } = await setup();
 
     await addButton(wrapper, "Margherita").trigger("click");
@@ -243,7 +247,7 @@ describe("MenuView", () => {
     expect(toastAdd).toHaveBeenCalledWith(
       expect.objectContaining({
         severity: "error",
-        detail: "Quantity cannot exceed 50 (current: 50)",
+        detail: "You can add at most 50 of each pizza.",
       })
     );
   });

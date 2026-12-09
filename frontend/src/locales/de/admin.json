@@ -1,7 +1,6 @@
 {
   "admin": {
     "common": {
-      "loadErrorDescription": "Prüfe deine Verbindung und versuche es erneut.",
       "clearFilters": "Filter zurücksetzen",
       "clearSearch": "Suche zurücksetzen",
       "noOrdersYet": "Noch keine Bestellungen",

@@ -1,6 +1,6 @@
 import { jest, describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import { Test, TestingModule } from "@nestjs/testing";
-import { NotFoundException, BadRequestException } from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import { CartService } from "../carts.service.ts";
 import { PizzaSnapshotRepository } from "../snapshots/pizza-snapshot.repository.ts";
 import { PROMOCODE_CLIENT } from "../../../libs/messaging/tokens.constant.ts";
@@ -26,6 +26,8 @@ import {
   mockPromocodeFixed,
   mockPromocodeExpired,
 } from "./mocks.ts";
+import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
+import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
 
 const withPromocode = (cart: Cart, promocode: Promocode): Cart => ({
   ...cart,
@@ -257,10 +259,12 @@ describe("CartService", () => {
   });
 
   describe("addItem", () => {
-    it("should throw NotFoundException if pizza does not exist", async () => {
-      pizzasService.findById.mockRejectedValue(new NotFoundException("Pizza not found"));
+    it("should reject with a not-found code if pizza does not exist", async () => {
+      pizzasService.findById.mockResolvedValue(null);
 
-      await expect(service.addItem(mockUserId, mockPizzaId, 2)).rejects.toThrow(NotFoundException);
+      await expect(service.addItem(mockUserId, mockPizzaId, 2)).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PIZZA_NOT_FOUND, { pizzaId: mockPizzaId })
+      );
       expect(pizzasService.findById).toHaveBeenCalledWith(mockPizzaId);
       expect(cartRepository.findOrCreate).not.toHaveBeenCalled();
     });
@@ -307,37 +311,54 @@ describe("CartService", () => {
       expect(result.quantity).toBe(5);
     });
 
-    it("should throw BadRequestException if new quantity exceeds MAX_PIZZA_QUANTITY", async () => {
+    it("should reject with a bad-request code if new quantity exceeds MAX_PIZZA_QUANTITY", async () => {
       pizzasService.findById.mockResolvedValue(mockPizza);
       cartRepository.findOrCreate.mockResolvedValue(mockCart);
 
       const existingItem = createMockCartItem({ id: "item-1", quantity: MAX_PIZZA_QUANTITY });
       cartItemsRepository.findByCartAndPizza.mockResolvedValue(existingItem);
 
-      await expect(service.addItem(mockUserId, mockPizzaId, 1)).rejects.toThrow(
-        BadRequestException
+      await expect(service.addItem(mockUserId, mockPizzaId, 1)).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.CART_QUANTITY_LIMIT, {
+          max: MAX_PIZZA_QUANTITY,
+          current: MAX_PIZZA_QUANTITY,
+        })
       );
       expect(cartItemsRepository.save).not.toHaveBeenCalled();
     });
   });
 
   describe("updateItemQuantity", () => {
-    it("should throw NotFoundException if cart not found", async () => {
+    it("should reject with a not-found code if cart not found", async () => {
       cartRepository.findByUserId.mockResolvedValue(null);
 
-      await expect(service.updateItemQuantity(mockUserId, mockPizzaId, 3)).rejects.toThrow(
-        new NotFoundException("Cart not found")
+      await expect(service.updateItemQuantity(mockUserId, mockPizzaId, 3)).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.CART_NOT_FOUND)
       );
       expect(cartItemsRepository.findByCartAndPizza).not.toHaveBeenCalled();
     });
 
-    it("should throw NotFoundException if pizza not found in cart", async () => {
+    it("should reject with a not-found code if pizza not found in cart", async () => {
       cartRepository.findByUserId.mockResolvedValue(mockCart);
       cartItemsRepository.findByCartAndPizza.mockResolvedValue(null);
 
-      await expect(service.updateItemQuantity(mockUserId, mockPizzaId, 3)).rejects.toThrow(
-        new NotFoundException("Pizza not found in cart")
+      await expect(service.updateItemQuantity(mockUserId, mockPizzaId, 3)).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.CART_ITEM_NOT_FOUND)
       );
+    });
+
+    it("should reject with the quantity limit code if quantity exceeds MAX_PIZZA_QUANTITY", async () => {
+      cartRepository.findByUserId.mockResolvedValue(mockCart);
+      cartItemsRepository.findByCartAndPizza.mockResolvedValue(createMockCartItem({ quantity: 2 }));
+
+      await expect(
+        service.updateItemQuantity(mockUserId, mockPizzaId, MAX_PIZZA_QUANTITY + 1)
+      ).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.CART_QUANTITY_LIMIT, {
+          max: MAX_PIZZA_QUANTITY,
+        })
+      );
+      expect(cartItemsRepository.save).not.toHaveBeenCalled();
     });
 
     it("should update quantity and return saved item when quantity > 0", async () => {
@@ -390,21 +411,21 @@ describe("CartService", () => {
   });
 
   describe("removeItem", () => {
-    it("should throw NotFoundException if cart not found", async () => {
+    it("should reject with a not-found code if cart not found", async () => {
       cartRepository.findByUserId.mockResolvedValue(null);
 
-      await expect(service.removeItem(mockUserId, mockPizzaId)).rejects.toThrow(
-        new NotFoundException("Cart not found")
+      await expect(service.removeItem(mockUserId, mockPizzaId)).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.CART_NOT_FOUND)
       );
       expect(cartItemsRepository.removeByCartAndPizza).not.toHaveBeenCalled();
     });
 
-    it("should throw NotFoundException if pizza was not removed (not found in cart)", async () => {
+    it("should reject with a not-found code if pizza was not removed (not found in cart)", async () => {
       cartRepository.findByUserId.mockResolvedValue(mockCart);
       cartItemsRepository.removeByCartAndPizza.mockResolvedValue(false);
 
-      await expect(service.removeItem(mockUserId, mockPizzaId)).rejects.toThrow(
-        new NotFoundException("Pizza not found in cart")
+      await expect(service.removeItem(mockUserId, mockPizzaId)).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.CART_ITEM_NOT_FOUND)
       );
       expect(cartItemsRepository.removeByCartAndPizza).toHaveBeenCalledWith(
         mockCartId,
@@ -508,12 +529,12 @@ describe("CartService", () => {
       expect(cartRepository.findOrCreate).not.toHaveBeenCalled();
     });
 
-    it("should throw BadRequestException if a promocode is already applied", async () => {
+    it("should reject with a bad-request code if a promocode is already applied", async () => {
       promocodeClient.send.mockReturnValue(of(availablePromocode));
       cartRepository.findOrCreate.mockResolvedValue(withPromocode(mockCart, mockPromocodeFixed));
 
-      await expect(service.applyPromocode(mockUserId, "PIZZA20")).rejects.toThrow(
-        new BadRequestException("Only one promocode can be applied to the cart")
+      await expect(service.applyPromocode(mockUserId, "PIZZA20")).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.CART_PROMOCODE_LIMIT)
       );
       expect(cartRepository.save).not.toHaveBeenCalled();
     });
@@ -546,19 +567,19 @@ describe("CartService", () => {
   });
 
   describe("removePromocode", () => {
-    it("should throw NotFoundException if cart not found", async () => {
+    it("should reject with a not-found code if cart not found", async () => {
       cartRepository.findByUserId.mockResolvedValue(null);
 
-      await expect(service.removePromocode(mockUserId)).rejects.toThrow(
-        new NotFoundException("Cart not found")
+      await expect(service.removePromocode(mockUserId)).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.CART_NOT_FOUND)
       );
     });
 
-    it("should throw NotFoundException if no promocode applied to cart", async () => {
+    it("should reject with a not-found code if no promocode applied to cart", async () => {
       cartRepository.findByUserId.mockResolvedValue({ ...mockCart });
 
-      await expect(service.removePromocode(mockUserId)).rejects.toThrow(
-        new NotFoundException("No promocode applied to cart")
+      await expect(service.removePromocode(mockUserId)).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.CART_PROMOCODE_NOT_APPLIED)
       );
     });
 

@@ -13,11 +13,10 @@ import * as cartApi from "@/services/api/cart";
 import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
 import type { Cart, CartItem } from "@/types/cart.types";
-import type { FieldErrors } from "@/types/form.types";
+import type { ErrorParams, FieldErrors } from "@/types/form.types";
 import type { Locale } from "@/types/locale.types";
 import { DiscountMode } from "@/types/promocode.types";
 import type { User } from "@/types/user.types";
-import { FALLBACK_ERROR_MESSAGE } from "@/utils/constants/errors.constants";
 import CartView from "@/views/CartView.vue";
 
 vi.mock("@/services/api/cart", () => ({
@@ -84,8 +83,12 @@ const PROMO = {
   validTill: "2030-01-01T00:00:00.000Z",
 };
 
-const httpError = (status: number, message: string, fieldErrors: FieldErrors = {}) =>
-  new ApiError(message, { status, fieldErrors });
+const httpError = (
+  status: number,
+  code: string | undefined,
+  message: string,
+  { params, fieldErrors }: { params?: ErrorParams; fieldErrors?: FieldErrors } = {}
+): ApiError => new ApiError(message, { status, code, params, fieldErrors });
 
 let wrapper: VueWrapper | undefined;
 
@@ -188,7 +191,7 @@ describe("CartView", () => {
 
   it("rolls back and toasts when the quantity update fails", async () => {
     vi.mocked(cartApi.updateItemQuantity).mockRejectedValue(
-      httpError(400, "Quantity cannot exceed 50")
+      httpError(400, "CART_QUANTITY_LIMIT", "Quantity cannot exceed 50", { params: { max: 50 } })
     );
     const { wrapper } = await setup();
 
@@ -199,7 +202,10 @@ describe("CartView", () => {
 
     expect(wrapper.findAll("[data-test='line-total']")[1]?.text()).toBe("$15.00");
     expect(toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({ severity: "error", detail: "Quantity cannot exceed 50" })
+      expect.objectContaining({
+        severity: "error",
+        detail: "You can add at most 50 of each pizza.",
+      })
     );
   });
 
@@ -263,14 +269,16 @@ describe("CartView", () => {
     });
 
     it("shows the backend error and clears it when the code is edited", async () => {
-      vi.mocked(cartApi.applyPromocode).mockRejectedValue(httpError(404, "Promocode not found"));
+      vi.mocked(cartApi.applyPromocode).mockRejectedValue(
+        httpError(404, "PROMOCODE_NOT_FOUND", "Promocode not found")
+      );
       const { wrapper } = await setup();
 
       await promoInput(wrapper).setValue("NOPE");
       await wrapper.get("form").trigger("submit");
       await flushPromises();
 
-      expect(wrapper.get("#promo-code-message").text()).toBe("Promocode not found");
+      expect(wrapper.get("#promo-code-message").text()).toBe("This promo code does not exist.");
       expect(promoInput(wrapper).attributes("aria-invalid")).toBe("true");
 
       await promoInput(wrapper).setValue("NOPE2");
@@ -279,7 +287,7 @@ describe("CartView", () => {
     });
 
     it("falls back to a generic promo message for an unreadable error", async () => {
-      vi.mocked(cartApi.applyPromocode).mockRejectedValue(httpError(500, FALLBACK_ERROR_MESSAGE));
+      vi.mocked(cartApi.applyPromocode).mockRejectedValue(httpError(500, undefined, ""));
       const { wrapper } = await setup();
 
       await promoInput(wrapper).setValue("NOPE");

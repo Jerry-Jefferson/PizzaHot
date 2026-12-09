@@ -11,14 +11,15 @@ interface AppToast {
 
 export function useAppToast(): AppToast {
   const toast = useToast();
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
 
   return {
     showSuccess: (summary, detail) => {
       toast.add({ severity: "success", summary, detail, life: TOAST_LIFE_MS });
     },
     showError: (error, summary = t("errors.genericTitle")) => {
-      const detail = typeof error === "string" ? error : getErrorMessage(error);
+      const detail = typeof error === "string" ? error : getErrorMessage(error, i18n);
       toast.add({ severity: "error", summary, detail, life: TOAST_LIFE_MS });
     },
   };

@@ -28,7 +28,11 @@ function setup() {
 }
 
 const serverFieldError = (field: Field, message: string): ApiError =>
-  new ApiError(message, { status: 400, fieldErrors: { [field]: [message] } });
+  new ApiError("Validation failed", {
+    status: 400,
+    code: "VALIDATION_FAILED",
+    fieldErrors: { [field]: [{ code: "", message }] },
+  });
 
 describe("useValidatedForm", () => {
   it("shows no errors before the form is touched or validated", () => {

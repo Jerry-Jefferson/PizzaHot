@@ -42,11 +42,7 @@ export function useSignInForm(): SignInForm {
   }
 
   function applyServerError(error: unknown): void {
-    server.apply(error, {
-      401: t("errors.invalidCredentials"),
-      403: t("errors.invalidCredentials"),
-      429: t("errors.tooManyAttempts"),
-    });
+    server.apply(error);
   }
 
   return {

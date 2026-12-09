@@ -134,7 +134,7 @@ const avatarSrc = computed(() => (user.image ? toMediaUrl(user.image) : null));
                     {{
                       t("admin.users.profile.orderMeta", {
                         date: formatDate(order.createdAt),
-                        items: t("format.count.items", countOrderItems(order.orderItems)),
+                        items: t("common.count.items", countOrderItems(order.orderItems)),
                       })
                     }}
                   </span>

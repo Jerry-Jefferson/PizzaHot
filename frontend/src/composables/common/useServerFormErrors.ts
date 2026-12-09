@@ -1,7 +1,8 @@
 import { ref, type ShallowRef, shallowRef, watch } from "vue";
+import { useI18n } from "vue-i18n";
 
 import type { FormErrors, ServerFormErrors } from "@/types/form.types";
-import { getErrorMessage, getErrorStatus, getFirstFieldErrors } from "@/utils/errors";
+import { getErrorMessage, getFirstFieldErrors } from "@/utils/errors";
 
 function withMessage<TField extends string>(
   messages: FormErrors<TField>,
@@ -17,6 +18,7 @@ export function useServerFormErrors<TField extends string>(
   fields: readonly TField[],
   values: Record<TField, unknown>
 ): ServerFormErrors<TField> {
+  const i18n = useI18n();
   const fieldErrors: ShallowRef<FormErrors<TField>> = shallowRef({});
   const formError = ref<string | null>(null);
 
@@ -41,20 +43,13 @@ export function useServerFormErrors<TField extends string>(
     fieldErrors.value = withMessage(fieldErrors.value, field, message);
   }
 
-  function apply(error: unknown, statusMessages: Partial<Record<number, string>> = {}): void {
-    const status = getErrorStatus(error);
-    const statusMessage = status === undefined ? undefined : statusMessages[status];
-    if (statusMessage) {
-      formError.value = statusMessage;
-      return;
-    }
-
-    const knownFieldErrors = getFirstFieldErrors(error, fields);
+  function apply(error: unknown): void {
+    const knownFieldErrors = getFirstFieldErrors(error, fields, i18n);
     if (Object.keys(knownFieldErrors).length > 0) {
       fieldErrors.value = knownFieldErrors;
       return;
     }
-    formError.value = getErrorMessage(error);
+    formError.value = getErrorMessage(error, i18n);
   }
 
   return { fieldErrors, formError, clear, setFieldError, apply };

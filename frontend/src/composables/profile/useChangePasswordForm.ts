@@ -9,7 +9,8 @@ import type {
   ChangePasswordFormValues,
   ChangePasswordPayload,
 } from "@/types/user.types";
-import { getErrorStatus } from "@/utils/errors";
+import { API_ERROR_CODES } from "@/utils/constants/error-code.constants";
+import { getErrorCode } from "@/utils/errors";
 import { passwordRuleValidators } from "@/utils/password-rules";
 
 const CHANGE_PASSWORD_FIELDS: readonly ChangePasswordField[] = [
@@ -69,8 +70,8 @@ export function useChangePasswordForm(): ChangePasswordForm {
   }
 
   function applyServerError(error: unknown): void {
-    if (getErrorStatus(error) === 401) {
-      server.setFieldError("currentPassword", t("errors.incorrectCurrentPassword"));
+    if (getErrorCode(error) === API_ERROR_CODES.USER_INCORRECT_PASSWORD) {
+      server.setFieldError("currentPassword", t("errors.api.userIncorrectPassword"));
       return;
     }
     server.apply(error);

@@ -1,14 +1,10 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-  Logger,
-  UnauthorizedException,
-} from "@nestjs/common";
+import { CanActivate, ExecutionContext, Injectable, Logger, HttpStatus } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
 import { COOKIE_NAME, IS_PUBLIC_KEY } from "../auth.constant.ts";
 import { jwtPayloadSchema, type JwtPayload } from "../jwt-payload.schema.ts";
+import { DomainException } from "../../errors/index.ts";
+import { ERROR_CODES } from "../../contracts/error-codes.constant.ts";
 
 interface AppRequest {
   headers: { authorization?: string };
@@ -39,13 +35,21 @@ export class JwtAuthGuard implements CanActivate {
     const candidates = this.extractTokens(request);
 
     if (candidates.length === 0) {
-      throw new UnauthorizedException("Missing authentication token");
+      throw new DomainException(
+        HttpStatus.UNAUTHORIZED,
+        ERROR_CODES.AUTH_TOKEN_MISSING,
+        "Missing authentication token"
+      );
     }
 
     const claims = await this.verifyFirstValid(candidates);
 
     if (!claims) {
-      throw new UnauthorizedException("Invalid or expired token");
+      throw new DomainException(
+        HttpStatus.UNAUTHORIZED,
+        ERROR_CODES.AUTH_TOKEN_INVALID,
+        "Invalid or expired token"
+      );
     }
 
     const parsed = jwtPayloadSchema.safeParse(claims);
@@ -53,7 +57,11 @@ export class JwtAuthGuard implements CanActivate {
     if (!parsed.success) {
       const fields = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
       this.logger.warn(`Rejected a token whose claims do not match the expected shape: ${fields}`);
-      throw new UnauthorizedException("Token claims are not recognised");
+      throw new DomainException(
+        HttpStatus.UNAUTHORIZED,
+        ERROR_CODES.AUTH_TOKEN_INVALID,
+        "Token claims are not recognised"
+      );
     }
 
     request.user = parsed.data;

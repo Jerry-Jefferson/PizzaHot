@@ -9,8 +9,7 @@
       "error": "Der Warenkorb konnte nicht geleert werden"
     },
     "loadError": {
-      "title": "Dein Warenkorb konnte nicht geladen werden",
-      "description": "Bitte prüfe deine Verbindung und versuche es erneut."
+      "title": "Dein Warenkorb konnte nicht geladen werden"
     },
     "proceedToCheckout": "Zur Kasse",
     "continueShopping": "Weiter einkaufen",

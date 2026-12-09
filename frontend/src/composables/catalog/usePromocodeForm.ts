@@ -12,11 +12,12 @@ import {
   type PromocodeFormValues,
   type PromocodePayload,
 } from "@/types/promocode.types";
+import { API_ERROR_CODES } from "@/utils/constants/error-code.constants";
 import {
   MAX_PERCENTAGE_DISCOUNT,
   PROMOCODE_CODE_MAX_LENGTH,
 } from "@/utils/constants/promocode.constants";
-import { getErrorStatus } from "@/utils/errors";
+import { getErrorCode } from "@/utils/errors";
 import { startOfTomorrow, toExpiryDay, toExpiryTimestamp } from "@/utils/promocode";
 
 const PROMOCODE_FIELDS: readonly PromocodeField[] = [
@@ -112,12 +113,12 @@ export function usePromocodeForm(mode: MaybeRefOrGetter<PromocodeFormMode>): Pro
   }
 
   function applyServerError(error: unknown): void {
-    const status = getErrorStatus(error);
-    if (status === 409) {
-      server.setFieldError("code", t("errors.promocodeTaken"));
+    const code = getErrorCode(error);
+    if (code === API_ERROR_CODES.PROMOCODE_CODE_TAKEN) {
+      server.setFieldError("code", t("errors.api.promocodeCodeTaken"));
       return;
     }
-    if (status === 404 && !wasActive.value && !isActive.value) {
+    if (code === API_ERROR_CODES.PROMOCODE_NOT_FOUND && !wasActive.value && !isActive.value) {
       formError.value = t("errors.inactivePromocodeEdit");
       return;
     }

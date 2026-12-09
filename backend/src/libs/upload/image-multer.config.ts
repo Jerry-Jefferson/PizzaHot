@@ -1,10 +1,12 @@
-import { BadRequestException } from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import { diskStorage } from "multer";
 import { extname } from "path";
 import { mkdirSync } from "fs";
 import { randomUUID } from "crypto";
 import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE, categoryDir } from "./upload.constant.ts";
 import type { ImageCategory } from "./upload.constant.ts";
+import { DomainException } from "../errors/index.ts";
+import { ERROR_CODES } from "../contracts/error-codes.constant.ts";
 
 export function imageMulterOptions(category: ImageCategory) {
   const destination = categoryDir(category);
@@ -32,9 +34,13 @@ export function imageMulterOptions(category: ImageCategory) {
         return;
       }
 
+      const allowed = ALLOWED_MIME_TYPES.join(", ");
       cb(
-        new BadRequestException(
-          `Invalid file type '${file.mimetype}'. Allowed: ${ALLOWED_MIME_TYPES.join(", ")}`
+        new DomainException(
+          HttpStatus.BAD_REQUEST,
+          ERROR_CODES.UPLOAD_INVALID_FILE_TYPE,
+          `Invalid file type '${file.mimetype}'. Allowed: ${allowed}`,
+          { allowed }
         ),
         false
       );

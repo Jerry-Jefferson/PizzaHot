@@ -48,7 +48,8 @@ const USER: User = {
   updatedAt: "2024-03-15T10:00:00.000Z",
 };
 
-const httpError = (status: number, message = "Failed") => new ApiError(message, { status });
+const httpError = (status: number, code: string, message = "Failed"): ApiError =>
+  new ApiError(message, { status, code });
 
 let wrapper: VueWrapper | undefined;
 
@@ -166,9 +167,12 @@ describe("ProfileView", () => {
 
     it("maps server field errors onto the fields", async () => {
       vi.mocked(usersApi.updateMe).mockRejectedValue(
-        new ApiError("Surname must not be empty", {
+        new ApiError("Validation failed", {
           status: 400,
-          fieldErrors: { surname: ["Surname must not be empty"] },
+          code: "VALIDATION_FAILED",
+          fieldErrors: {
+            surname: [{ code: "validation.required", message: "Surname must not be empty" }],
+          },
         })
       );
       const { wrapper } = await setup();
@@ -176,7 +180,7 @@ describe("ProfileView", () => {
       await forms(wrapper)[0]?.trigger("submit");
       await flushPromises();
 
-      expect(fieldError(wrapper, "profile-surname").text()).toBe("Surname must not be empty");
+      expect(fieldError(wrapper, "profile-surname").text()).toBe("This field is required");
     });
   });
 
@@ -247,7 +251,7 @@ describe("ProfileView", () => {
 
     it("shows a wrong current password on its field and keeps the session", async () => {
       vi.mocked(usersApi.changePassword).mockRejectedValue(
-        httpError(401, "Current password is incorrect")
+        httpError(401, "USER_INCORRECT_PASSWORD", "Current password is incorrect")
       );
       const { wrapper, router } = await setup();
 
@@ -303,7 +307,7 @@ describe("ProfileView", () => {
     });
 
     it("keeps the user signed in when deletion fails", async () => {
-      vi.mocked(usersApi.deleteMe).mockRejectedValue(httpError(500, "Boom"));
+      vi.mocked(usersApi.deleteMe).mockRejectedValue(httpError(500, "INTERNAL_ERROR", "Boom"));
       const { wrapper, router } = await setup();
 
       const buttons = await openConfirm(wrapper);
@@ -313,7 +317,10 @@ describe("ProfileView", () => {
       expect(useAuthStore().user).toEqual(USER);
       expect(router.currentRoute.value.name).toBe("profile");
       expect(toastAdd).toHaveBeenCalledWith(
-        expect.objectContaining({ severity: "error", detail: "Boom" })
+        expect.objectContaining({
+          severity: "error",
+          detail: "Something went wrong on our side. Please try again.",
+        })
       );
     });
   });

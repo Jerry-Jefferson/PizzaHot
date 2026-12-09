@@ -16,8 +16,7 @@
       "description": "Sie wurde möglicherweise entfernt. Schau dir an, was wir sonst noch haben."
     },
     "loadError": {
-      "title": "Diese Pizza konnte nicht geladen werden",
-      "description": "Bitte prüfe deine Verbindung und versuche es erneut."
+      "title": "Diese Pizza konnte nicht geladen werden"
     }
   }
 }

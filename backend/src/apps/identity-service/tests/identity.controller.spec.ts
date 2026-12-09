@@ -3,7 +3,7 @@ import type { ClientProxy } from "@nestjs/microservices";
 import { IdentityMessagesController } from "../identity.controller.ts";
 import type { AuthService } from "../auth/auth.service.ts";
 import type { UsersService } from "../users/users.service.ts";
-import { EVENTS } from "../../../libs/contracts/index.ts";
+import { EVENTS, SUCCESS_CODES } from "../../../libs/contracts/index.ts";
 import { Role } from "../../../libs/auth/auth.constant.ts";
 
 describe("IdentityMessagesController", () => {
@@ -19,10 +19,13 @@ describe("IdentityMessagesController", () => {
       validateVerificationToken: jest
         .fn<() => Promise<unknown>>()
         .mockResolvedValue({ id: "u1", email: "anna@example.com" }),
-      verifyEmailAccept: jest
+      verifyEmailAccept: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+        code: SUCCESS_CODES.EMAIL_VERIFIED,
+        message: "Email successfully verified",
+      }),
+      verifyEmailDecline: jest
         .fn<() => Promise<unknown>>()
-        .mockResolvedValue({ message: "Email successfully verified" }),
-      verifyEmailDecline: jest.fn<() => Promise<unknown>>().mockResolvedValue({ message: "no" }),
+        .mockResolvedValue({ code: SUCCESS_CODES.EMAIL_VERIFICATION_DECLINED, message: "no" }),
     };
     users = {
       findById: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1" }),
@@ -72,6 +75,7 @@ describe("IdentityMessagesController", () => {
 
     it("returns what the service answered", async () => {
       await expect(controller.verifyEmail({ token: "tok" })).resolves.toEqual({
+        code: SUCCESS_CODES.EMAIL_VERIFIED,
         message: "Email successfully verified",
       });
     });

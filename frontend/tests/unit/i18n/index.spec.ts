@@ -39,7 +39,7 @@ describe("plural messages", () => {
     ["de", 1, "1 Bestellung"],
     ["de", 5, "5 Bestellungen"],
   ] as const)("picks the %s form for %i", (locale, count, expected) => {
-    expect(createAppI18n(locale).global.t("format.count.orders", count)).toBe(expected);
+    expect(createAppI18n(locale).global.t("common.count.orders", count)).toBe(expected);
   });
 
   it("combines a count with named parameters", () => {

@@ -26,7 +26,8 @@ import { getErrorMessage } from "@/utils/errors";
 import { logError } from "@/utils/logger";
 import { toMediaUrl } from "@/utils/media";
 
-const { t } = useI18n();
+const i18n = useI18n();
+const { t } = i18n;
 
 const route = useRoute();
 const router = useRouter();
@@ -118,7 +119,7 @@ async function addIngredient(name: string): Promise<void> {
     selectIngredient(created.id);
     newIngredientName.value = "";
   } catch (error) {
-    ingredientError.value = getErrorMessage(error);
+    ingredientError.value = getErrorMessage(error, i18n);
   }
 }
 

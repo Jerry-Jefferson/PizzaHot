@@ -108,7 +108,7 @@ function confirmDelete(pizza: Pizza): void {
       v-if="hasLoadError"
       icon="pi pi-exclamation-circle"
       :title="t('admin.pizzas.loadError')"
-      :description="t('admin.common.loadErrorDescription')"
+      :description="t('common.loadErrorDescription')"
     >
       <template #actions>
         <BaseButton variant="secondary" :label="t('common.retry')" @click="loadPizzas" />

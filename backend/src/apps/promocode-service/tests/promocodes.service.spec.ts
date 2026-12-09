@@ -1,11 +1,13 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import type { ClientProxy } from "@nestjs/microservices";
 import { PromocodesService } from "../promocodes.service.ts";
 import type { IPromocodesRepository } from "../promocode.types.ts";
 import type { Promocode } from "../promocode.entity.ts";
 import { DiscountMode, EVENTS } from "../../../libs/contracts/index.ts";
 import type { UpdatePromocodeDto } from "../dto/update-promocode.dto.ts";
+import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
+import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
 
 function promocode(overrides: Partial<Promocode> = {}): Promocode {
   return {
@@ -74,7 +76,7 @@ describe("PromocodesService", () => {
           discountMode: DiscountMode.PERCENTAGE,
           validTill: new Date(),
         })
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toMatchObject(domainError(HttpStatus.CONFLICT, ERROR_CODES.PROMOCODE_CODE_TAKEN));
     });
 
     it("refuses a percentage above 100", async () => {
@@ -87,7 +89,9 @@ describe("PromocodesService", () => {
           discountMode: DiscountMode.PERCENTAGE,
           validTill: new Date(),
         })
-      ).rejects.toThrow(new BadRequestException("Percentage discount cannot exceed 100"));
+      ).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.PROMOCODE_PERCENTAGE_LIMIT, { max: 100 })
+      );
       expect(repository.save).not.toHaveBeenCalled();
     });
 
@@ -120,7 +124,9 @@ describe("PromocodesService", () => {
     it("throws when the code is unknown", async () => {
       repository.findByCode.mockResolvedValue(null);
 
-      await expect(service.findByCodeOrFail("NOPE")).rejects.toThrow(NotFoundException);
+      await expect(service.findByCodeOrFail("NOPE")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PROMOCODE_NOT_FOUND)
+      );
     });
   });
 
@@ -133,7 +139,7 @@ describe("PromocodesService", () => {
       const expired = promocode({ validTill: new Date("2020-01-01T00:00:00.000Z") });
 
       expect(() => service.assertNotExpired(expired)).toThrow(
-        new BadRequestException("Promocode has expired")
+        expect.objectContaining(domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.PROMOCODE_EXPIRED))
       );
     });
   });
@@ -158,15 +164,17 @@ describe("PromocodesService", () => {
     it("throws when the promocode does not exist", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.update("nope", replacement())).rejects.toThrow(NotFoundException);
+      await expect(service.update("nope", replacement())).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PROMOCODE_NOT_FOUND)
+      );
     });
 
     it("refuses a code another promocode holds", async () => {
       repository.findById.mockResolvedValue(promocode());
       repository.findByCode.mockResolvedValue(promocode({ id: "c2", code: "OTHER" }));
 
-      await expect(service.update("c1", replacement({ code: "OTHER" }))).rejects.toThrow(
-        ConflictException
+      await expect(service.update("c1", replacement({ code: "OTHER" }))).rejects.toMatchObject(
+        domainError(HttpStatus.CONFLICT, ERROR_CODES.PROMOCODE_CODE_TAKEN)
       );
     });
 
@@ -183,8 +191,8 @@ describe("PromocodesService", () => {
     it("refuses a percentage above 100", async () => {
       repository.findById.mockResolvedValue(promocode());
 
-      await expect(service.update("c1", replacement({ discount: 120 }))).rejects.toThrow(
-        BadRequestException
+      await expect(service.update("c1", replacement({ discount: 120 }))).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.PROMOCODE_PERCENTAGE_LIMIT, { max: 100 })
       );
     });
 
@@ -203,7 +211,9 @@ describe("PromocodesService", () => {
       repository.findById.mockResolvedValue(promocode());
       repository.update.mockResolvedValue(false);
 
-      await expect(service.update("c1", replacement())).rejects.toThrow(NotFoundException);
+      await expect(service.update("c1", replacement())).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PROMOCODE_NOT_FOUND)
+      );
     });
   });
 
@@ -217,7 +227,9 @@ describe("PromocodesService", () => {
     it("throws when nothing was deleted", async () => {
       repository.remove.mockResolvedValue(false);
 
-      await expect(service.remove("nope")).rejects.toThrow(NotFoundException);
+      await expect(service.remove("nope")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PROMOCODE_NOT_FOUND)
+      );
       expect(events.emit).not.toHaveBeenCalled();
     });
 
@@ -240,7 +252,9 @@ describe("PromocodesService", () => {
     it("throws when there is nothing to restore", async () => {
       repository.restore.mockResolvedValue(false);
 
-      await expect(service.restore("nope")).rejects.toThrow(NotFoundException);
+      await expect(service.restore("nope")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PROMOCODE_NOT_FOUND)
+      );
     });
   });
 

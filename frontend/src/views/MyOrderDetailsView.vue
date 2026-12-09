@@ -83,7 +83,7 @@ const isAwaitingConfirmation = computed(() => order.value?.status === OrderStatu
       v-else-if="!order"
       icon="pi pi-exclamation-circle"
       :title="t('orders.detailsLoadError.title')"
-      :description="t('orders.detailsLoadError.description')"
+      :description="t('common.loadErrorDescription')"
     >
       <template #actions>
         <BaseButton variant="secondary" :label="t('common.retry')" @click="loadOrder" />

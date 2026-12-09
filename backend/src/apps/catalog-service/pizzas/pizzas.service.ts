@@ -1,17 +1,10 @@
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
+import { Inject, Injectable, Logger, HttpStatus } from "@nestjs/common";
 import { PIZZAS_REPOSITORY } from "../../../libs/database/tokens.ts";
 import type { IPizzasRepository } from "./pizza.types.ts";
 import { Pizza } from "./pizza.entity.ts";
 import { IngredientsService } from "../ingredients/ingredients.service.ts";
 import type { ClientProxy } from "@nestjs/microservices";
-import { EVENTS } from "../../../libs/contracts/index.ts";
+import { ERROR_CODES, EVENTS } from "../../../libs/contracts/index.ts";
 import type { CriticalErrorEvent } from "../../../libs/contracts/index.ts";
 import { EVENTS_CLIENT } from "../../../libs/messaging/tokens.constant.ts";
 import { CreatePizzaDto } from "./dto/create-pizza.dto.ts";
@@ -21,6 +14,7 @@ import type { IImageStorage } from "../../../libs/upload/index.ts";
 import { PizzaResponseDto } from "./dto/pizza-response.dto.ts";
 import type { PizzaUpsertedEvent } from "../../../libs/contracts/index.ts";
 import type { PaginatedResult } from "../../../libs/pagination/pagination.types.ts";
+import { DomainException } from "../../../libs/errors/index.ts";
 
 @Injectable()
 export class PizzasService {
@@ -39,7 +33,11 @@ export class PizzasService {
   async create(dto: CreatePizzaDto): Promise<PizzaResponseDto> {
     const existing = await this.pizzasRepository.findByName(dto.name);
     if (existing) {
-      throw new ConflictException("Pizza with this name already exists");
+      throw new DomainException(
+        HttpStatus.CONFLICT,
+        ERROR_CODES.PIZZA_NAME_TAKEN,
+        "Pizza with this name already exists"
+      );
     }
 
     if (dto.ingredientIds?.length) {
@@ -70,7 +68,11 @@ export class PizzasService {
   async findById(id: string): Promise<Pizza> {
     const pizza = await this.pizzasRepository.findById(id);
     if (!pizza) {
-      throw new NotFoundException("Pizza not found");
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.PIZZA_NOT_FOUND,
+        "Pizza not found"
+      );
     }
     return pizza;
   }
@@ -80,7 +82,11 @@ export class PizzasService {
 
     const nameConflict = await this.pizzasRepository.findByName(dto.name);
     if (nameConflict && nameConflict.id !== id) {
-      throw new ConflictException("Pizza with this name already exists");
+      throw new DomainException(
+        HttpStatus.CONFLICT,
+        ERROR_CODES.PIZZA_NAME_TAKEN,
+        "Pizza with this name already exists"
+      );
     }
 
     if (dto.ingredientIds.length > 0) {
@@ -102,7 +108,11 @@ export class PizzasService {
     const existingPizza = await this.pizzasRepository.findById(id);
     if (!existingPizza) {
       await this.images.remove(imagePath);
-      throw new NotFoundException("Pizza not found");
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.PIZZA_NOT_FOUND,
+        "Pizza not found"
+      );
     }
 
     if (existingPizza.image !== imagePath) {
@@ -123,7 +133,11 @@ export class PizzasService {
   async remove(id: string): Promise<void> {
     const pizza = await this.pizzasRepository.findById(id);
     if (!pizza) {
-      throw new NotFoundException("Pizza not found");
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.PIZZA_NOT_FOUND,
+        "Pizza not found"
+      );
     }
 
     let imageWasThere = false;
@@ -133,7 +147,11 @@ export class PizzasService {
       } catch (imageError) {
         this.logger.error(`Failed to delete image for pizza ${id}: ${String(imageError)}`);
         this.notifyImageDeletionFailure(pizza);
-        throw new InternalServerErrorException("Pizza deletion failed, please try again later");
+        throw new DomainException(
+          HttpStatus.INTERNAL_SERVER_ERROR,
+          ERROR_CODES.PIZZA_DELETION_FAILED,
+          "Pizza deletion failed, please try again later"
+        );
       }
     }
 
@@ -142,11 +160,19 @@ export class PizzasService {
       deleted = await this.pizzasRepository.remove(id);
     } catch (error) {
       this.logger.error(`Failed to delete pizza ${id}: ${String(error)}`);
-      throw new InternalServerErrorException("Pizza deletion failed, please try again later");
+      throw new DomainException(
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        ERROR_CODES.PIZZA_DELETION_FAILED,
+        "Pizza deletion failed, please try again later"
+      );
     }
 
     if (!deleted) {
-      throw new NotFoundException("Pizza not found");
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.PIZZA_NOT_FOUND,
+        "Pizza not found"
+      );
     }
 
     this.logger.log(`Pizza deleted: "${pizza.name}" (id: ${id})`);

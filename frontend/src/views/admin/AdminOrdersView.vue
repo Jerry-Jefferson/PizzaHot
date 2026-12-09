@@ -83,7 +83,7 @@ const subtitle = computed(() => {
       v-if="hasLoadError"
       icon="pi pi-exclamation-circle"
       :title="t('admin.orders.loadError')"
-      :description="t('admin.common.loadErrorDescription')"
+      :description="t('common.loadErrorDescription')"
     >
       <template #actions>
         <BaseButton variant="secondary" :label="t('common.retry')" @click="loadOrders" />

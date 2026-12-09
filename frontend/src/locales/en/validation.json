@@ -19,7 +19,8 @@
       "lowercase": "Password must contain at least one lowercase letter",
       "digit": "Password must contain at least one digit",
       "special": "Password must contain at least one special character",
-      "maxLength": "Password must be at most {max} characters"
+      "maxLength": "Password must be at most {max} characters",
+      "tooLong": "Password is too long"
     },
     "deliveryRequired": "Choose how to get your order",
     "paymentMethodRequired": "Choose a payment method",
@@ -34,6 +35,24 @@
     "discountPositive": "Discount must be a positive whole number",
     "percentageMax": "Percentage discount cannot exceed {max}",
     "expiryRequired": "Choose an expiry date",
-    "expiryFuture": "Expiry date must be in the future"
+    "expiryFuture": "Expiry date must be in the future",
+    "required": "This field is required",
+    "invalidType": "This value has the wrong type",
+    "invalid": "This value is invalid",
+    "invalidFormat": "This value has an invalid format",
+    "invalidOption": "Choose one of: {options}",
+    "invalidDate": "Enter a valid date",
+    "unrecognizedKeys": "Unknown fields: {keys}",
+    "minLength": "Must be at least {min} characters",
+    "maxLength": "Must be at most {max} characters",
+    "min": "Must be at least {min}",
+    "max": "Must be at most {max}",
+    "positive": "Must be greater than 0",
+    "integer": "Must be a whole number",
+    "minItems": "Choose at least {min}",
+    "maxItems": "Choose at most {max}",
+    "uuid": "This identifier is invalid",
+    "personNamePattern": "May contain only letters, spaces, apostrophes, periods and hyphens",
+    "duplicateIngredients": "Each ingredient can be added only once"
   }
 }

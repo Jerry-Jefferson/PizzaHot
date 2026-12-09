@@ -2,8 +2,7 @@
   "orders": {
     "title": "My Orders",
     "loadError": {
-      "title": "Couldn't load your orders",
-      "description": "Please check your connection and try again."
+      "title": "Couldn't load your orders"
     },
     "empty": {
       "title": "No orders yet",
@@ -18,8 +17,7 @@
       "description": "This order doesn't exist or doesn't belong to your account."
     },
     "detailsLoadError": {
-      "title": "Couldn't load this order",
-      "description": "Please check your connection and try again."
+      "title": "Couldn't load this order"
     },
     "progress": {
       "title": "Order Progress",

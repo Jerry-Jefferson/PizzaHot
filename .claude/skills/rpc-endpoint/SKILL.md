@@ -10,9 +10,9 @@ Paths are relative to `backend/src`; relative imports end in `.ts`. The flow is 
 ## Build order
 
 1. **Pattern** — add `RPC.<service>.<action>: "<service>.<entity>.<verb>"` in `libs/contracts/patterns.constant.ts` (snake_case verb, e.g. `"promocode.find_by_code"`). Never use a string literal anywhere else.
-2. **Schema** — Zod 4 in `apps/<service>/<feature>.schema.ts` with an explicit message per rule (`z.string({ error: "Code must be a string" }).trim().min(1, { message: "..." })`). Business invariants that span fields go in `.refine`.
+2. **Schema** — Zod 4 in `apps/<service>/<feature>.schema.ts` with an explicit message per rule (`z.string({ error: "Code must be a string" }).trim().min(1, { message: "..." })`). Business invariants that span fields go in `.refine`, which carries `params: { code: VALIDATION_ISSUE_CODES.<x> }` (`libs/contracts`, add an entry when needed) so the frontend can translate it; built-in checks are coded by `ZodValidationPipe`.
 3. **DTOs** — `apps/<service>/dto/<action>-<entity>.dto.ts`: a class with `@ApiProperty({ example, description })` per field (for Swagger). Responses go in `<entity>-response.dto.ts` with `static fromEntity()` / `fromEntities()` — never return an entity.
-4. **Service** — a method on `<Entity>Service` with the domain logic. Throw Nest exceptions (`NotFoundException`, `ConflictException`, …); `RpcExceptionFilter` carries them to the gateway. Coerce numeric columns (`Number(row.discount)`).
+4. **Service** — a method on `<Entity>Service` with the domain logic. Throw `new DomainException(HttpStatus.NOT_FOUND, ERROR_CODES.PIZZA_NOT_FOUND, "Pizza not found", { pizzaId })` (`libs/errors`, codes in `libs/contracts/error-codes.constant.ts` — add one when none fits); never a bare Nest exception with English-only text. Dynamic values go in `params` as well as the message. `RpcExceptionFilter` carries code and params to the gateway. Coerce numeric columns (`Number(row.discount)`).
 5. **Handler** — in the service's controller, thin and typed:
 
 ```ts
@@ -59,7 +59,7 @@ async update(
 
 ## Tests
 
-- Unit (`unit-testing`): the service method (every branch and exception), the handler (payload unwrapped, reply shape), and the client (`send` called with the `RPC.*` constant).
+- Unit (`unit-testing`): the service method (every branch and error code — `rejects.toMatchObject(domainError(status, code, params?))` from `libs/mocks`), the handler (payload unwrapped, reply shape), and the client (`send` called with the `RPC.*` constant).
 - Integration (`integration-testing`): `test/<feature>.e2e-spec.ts` — 401/403/allowed role, 400 without `send` on an invalid body, and the success path with the client stubbed.
 
 **Done when:** in `backend/`, `npm run lint`, `npx tsc --noEmit`, `npm test` and `npm run test:e2e` pass, and the route appears with its schemas at `http://localhost:3000/api-docs`.

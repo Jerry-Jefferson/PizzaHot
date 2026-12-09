@@ -21,3 +21,11 @@ export type {
   AvailablePromocode,
   ReservedPromocode,
 } from "./rpc.types.ts";
+export { ERROR_CODES, SUCCESS_CODES, VALIDATION_ISSUE_CODES } from "./error-codes.constant.ts";
+export type {
+  ErrorCode,
+  ErrorParams,
+  SuccessCode,
+  ValidationIssue,
+  ValidationIssueCode,
+} from "./error-codes.constant.ts";

@@ -74,7 +74,7 @@ async function handleAddToCart(pizza: Pizza): Promise<void> {
       v-if="hasLoadError"
       icon="pi pi-exclamation-circle"
       :title="t('menu.loadError.title')"
-      :description="t('menu.loadError.description')"
+      :description="t('common.loadErrorDescription')"
     >
       <template #actions>
         <BaseButton variant="secondary" :label="t('common.retry')" @click="loadPizzas" />

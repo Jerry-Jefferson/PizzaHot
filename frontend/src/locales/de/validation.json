@@ -19,7 +19,8 @@
       "lowercase": "Das Passwort muss mindestens einen Kleinbuchstaben enthalten",
       "digit": "Das Passwort muss mindestens eine Ziffer enthalten",
       "special": "Das Passwort muss mindestens ein Sonderzeichen enthalten",
-      "maxLength": "Das Passwort darf höchstens {max} Zeichen lang sein"
+      "maxLength": "Das Passwort darf höchstens {max} Zeichen lang sein",
+      "tooLong": "Das Passwort ist zu lang"
     },
     "deliveryRequired": "Wähle, wie du deine Bestellung erhalten möchtest",
     "paymentMethodRequired": "Wähle eine Zahlungsart",
@@ -34,6 +35,24 @@
     "discountPositive": "Der Rabatt muss eine positive ganze Zahl sein",
     "percentageMax": "Der prozentuale Rabatt darf {max} nicht überschreiten",
     "expiryRequired": "Wähle ein Ablaufdatum",
-    "expiryFuture": "Das Ablaufdatum muss in der Zukunft liegen"
+    "expiryFuture": "Das Ablaufdatum muss in der Zukunft liegen",
+    "required": "Dieses Feld ist erforderlich",
+    "invalidType": "Dieser Wert hat den falschen Typ",
+    "invalid": "Dieser Wert ist ungültig",
+    "invalidFormat": "Dieser Wert hat ein ungültiges Format",
+    "invalidOption": "Wähle eine dieser Optionen: {options}",
+    "invalidDate": "Gib ein gültiges Datum ein",
+    "unrecognizedKeys": "Unbekannte Felder: {keys}",
+    "minLength": "Muss mindestens {min} Zeichen lang sein",
+    "maxLength": "Darf höchstens {max} Zeichen lang sein",
+    "min": "Muss mindestens {min} sein",
+    "max": "Darf höchstens {max} sein",
+    "positive": "Muss größer als 0 sein",
+    "integer": "Muss eine ganze Zahl sein",
+    "minItems": "Wähle mindestens {min}",
+    "maxItems": "Wähle höchstens {max}",
+    "uuid": "Diese Kennung ist ungültig",
+    "personNamePattern": "Darf nur Buchstaben, Leerzeichen, Apostrophe, Punkte und Bindestriche enthalten",
+    "duplicateIngredients": "Jede Zutat kann nur einmal hinzugefügt werden"
   }
 }

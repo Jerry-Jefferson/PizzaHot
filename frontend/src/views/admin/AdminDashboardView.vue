@@ -49,7 +49,7 @@ const popularPizzaCaption = computed(() => {
   if (orderCount === undefined) {
     return undefined;
   }
-  return t("format.count.orders", orderCount);
+  return t("common.count.orders", orderCount);
 });
 </script>
 

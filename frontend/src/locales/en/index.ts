@@ -4,7 +4,6 @@ import cart from "./cart.json";
 import checkout from "./checkout.json";
 import common from "./common.json";
 import errors from "./errors.json";
-import format from "./format.json";
 import menu from "./menu.json";
 import nav from "./nav.json";
 import orders from "./orders.json";
@@ -21,7 +20,6 @@ export const en = {
   ...checkout,
   ...common,
   ...errors,
-  ...format,
   ...menu,
   ...nav,
   ...orders,

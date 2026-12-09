@@ -1,10 +1,5 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-  UnauthorizedException,
-} from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import bcrypt from "bcrypt";
 import type { ClientProxy } from "@nestjs/microservices";
 import { UsersService } from "../users/users.service.ts";
@@ -14,6 +9,8 @@ import { Role } from "../../../libs/auth/auth.constant.ts";
 import { Gender } from "../users/constants/gender.constant.ts";
 import { EVENTS } from "../../../libs/contracts/index.ts";
 import type { IImageStorage } from "../../../libs/upload/index.ts";
+import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
+import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
 
 function user(overrides: Partial<User> = {}): User {
   return {
@@ -95,7 +92,7 @@ describe("UsersService", () => {
 
       await expect(
         service.create({ email: "anna@example.com", password: "p", isEmailVerified: false })
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toMatchObject(domainError(HttpStatus.CONFLICT, ERROR_CODES.USER_EMAIL_TAKEN));
       expect(repository.save).not.toHaveBeenCalled();
     });
 
@@ -128,7 +125,9 @@ describe("UsersService", () => {
     it("throws for an unknown id", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.findById("nope")).rejects.toThrow(NotFoundException);
+      await expect(service.findById("nope")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.USER_NOT_FOUND, { userId: "nope" })
+      );
     });
 
     it("returns the entity to callers inside the service", async () => {
@@ -171,7 +170,9 @@ describe("UsersService", () => {
 
       await expect(
         service.changePassword("u1", { currentPassword: "WrongPass1!", newPassword: "NewPass1!" })
-      ).rejects.toThrow(UnauthorizedException);
+      ).rejects.toMatchObject(
+        domainError(HttpStatus.UNAUTHORIZED, ERROR_CODES.USER_INCORRECT_PASSWORD)
+      );
       expect(repository.update).not.toHaveBeenCalled();
     });
   });
@@ -196,8 +197,8 @@ describe("UsersService", () => {
     it("refuses to change your own role", async () => {
       repository.findById.mockResolvedValue(user({ id: "admin-1", role: Role.ADMIN }));
 
-      await expect(service.setRole("admin-1", Role.USER, "admin-1")).rejects.toThrow(
-        new BadRequestException("You cannot change your own role")
+      await expect(service.setRole("admin-1", Role.USER, "admin-1")).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.USER_OWN_ROLE_CHANGE)
       );
     });
 
@@ -205,8 +206,8 @@ describe("UsersService", () => {
       repository.findById.mockResolvedValue(user({ id: "u2", role: Role.ADMIN }));
       repository.countByRole.mockResolvedValue(1);
 
-      await expect(service.setRole("u2", Role.USER, "admin-1")).rejects.toThrow(
-        new BadRequestException("Cannot demote the last remaining admin")
+      await expect(service.setRole("u2", Role.USER, "admin-1")).rejects.toMatchObject(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.USER_LAST_ADMIN)
       );
     });
 
@@ -264,7 +265,9 @@ describe("UsersService", () => {
     it("throws when the user is not there", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.remove("nope")).rejects.toThrow(NotFoundException);
+      await expect(service.remove("nope")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.USER_NOT_FOUND, { userId: "nope" })
+      );
     });
 
     it("survives a broker that refuses the event", async () => {
@@ -297,8 +300,8 @@ describe("UsersService", () => {
     it("removes the uploaded file when the user is gone", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.setImagePath("nope", "/uploads/users/new.png")).rejects.toThrow(
-        NotFoundException
+      await expect(service.setImagePath("nope", "/uploads/users/new.png")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.USER_NOT_FOUND, { userId: "nope" })
       );
       expect(images.remove).toHaveBeenCalledWith("/uploads/users/new.png");
     });

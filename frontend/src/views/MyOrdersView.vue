@@ -57,7 +57,7 @@ usePolling(loadOrders, () => (hasActiveOrders.value ? ORDER_POLL_INTERVAL_MS : f
       v-else-if="hasLoadError"
       icon="pi pi-exclamation-circle"
       :title="t('orders.loadError.title')"
-      :description="t('orders.loadError.description')"
+      :description="t('common.loadErrorDescription')"
     >
       <template #actions>
         <BaseButton variant="secondary" :label="t('common.retry')" @click="loadOrders" />

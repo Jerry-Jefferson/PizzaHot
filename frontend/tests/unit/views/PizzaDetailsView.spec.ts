@@ -62,7 +62,8 @@ const cartWith = (quantity: number): Cart => ({
   updatedAt: "",
 });
 
-const httpError = (status: number, message: string) => new ApiError(message, { status });
+const pizzaNotFound = (status: number): ApiError =>
+  new ApiError("Pizza not found", { status, code: "PIZZA_NOT_FOUND" });
 
 const ROUTE_CHUNK_TIMEOUT = { timeout: 5_000 };
 
@@ -134,7 +135,7 @@ describe("PizzaDetailsView", () => {
   });
 
   it("falls back to the route title when the pizza can't be loaded", async () => {
-    vi.mocked(pizzasApi.getPizza).mockRejectedValue(httpError(404, "Pizza not found"));
+    vi.mocked(pizzasApi.getPizza).mockRejectedValue(pizzaNotFound(404));
     await setup();
 
     expect(document.title).toBe("Pizza · Pizzeria");
@@ -203,14 +204,14 @@ describe("PizzaDetailsView", () => {
   });
 
   it("shows the backend error when adding fails", async () => {
-    vi.mocked(cartApi.addItem).mockRejectedValue(httpError(400, "Pizza not found"));
+    vi.mocked(cartApi.addItem).mockRejectedValue(pizzaNotFound(404));
     const { wrapper, router } = await setup();
 
     await button(wrapper, "Order now").trigger("click");
     await flushPromises();
 
     expect(toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({ severity: "error", detail: "Pizza not found" })
+      expect.objectContaining({ severity: "error", detail: "This pizza no longer exists." })
     );
     expect(router.currentRoute.value.name).toBe("pizza-details");
   });
@@ -244,7 +245,7 @@ describe("PizzaDetailsView", () => {
   });
 
   it("shows the not-found state for a missing pizza", async () => {
-    vi.mocked(pizzasApi.getPizza).mockRejectedValue(httpError(404, "Pizza not found"));
+    vi.mocked(pizzasApi.getPizza).mockRejectedValue(pizzaNotFound(404));
     const { wrapper } = await setup();
 
     expect(wrapper.text()).toContain("This pizza is no longer on the menu");

@@ -19,7 +19,8 @@ import type {
   PizzaFormValues,
   PizzaPayload,
 } from "@/types/pizza.types";
-import { getErrorStatus } from "@/utils/errors";
+import { API_ERROR_CODES } from "@/utils/constants/error-code.constants";
+import { getErrorCode } from "@/utils/errors";
 
 const PIZZA_FIELDS: readonly PizzaField[] = ["name", "description", "price"];
 
@@ -121,8 +122,8 @@ export function usePizzaForm(pizza?: MaybeRefOrGetter<Pizza | undefined>): Pizza
   }
 
   function applyServerError(error: unknown): void {
-    if (getErrorStatus(error) === 409) {
-      server.setFieldError("name", t("errors.pizzaNameTaken"));
+    if (getErrorCode(error) === API_ERROR_CODES.PIZZA_NAME_TAKEN) {
+      server.setFieldError("name", t("errors.api.pizzaNameTaken"));
       return;
     }
     server.apply(error);

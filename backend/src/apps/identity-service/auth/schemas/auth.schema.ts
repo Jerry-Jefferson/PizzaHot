@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VALIDATION_ISSUE_CODES } from "../../../../libs/contracts/index.ts";
 import { emailSchema } from "./email.schema.ts";
 import { passwordSchema } from "./password.schema.ts";
 import { personNameSchema } from "./person-name.schema.ts";
@@ -20,6 +21,7 @@ export const signupSchema = z
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
+    params: { code: VALIDATION_ISSUE_CODES.passwordsMismatch },
   })
   .transform(({ confirmPassword: _, ...rest }) => rest);
 

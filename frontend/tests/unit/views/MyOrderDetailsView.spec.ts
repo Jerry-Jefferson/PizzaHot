@@ -43,7 +43,8 @@ const order = (overrides: Partial<Order> = {}): Order => ({
   ...overrides,
 });
 
-const httpError = (status: number) => new ApiError("Order not found", { status });
+const httpError = (status: number, code: string): ApiError =>
+  new ApiError("Order not found", { status, code });
 
 let wrapper: VueWrapper | undefined;
 
@@ -116,8 +117,11 @@ describe("MyOrderDetailsView", () => {
     expect(wrapper.find("ol").exists()).toBe(false);
   });
 
-  it.each([404, 400])("shows the not-found state for a %i", async (status) => {
-    vi.mocked(ordersApi.getMyOrder).mockRejectedValue(httpError(status));
+  it.each([
+    [404, "ORDER_NOT_FOUND"],
+    [400, "VALIDATION_FAILED"],
+  ])("shows the not-found state for a %i", async (status, code) => {
+    vi.mocked(ordersApi.getMyOrder).mockRejectedValue(httpError(status, code));
     const { wrapper } = await setup();
 
     expect(wrapper.text()).toContain("Order not found");

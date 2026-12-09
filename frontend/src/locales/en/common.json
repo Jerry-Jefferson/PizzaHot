@@ -38,6 +38,11 @@
     "total": "Total",
     "subtotal": "Subtotal",
     "discount": "Discount",
-    "each": "{price} each"
+    "each": "{price} each",
+    "loadErrorDescription": "Please check your connection and try again.",
+    "count": {
+      "orders": "{count} order | {count} orders",
+      "items": "{count} item | {count} items"
+    }
   }
 }

@@ -9,8 +9,7 @@
       "clear": "Suche zurücksetzen"
     },
     "loadError": {
-      "title": "Die Speisekarte konnte nicht geladen werden",
-      "description": "Bitte prüfe deine Verbindung und versuche es erneut."
+      "title": "Die Speisekarte konnte nicht geladen werden"
     },
     "noResults": {
       "title": "Keine Pizzen gefunden",

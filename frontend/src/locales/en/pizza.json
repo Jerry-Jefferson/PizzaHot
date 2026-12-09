@@ -16,8 +16,7 @@
       "description": "It may have been removed. Take a look at what else we have."
     },
     "loadError": {
-      "title": "Couldn't load this pizza",
-      "description": "Please check your connection and try again."
+      "title": "Couldn't load this pizza"
     }
   }
 }

@@ -9,8 +9,9 @@ import type {
   SignUpFormValues,
   SignUpPayload,
 } from "@/types/auth.types";
+import { API_ERROR_CODES } from "@/utils/constants/error-code.constants";
 import { NAME_MAX } from "@/utils/constants/limits.constants";
-import { getErrorStatus } from "@/utils/errors";
+import { getErrorCode } from "@/utils/errors";
 import { passwordRuleValidators } from "@/utils/password-rules";
 
 const SIGN_UP_FIELDS: readonly SignUpField[] = [
@@ -93,11 +94,11 @@ export function useSignUpForm(): SignUpForm {
   }
 
   function applyServerError(error: unknown): void {
-    if (getErrorStatus(error) === 409) {
-      server.setFieldError("email", t("errors.emailTaken"));
+    if (getErrorCode(error) === API_ERROR_CODES.USER_EMAIL_TAKEN) {
+      server.setFieldError("email", t("errors.api.userEmailTaken"));
       return;
     }
-    server.apply(error, { 429: t("errors.tooManyAttempts") });
+    server.apply(error);
   }
 
   return {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VALIDATION_ISSUE_CODES } from "../../../libs/contracts/index.ts";
 import { paginationSchema } from "../../../libs/pagination/pagination.schema.ts";
 
 export const pizzaSchema = z.object({
@@ -13,6 +14,7 @@ export const pizzaSchema = z.object({
     .array(z.uuid())
     .refine((ids) => new Set(ids).size === ids.length, {
       message: "Duplicate ingredient IDs are not allowed",
+      params: { code: VALIDATION_ISSUE_CODES.duplicateIngredients },
     })
     .optional(),
 });
@@ -29,6 +31,7 @@ export const updatePizzaSchema = z.object({
     .array(z.uuid())
     .refine((ids) => new Set(ids).size === ids.length, {
       message: "Duplicate ingredient IDs are not allowed",
+      params: { code: VALIDATION_ISSUE_CODES.duplicateIngredients },
     })
     .default([]),
 });

@@ -2,8 +2,7 @@
   "orders": {
     "title": "Meine Bestellungen",
     "loadError": {
-      "title": "Deine Bestellungen konnten nicht geladen werden",
-      "description": "Bitte prüfe deine Verbindung und versuche es erneut."
+      "title": "Deine Bestellungen konnten nicht geladen werden"
     },
     "empty": {
       "title": "Noch keine Bestellungen",
@@ -18,8 +17,7 @@
       "description": "Diese Bestellung existiert nicht oder gehört nicht zu deinem Konto."
     },
     "detailsLoadError": {
-      "title": "Diese Bestellung konnte nicht geladen werden",
-      "description": "Bitte prüfe deine Verbindung und versuche es erneut."
+      "title": "Diese Bestellung konnte nicht geladen werden"
     },
     "progress": {
       "title": "Bestellfortschritt",

@@ -9,8 +9,7 @@
       "error": "Couldn't clear the cart"
     },
     "loadError": {
-      "title": "Couldn't load your cart",
-      "description": "Please check your connection and try again."
+      "title": "Couldn't load your cart"
     },
     "proceedToCheckout": "Proceed to checkout",
     "continueShopping": "Continue shopping",

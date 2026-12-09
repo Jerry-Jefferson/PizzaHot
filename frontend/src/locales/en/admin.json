@@ -1,7 +1,6 @@
 {
   "admin": {
     "common": {
-      "loadErrorDescription": "Please check your connection and try again.",
       "clearFilters": "Clear filters",
       "clearSearch": "Clear search",
       "noOrdersYet": "No orders yet",

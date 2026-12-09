@@ -9,8 +9,7 @@
       "clear": "Clear search"
     },
     "loadError": {
-      "title": "Couldn't load the menu",
-      "description": "Please check your connection and try again."
+      "title": "Couldn't load the menu"
     },
     "noResults": {
       "title": "No pizzas found",

@@ -1,5 +1,5 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { ConflictException, InternalServerErrorException, NotFoundException } from "@nestjs/common";
+import { HttpStatus } from "@nestjs/common";
 import type { ClientProxy } from "@nestjs/microservices";
 import { PizzasService } from "../pizzas/pizzas.service.ts";
 import type { IPizzasRepository } from "../pizzas/pizza.types.ts";
@@ -8,6 +8,9 @@ import type { IngredientsService } from "../ingredients/ingredients.service.ts";
 import type { IImageStorage } from "../../../libs/upload/index.ts";
 import type { UpdatePizzaDto } from "../pizzas/dto/update-pizza.dto.ts";
 import { EVENTS } from "../../../libs/contracts/index.ts";
+import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
+import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
+import { DomainException } from "../../../libs/errors/index.ts";
 
 function pizza(overrides: Partial<Pizza> = {}): Pizza {
   return {
@@ -90,7 +93,7 @@ describe("PizzasService", () => {
 
       await expect(
         service.create({ name: "Margherita", description: "d", price: 1 })
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toMatchObject(domainError(HttpStatus.CONFLICT, ERROR_CODES.PIZZA_NAME_TAKEN));
 
       expect(repository.createWithIngredients).not.toHaveBeenCalled();
       expect(events.emit).not.toHaveBeenCalled();
@@ -118,11 +121,20 @@ describe("PizzasService", () => {
 
     it("does not save when an ingredient id is unknown", async () => {
       repository.findByName.mockResolvedValue(null);
-      ingredients.validateIds.mockRejectedValue(new NotFoundException("Ingredients not found: i9"));
+      ingredients.validateIds.mockRejectedValue(
+        new DomainException(
+          HttpStatus.NOT_FOUND,
+          ERROR_CODES.INGREDIENT_NOT_FOUND,
+          "Ingredients not found: i9",
+          { ingredientIds: "i9" }
+        )
+      );
 
       await expect(
         service.create({ name: "X", description: "d", price: 1, ingredientIds: ["i9"] })
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.INGREDIENT_NOT_FOUND, { ingredientIds: "i9" })
+      );
 
       expect(repository.createWithIngredients).not.toHaveBeenCalled();
     });
@@ -151,8 +163,8 @@ describe("PizzasService", () => {
     it("throws when absent", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.findById("nope")).rejects.toThrow(
-        new NotFoundException("Pizza not found")
+      await expect(service.findById("nope")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PIZZA_NOT_FOUND)
       );
     });
 
@@ -214,7 +226,9 @@ describe("PizzasService", () => {
     it("throws when the pizza does not exist", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.update("nope", replacement())).rejects.toThrow(NotFoundException);
+      await expect(service.update("nope", replacement())).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PIZZA_NOT_FOUND)
+      );
       expect(repository.updateWithIngredients).not.toHaveBeenCalled();
     });
 
@@ -222,8 +236,8 @@ describe("PizzasService", () => {
       repository.findById.mockResolvedValue(pizza());
       repository.findByName.mockResolvedValue(pizza({ id: "p2", name: "Diavola" }));
 
-      await expect(service.update("p1", replacement({ name: "Diavola" }))).rejects.toThrow(
-        ConflictException
+      await expect(service.update("p1", replacement({ name: "Diavola" }))).rejects.toMatchObject(
+        domainError(HttpStatus.CONFLICT, ERROR_CODES.PIZZA_NAME_TAKEN)
       );
     });
 
@@ -258,8 +272,8 @@ describe("PizzasService", () => {
     it("removes the uploaded file when the pizza is gone", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.setImagePath("nope", "/uploads/pizzas/new.png")).rejects.toThrow(
-        NotFoundException
+      await expect(service.setImagePath("nope", "/uploads/pizzas/new.png")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PIZZA_NOT_FOUND)
       );
       expect(images.remove).toHaveBeenCalledWith("/uploads/pizzas/new.png");
     });
@@ -298,7 +312,9 @@ describe("PizzasService", () => {
     it("throws when the pizza is not there", async () => {
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.remove("nope")).rejects.toThrow(NotFoundException);
+      await expect(service.remove("nope")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PIZZA_NOT_FOUND)
+      );
     });
 
     it("still deletes when the image file had vanished, and raises an alert", async () => {
@@ -317,7 +333,9 @@ describe("PizzasService", () => {
       repository.findById.mockResolvedValue(pizza({ image: "/uploads/pizzas/locked.png" }));
       images.remove.mockRejectedValue(new Error("EPERM"));
 
-      await expect(service.remove("p1")).rejects.toThrow(InternalServerErrorException);
+      await expect(service.remove("p1")).rejects.toMatchObject(
+        domainError(HttpStatus.INTERNAL_SERVER_ERROR, ERROR_CODES.PIZZA_DELETION_FAILED)
+      );
       expect(repository.remove).not.toHaveBeenCalled();
       expect(events.emit).toHaveBeenCalledWith(
         EVENTS.criticalError,
@@ -338,14 +356,18 @@ describe("PizzasService", () => {
       repository.findById.mockResolvedValue(pizza());
       repository.remove.mockResolvedValue(false);
 
-      await expect(service.remove("p1")).rejects.toThrow(NotFoundException);
+      await expect(service.remove("p1")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.PIZZA_NOT_FOUND)
+      );
     });
 
     it("turns a repository failure into a 500", async () => {
       repository.findById.mockResolvedValue(pizza());
       repository.remove.mockRejectedValue(new Error("deadlock"));
 
-      await expect(service.remove("p1")).rejects.toThrow(InternalServerErrorException);
+      await expect(service.remove("p1")).rejects.toMatchObject(
+        domainError(HttpStatus.INTERNAL_SERVER_ERROR, ERROR_CODES.PIZZA_DELETION_FAILED)
+      );
     });
   });
 });

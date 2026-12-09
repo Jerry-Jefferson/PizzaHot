@@ -103,9 +103,12 @@ describe("useCheckoutForm", () => {
   it("maps server field errors and clears them when the field changes", async () => {
     const checkout = setup();
     checkout.applyServerError(
-      new ApiError("Address is required for delivery", {
+      new ApiError("Validation failed", {
         status: 400,
-        fieldErrors: { address: ["Address is required for delivery"] },
+        code: "VALIDATION_FAILED",
+        fieldErrors: {
+          address: [{ code: "validation.addressRequired", message: "Address is required" }],
+        },
       })
     );
 

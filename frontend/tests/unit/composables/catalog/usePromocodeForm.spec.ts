@@ -172,7 +172,12 @@ describe("usePromocodeForm", () => {
   it("shows a taken code on the code field", () => {
     const form = withForm();
 
-    form.applyServerError(new ApiError("Promocode with this code already exists", { status: 409 }));
+    form.applyServerError(
+      new ApiError("Promocode with this code already exists", {
+        status: 409,
+        code: "PROMOCODE_CODE_TAKEN",
+      })
+    );
 
     expect(form.errors.value.code).toBe("A promo code with this code already exists");
   });
@@ -181,7 +186,9 @@ describe("usePromocodeForm", () => {
     const form = withForm("edit");
     form.fill(promocode({ deletedAt: "2026-11-10T00:00:00.000Z" }));
 
-    form.applyServerError(new ApiError("Promocode not found", { status: 404 }));
+    form.applyServerError(
+      new ApiError("Promocode not found", { status: 404, code: "PROMOCODE_NOT_FOUND" })
+    );
 
     expect(form.formError.value).toBe("Turn the code on to edit it");
   });
@@ -190,8 +197,10 @@ describe("usePromocodeForm", () => {
     const form = withForm("edit");
     form.fill(promocode());
 
-    form.applyServerError(new ApiError("Promocode not found", { status: 404 }));
+    form.applyServerError(
+      new ApiError("Promocode not found", { status: 404, code: "PROMOCODE_NOT_FOUND" })
+    );
 
-    expect(form.formError.value).toBe("Promocode not found");
+    expect(form.formError.value).toBe("This promo code does not exist.");
   });
 });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DiscountMode } from "../../libs/contracts/index.ts";
+import { DiscountMode, VALIDATION_ISSUE_CODES } from "../../libs/contracts/index.ts";
 
 export const createPromocodeSchema = z
   .object({
@@ -16,6 +16,7 @@ export const createPromocodeSchema = z
       .date({ error: "validTill must be a valid date" })
       .refine((date) => date.getTime() > Date.now(), {
         message: "validTill must be in the future",
+        params: { code: VALIDATION_ISSUE_CODES.expiryFuture },
       }),
     discountMode: z.enum([DiscountMode.PERCENTAGE, DiscountMode.FIXED_AMOUNT], {
       error: "discountMode must be either 'percentage' or 'fixed_amount'",
@@ -31,6 +32,7 @@ export const createPromocodeSchema = z
     {
       message: "Percentage discount cannot exceed 100",
       path: ["discount"],
+      params: { code: VALIDATION_ISSUE_CODES.percentageMax, max: 100 },
     }
   );
 
@@ -53,4 +55,5 @@ export const updatePromocodeSchema = z
   .refine((data) => !(data.discountMode === DiscountMode.PERCENTAGE && data.discount > 100), {
     message: "Percentage discount cannot exceed 100",
     path: ["discount"],
+    params: { code: VALIDATION_ISSUE_CODES.percentageMax, max: 100 },
   });

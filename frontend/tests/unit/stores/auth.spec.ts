@@ -34,7 +34,14 @@ const user = (overrides: Partial<User> = {}): User => ({
   ...overrides,
 });
 
-const httpError = (status: number): ApiError => new ApiError("Failed", { status });
+const STATUS_CODES: Partial<Record<number, string>> = {
+  400: "BAD_REQUEST",
+  401: "AUTH_TOKEN_INVALID",
+  500: "INTERNAL_ERROR",
+};
+
+const httpError = (status: number): ApiError =>
+  new ApiError("Failed", { status, code: STATUS_CODES[status] });
 
 const CREDENTIALS = { email: "mario@x.io", password: "Secret1!" };
 

@@ -1,16 +1,18 @@
 import {
   CanActivate,
   type ExecutionContext,
-  ForbiddenException,
   Inject,
   Injectable,
   Logger,
+  HttpStatus,
 } from "@nestjs/common";
 import type { RpcSender } from "../../messaging/message-client.types.ts";
 import { IDENTITY_CLIENT } from "../../messaging/tokens.constant.ts";
 import { RPC } from "../../contracts/patterns.constant.ts";
 import { rpc } from "../../messaging/rpc.util.ts";
 import { JwtPayload } from "../jwt-payload.schema.ts";
+import { DomainException } from "../../errors/index.ts";
+import { ERROR_CODES } from "../../contracts/error-codes.constant.ts";
 
 @Injectable()
 export class EmailVerifiedGuard implements CanActivate {
@@ -27,7 +29,11 @@ export class EmailVerifiedGuard implements CanActivate {
     const user = request.user;
 
     if (!user) {
-      throw new ForbiddenException("User is not authenticated");
+      throw new DomainException(
+        HttpStatus.FORBIDDEN,
+        ERROR_CODES.AUTH_NOT_AUTHENTICATED,
+        "User is not authenticated"
+      );
     }
 
     if (user.isEmailVerified) {
@@ -54,6 +60,10 @@ export class EmailVerifiedGuard implements CanActivate {
       }
     }
 
-    throw new ForbiddenException("Email is not verified. Please verify your email first.");
+    throw new DomainException(
+      HttpStatus.FORBIDDEN,
+      ERROR_CODES.AUTH_EMAIL_NOT_VERIFIED,
+      "Email is not verified. Please verify your email first."
+    );
   }
 }

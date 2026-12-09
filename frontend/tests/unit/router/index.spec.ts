@@ -33,7 +33,9 @@ function setup(signedIn: User | null) {
   if (signedIn) {
     vi.mocked(authApi.me).mockResolvedValue(signedIn);
   } else {
-    vi.mocked(authApi.me).mockRejectedValue(new ApiError("Unauthorized", { status: 401 }));
+    vi.mocked(authApi.me).mockRejectedValue(
+      new ApiError("Unauthorized", { status: 401, code: "AUTH_TOKEN_MISSING" })
+    );
   }
   return router;
 }
@@ -65,7 +67,9 @@ describe("route guards", () => {
     it("continues as a guest when the server is unreachable", async () => {
       vi.spyOn(console, "error").mockImplementation(() => undefined);
       const router = setup(null);
-      vi.mocked(authApi.me).mockRejectedValue(new ApiError("Network Error", { status: 0 }));
+      vi.mocked(authApi.me).mockRejectedValue(
+        new ApiError("Network Error", { status: undefined, code: "NETWORK_ERROR" })
+      );
 
       await router.push("/cart");
 

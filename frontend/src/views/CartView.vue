@@ -18,12 +18,12 @@ import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
 import { useLoadState } from "@/composables/common/useLoadState";
 import { useCartStore } from "@/stores/cart";
 import type { CartItem } from "@/types/cart.types";
-import { FALLBACK_ERROR_MESSAGE } from "@/utils/constants/errors.constants";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage } from "@/utils/errors";
 import { logError } from "@/utils/logger";
 
-const { t } = useI18n();
+const i18n = useI18n();
+const { t } = i18n;
 
 const { showError } = useAppToast();
 const confirmDanger = useConfirmDanger();
@@ -51,8 +51,8 @@ watch(promoInput, () => {
 });
 
 function promoErrorMessage(error: unknown): string {
-  const message = getErrorMessage(error);
-  return message === FALLBACK_ERROR_MESSAGE ? t("cart.promo.invalid") : message;
+  const message = getErrorMessage(error, i18n);
+  return message === t("errors.fallback") ? t("cart.promo.invalid") : message;
 }
 
 function updateQuantity(item: CartItem, quantity: number): void {
@@ -147,7 +147,7 @@ function confirmClearCart(): void {
         v-if="hasLoadError"
         icon="pi pi-exclamation-circle"
         :title="t('cart.loadError.title')"
-        :description="t('cart.loadError.description')"
+        :description="t('common.loadErrorDescription')"
       >
         <template #actions>
           <BaseButton variant="secondary" :label="t('common.retry')" @click="cartStore.refresh" />

@@ -122,7 +122,7 @@ function barWidth(customer: UserAboveAverageCheck): string {
               />
             </div>
             <span class="shrink-0 text-caption" data-test="customer-orders">
-              {{ t("format.count.orders", customer.orderCount) }}
+              {{ t("common.count.orders", customer.orderCount) }}
             </span>
           </div>
         </div>

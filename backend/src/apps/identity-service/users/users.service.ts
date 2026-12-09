@@ -1,12 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-  UnauthorizedException,
-} from "@nestjs/common";
+import { Inject, Injectable, Logger, HttpStatus } from "@nestjs/common";
 import bcrypt from "bcrypt";
 import { SALT_ROUNDS } from "./constants/salt.constant.ts";
 import { ChangePasswordDto } from "./dto/change-password.dto.ts";
@@ -17,13 +9,14 @@ import { User } from "./user.entity.ts";
 import { USERS_REPOSITORY } from "../../../libs/database/tokens.ts";
 import type { IUsersRepository } from "./user.types.ts";
 import type { ClientProxy } from "@nestjs/microservices";
-import { EVENTS } from "../../../libs/contracts/index.ts";
+import { ERROR_CODES, EVENTS } from "../../../libs/contracts/index.ts";
 import type { CriticalErrorEvent, UserDeletedEvent } from "../../../libs/contracts/index.ts";
 import { EVENTS_CLIENT } from "../../../libs/messaging/tokens.constant.ts";
 import { UserResponseDto } from "./dto/user-response.dto.ts";
 import { IMAGE_STORAGE } from "../../../libs/upload/index.ts";
 import type { IImageStorage } from "../../../libs/upload/index.ts";
 import type { PaginatedResult } from "../../../libs/pagination/pagination.types.ts";
+import { DomainException } from "../../../libs/errors/index.ts";
 
 @Injectable()
 export class UsersService {
@@ -45,7 +38,11 @@ export class UsersService {
   async createWithRole(dto: CreateUserDto, role: Role): Promise<User> {
     const existing = await this.usersRepository.findByEmail(dto.email);
     if (existing) {
-      throw new ConflictException("User with this email already exists");
+      throw new DomainException(
+        HttpStatus.CONFLICT,
+        ERROR_CODES.USER_EMAIL_TAKEN,
+        "User with this email already exists"
+      );
     }
 
     const passwordHash = await bcrypt.hash(dto.password, SALT_ROUNDS);
@@ -90,7 +87,12 @@ export class UsersService {
   async findEntityById(id: string): Promise<User> {
     const user = await this.usersRepository.findById(id);
     if (!user) {
-      throw new NotFoundException(`User with id "${id}" not found`);
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.USER_NOT_FOUND,
+        `User with id "${id}" not found`,
+        { userId: id }
+      );
     }
 
     return user;
@@ -118,7 +120,12 @@ export class UsersService {
     const existing = await this.usersRepository.findById(id);
     if (!existing) {
       await this.images.remove(imagePath);
-      throw new NotFoundException(`User with id "${id}" not found`);
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.USER_NOT_FOUND,
+        `User with id "${id}" not found`,
+        { userId: id }
+      );
     }
 
     if (existing.image !== imagePath) {
@@ -142,13 +149,21 @@ export class UsersService {
     }
 
     if (id === actingUserId) {
-      throw new BadRequestException("You cannot change your own role");
+      throw new DomainException(
+        HttpStatus.BAD_REQUEST,
+        ERROR_CODES.USER_OWN_ROLE_CHANGE,
+        "You cannot change your own role"
+      );
     }
 
     if (user.role === Role.ADMIN) {
       const admins = await this.usersRepository.countByRole(Role.ADMIN);
       if (admins <= 1) {
-        throw new BadRequestException("Cannot demote the last remaining admin");
+        throw new DomainException(
+          HttpStatus.BAD_REQUEST,
+          ERROR_CODES.USER_LAST_ADMIN,
+          "Cannot demote the last remaining admin"
+        );
       }
     }
 
@@ -173,7 +188,12 @@ export class UsersService {
 
     const deleted = await this.usersRepository.remove(id);
     if (!deleted) {
-      throw new NotFoundException(`User with id "${id}" not found`);
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.USER_NOT_FOUND,
+        `User with id "${id}" not found`,
+        { userId: id }
+      );
     }
 
     const event: UserDeletedEvent = { userId: id, email, name: null };
@@ -207,7 +227,11 @@ export class UsersService {
 
     const isCurrentPasswordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
     if (!isCurrentPasswordValid) {
-      throw new UnauthorizedException("Current password is incorrect");
+      throw new DomainException(
+        HttpStatus.UNAUTHORIZED,
+        ERROR_CODES.USER_INCORRECT_PASSWORD,
+        "Current password is incorrect"
+      );
     }
 
     const newPasswordHash = await bcrypt.hash(dto.newPassword, SALT_ROUNDS);

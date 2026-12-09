@@ -11,7 +11,12 @@ import { ApiError } from "@/services/errors";
 import { useAuthStore } from "@/stores/auth";
 import type { User } from "@/types/user.types";
 
-vi.mock("@/services/api/auth", () => ({ me: vi.fn(), signIn: vi.fn(), signUp: vi.fn(), signOut: vi.fn() }));
+vi.mock("@/services/api/auth", () => ({
+  me: vi.fn(),
+  signIn: vi.fn(),
+  signUp: vi.fn(),
+  signOut: vi.fn(),
+}));
 
 const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }));
 vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: toastAdd }) }));
@@ -19,7 +24,14 @@ vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: toastAdd }) }));
 const user = (isEmailVerified: boolean) =>
   ({ id: "u1", role: "user", email: "mario@x.io", isEmailVerified }) as User;
 
-const httpError = (status: number) => new ApiError("Failed", { status });
+const STATUS_CODES: Partial<Record<number, string>> = {
+  400: "BAD_REQUEST",
+  401: "AUTH_TOKEN_INVALID",
+  500: "INTERNAL_ERROR",
+};
+
+const httpError = (status: number): ApiError =>
+  new ApiError("Failed", { status, code: STATUS_CODES[status] });
 
 async function setup() {
   const pinia = createPinia();

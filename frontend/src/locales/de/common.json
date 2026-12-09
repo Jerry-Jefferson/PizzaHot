@@ -38,6 +38,11 @@
     "total": "Gesamt",
     "subtotal": "Zwischensumme",
     "discount": "Rabatt",
-    "each": "{price} pro Stück"
+    "each": "{price} pro Stück",
+    "loadErrorDescription": "Bitte prüfe deine Verbindung und versuche es erneut.",
+    "count": {
+      "orders": "{count} Bestellung | {count} Bestellungen",
+      "items": "{count} Artikel | {count} Artikel"
+    }
   }
 }

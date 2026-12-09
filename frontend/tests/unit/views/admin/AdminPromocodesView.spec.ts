@@ -66,7 +66,7 @@ let stored: Promocode[] = [];
 function find(id: string): Promocode {
   const found = stored.find((item) => item.id === id);
   if (!found) {
-    throw new ApiError("Promocode not found", { status: 404 });
+    throw new ApiError("Promocode not found", { status: 404, code: "PROMOCODE_NOT_FOUND" });
   }
   return found;
 }
@@ -82,7 +82,10 @@ function serveApi(): void {
   vi.mocked(promocodesApi.createPromocode).mockImplementation((payload) => {
     if (stored.some((item) => item.code === payload.code)) {
       return Promise.reject(
-        new ApiError("Promocode with this code already exists", { status: 409 })
+        new ApiError("Promocode with this code already exists", {
+          status: 409,
+          code: "PROMOCODE_CODE_TAKEN",
+        })
       );
     }
     const created = promocode(payload.code, { ...payload, createdAt: NOW.toISOString() });
@@ -91,7 +94,9 @@ function serveApi(): void {
   });
   vi.mocked(promocodesApi.updatePromocode).mockImplementation((id, payload) =>
     find(id).deletedAt
-      ? Promise.reject(new ApiError("Promocode not found", { status: 404 }))
+      ? Promise.reject(
+          new ApiError("Promocode not found", { status: 404, code: "PROMOCODE_NOT_FOUND" })
+        )
       : Promise.resolve(replace(id, payload))
   );
   vi.mocked(promocodesApi.deletePromocode).mockImplementation((id) => {

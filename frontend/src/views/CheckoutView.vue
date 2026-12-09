@@ -23,7 +23,8 @@ import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage, isEmailNotVerifiedError } from "@/utils/errors";
 import { logError } from "@/utils/logger";
 
-const { t } = useI18n();
+const i18n = useI18n();
+const { t } = i18n;
 const { formatPrice } = useFormat();
 
 const FIELD_INPUT_IDS: Partial<Record<string, string>> = {
@@ -117,7 +118,7 @@ async function handleOrderError(error: unknown): Promise<void> {
     await focusFirstInvalidField();
     return;
   }
-  orderError.value = getErrorMessage(error);
+  orderError.value = getErrorMessage(error, i18n);
   showError(error, t("checkout.placeOrderError"));
 }
 </script>

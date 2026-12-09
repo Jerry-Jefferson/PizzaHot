@@ -12,7 +12,6 @@ import { useAuthStore } from "@/stores/auth";
 import type { FieldErrors } from "@/types/form.types";
 import type { Locale } from "@/types/locale.types";
 import type { User } from "@/types/user.types";
-import { NETWORK_ERROR_MESSAGE } from "@/utils/constants/errors.constants";
 import SignInView from "@/views/SignInView.vue";
 
 vi.mock("@/services/api/auth", () => ({
@@ -35,8 +34,15 @@ const user = (role: User["role"]): User => ({
   updatedAt: "2026-01-01T00:00:00.000Z",
 });
 
-const httpError = (status: number, message = "Failed", fieldErrors: FieldErrors = {}) =>
-  new ApiError(message, { status, fieldErrors });
+const httpError = (
+  status: number,
+  code: string,
+  message = "Failed",
+  fieldErrors: FieldErrors = {}
+): ApiError => new ApiError(message, { status, code, fieldErrors });
+
+const invalidCredentials = (): ApiError =>
+  httpError(401, "AUTH_INVALID_CREDENTIALS", "Invalid email or password");
 
 const ROUTE_CHUNK_TIMEOUT = { timeout: 5_000 };
 
@@ -137,8 +143,8 @@ describe("SignInView", () => {
     }, ROUTE_CHUNK_TIMEOUT);
   });
 
-  it.each([401, 403])("shows a generic credentials alert on %i", async (status) => {
-    vi.mocked(authApi.signIn).mockRejectedValue(httpError(status));
+  it("shows the credentials alert when the credentials are invalid", async () => {
+    vi.mocked(authApi.signIn).mockRejectedValue(invalidCredentials());
     const { wrapper, router } = await setup();
 
     await submitWith(wrapper, "mario@x.io", "wrong");
@@ -147,8 +153,10 @@ describe("SignInView", () => {
     expect(router.currentRoute.value.name).toBe("sign-in");
   });
 
-  it("shows the throttle message on 429", async () => {
-    vi.mocked(authApi.signIn).mockRejectedValue(httpError(429));
+  it("shows the throttle message when there are too many requests", async () => {
+    vi.mocked(authApi.signIn).mockRejectedValue(
+      httpError(429, "TOO_MANY_REQUESTS", "ThrottlerException: Too Many Requests")
+    );
     const { wrapper } = await setup();
 
     await submitWith(wrapper, "mario@x.io", "Secret1!");
@@ -160,13 +168,15 @@ describe("SignInView", () => {
 
   it("maps server field errors onto the fields and clears them on edit", async () => {
     vi.mocked(authApi.signIn).mockRejectedValue(
-      httpError(400, "Invalid email format", { email: ["Invalid email format"] })
+      httpError(400, "VALIDATION_FAILED", "Validation failed", {
+        email: [{ code: "validation.emailInvalid", message: "Invalid email format" }],
+      })
     );
     const { wrapper } = await setup();
 
     await submitWith(wrapper, "mario@x.io", "Secret1!");
 
-    expect(fieldError(wrapper, "sign-in-email").text()).toBe("Invalid email format");
+    expect(fieldError(wrapper, "sign-in-email").text()).toBe("Please enter a valid email");
     expect(wrapper.find("[data-test='form-error']").exists()).toBe(false);
 
     await wrapper.get("#sign-in-email").setValue("mario@x.it");
@@ -176,7 +186,7 @@ describe("SignInView", () => {
 
   it("shows the network message when the server is unreachable", async () => {
     vi.mocked(authApi.signIn).mockRejectedValue(
-      new ApiError(NETWORK_ERROR_MESSAGE, { status: undefined })
+      new ApiError("Network Error", { status: undefined, code: "NETWORK_ERROR" })
     );
     const { wrapper } = await setup();
 
@@ -187,7 +197,7 @@ describe("SignInView", () => {
 
   it("clears the alert on the next submit", async () => {
     vi.mocked(authApi.signIn)
-      .mockRejectedValueOnce(httpError(401))
+      .mockRejectedValueOnce(invalidCredentials())
       .mockReturnValueOnce(new Promise(() => undefined));
     const { wrapper } = await setup();
 
@@ -221,6 +231,17 @@ describe("SignInView", () => {
 
       expect(fieldError(wrapper, "sign-in-email").text()).toBe("E-Mail-Adresse ist erforderlich");
       expect(fieldError(wrapper, "sign-in-password").text()).toBe("Passwort ist erforderlich");
+    });
+
+    it("shows the invalid-credentials alert in German", async () => {
+      vi.mocked(authApi.signIn).mockRejectedValue(invalidCredentials());
+      const { wrapper } = await setup("/sign-in", "de");
+
+      await submitWith(wrapper, "mario@x.io", "wrong");
+
+      expect(wrapper.get("[data-test='form-error']").text()).toBe(
+        "E-Mail-Adresse oder Passwort ist falsch"
+      );
     });
   });
 });

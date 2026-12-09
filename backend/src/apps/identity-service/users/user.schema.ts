@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VALIDATION_ISSUE_CODES } from "../../../libs/contracts/index.ts";
 import { Gender } from "./constants/gender.constant.ts";
 import { emailSchema } from "../auth/schemas/email.schema.ts";
 import { passwordSchema } from "../auth/schemas/password.schema.ts";
@@ -55,4 +56,5 @@ export const changePasswordSchema = z
   .refine((data) => data.currentPassword !== data.newPassword, {
     message: "New password must be different from the current password",
     path: ["newPassword"],
+    params: { code: VALIDATION_ISSUE_CODES.newPasswordUnchanged },
   });

@@ -5,6 +5,7 @@ import { RPC } from "../../../libs/contracts/index.ts";
 import { rpc } from "../../../libs/messaging/rpc.util.ts";
 import type { SignUp } from "../../identity-service/auth/schemas/auth.schema.ts";
 import type { LoginDto } from "../../identity-service/auth/dto/login.dto.ts";
+import type { EmailVerificationResponseDto } from "../../identity-service/auth/dto/email-verification-response.dto.ts";
 import type { UpdateUserDto } from "../../identity-service/users/dto/update-user.dto.ts";
 import type { ChangePasswordDto } from "../../identity-service/users/dto/change-password.dto.ts";
 import type { UserResponseDto } from "../../identity-service/users/dto/user-response.dto.ts";
@@ -23,11 +24,11 @@ export class IdentityClient {
     return rpc(this.client, RPC.identity.login, dto);
   }
 
-  verifyEmailAccept(token: string): Promise<{ message: string }> {
+  verifyEmailAccept(token: string): Promise<EmailVerificationResponseDto> {
     return rpc(this.client, RPC.identity.verifyEmail, { token });
   }
 
-  verifyEmailDecline(token: string): Promise<{ message: string }> {
+  verifyEmailDecline(token: string): Promise<EmailVerificationResponseDto> {
     return rpc(this.client, RPC.identity.declineEmail, { token });
   }
 

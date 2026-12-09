@@ -132,7 +132,7 @@ async function toggleActive(promocode: Promocode, active: boolean): Promise<void
       v-if="hasLoadError"
       icon="pi pi-exclamation-circle"
       :title="t('admin.promocodes.loadError')"
-      :description="t('admin.common.loadErrorDescription')"
+      :description="t('common.loadErrorDescription')"
     >
       <template #actions>
         <BaseButton

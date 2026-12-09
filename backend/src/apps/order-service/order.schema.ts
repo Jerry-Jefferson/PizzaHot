@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VALIDATION_ISSUE_CODES } from "../../libs/contracts/index.ts";
 import { DeliveryType } from "./constants/delivery-type.constant.ts";
 import { PaymentMethod } from "./constants/payment-method.constant.ts";
 import { ORDER_STATUSES } from "./constants/order-status.constant.ts";
@@ -36,6 +37,7 @@ export const createOrderSchema = z
     {
       message: "Address is required for delivery",
       path: ["address"],
+      params: { code: VALIDATION_ISSUE_CODES.addressRequired },
     }
   );
 

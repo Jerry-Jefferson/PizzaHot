@@ -1,6 +1,10 @@
 import { describe, it, expect, jest } from "@jest/globals";
 import { imageMulterOptions } from "../image-multer.config.ts";
+import { HttpStatus } from "@nestjs/common";
 import { ImageCategory, MAX_FILE_SIZE } from "../index.ts";
+import { ALLOWED_MIME_TYPES } from "../upload.constant.ts";
+import { ERROR_CODES } from "../../contracts/error-codes.constant.ts";
+import { domainError } from "../../mocks/domain-error.mock.ts";
 
 interface NamingStorage {
   getFilename(
@@ -31,6 +35,21 @@ describe("imageMulterOptions", () => {
     options.fileFilter({}, { mimetype } as Express.Multer.File, cb);
 
     expect(cb).toHaveBeenCalledWith(accepted ? null : expect.anything(), accepted);
+  });
+
+  it("rejects a disallowed type with the invalid file type code and the allowed list", () => {
+    const cb = jest.fn<(error: Error | null, accept: boolean) => void>();
+
+    options.fileFilter({}, { mimetype: "text/plain" } as Express.Multer.File, cb);
+
+    expect(cb).toHaveBeenCalledWith(
+      expect.objectContaining(
+        domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.UPLOAD_INVALID_FILE_TYPE, {
+          allowed: ALLOWED_MIME_TYPES.join(", "),
+        })
+      ),
+      false
+    );
   });
 
   it("renames the file to a uuid and keeps only the extension", () => {

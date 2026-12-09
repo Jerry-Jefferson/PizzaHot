@@ -132,7 +132,9 @@ describe("usePizzaForm", () => {
   it("shows a duplicate-name conflict on the name field", () => {
     const form = withForm();
 
-    form.applyServerError(new ApiError("Pizza with this name already exists", { status: 409 }));
+    form.applyServerError(
+      new ApiError("Pizza with this name already exists", { status: 409, code: "PIZZA_NAME_TAKEN" })
+    );
 
     expect(form.errors.value.name).toBe("A pizza with this name already exists");
     expect(form.formError.value).toBeNull();

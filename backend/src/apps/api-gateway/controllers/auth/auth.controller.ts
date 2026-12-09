@@ -17,6 +17,7 @@ import { CurrentUser } from "../../../../libs/auth/decorators/current-user.decor
 import { Public } from "../../../../libs/auth/decorators/public.decorator.ts";
 import { AuthResponseDto } from "../../../identity-service/auth/dto/auth-response.dto.ts";
 import { LoginDto } from "../../../identity-service/auth/dto/login.dto.ts";
+import type { EmailVerificationResponseDto } from "../../../identity-service/auth/dto/email-verification-response.dto.ts";
 import { SignupDto } from "../../../identity-service/auth/dto/signup.dto.ts";
 import type { JwtPayload } from "../../../../libs/auth/jwt-payload.schema.ts";
 import { loginSchema, signupSchema } from "../../../identity-service/auth/schemas/auth.schema.ts";
@@ -48,14 +49,14 @@ export class AuthController {
   @Public()
   @Get("verify-email/accept")
   @ApiVerifyEmailAcceptAuth()
-  async verifyEmailAccept(@Query("token") token: string): Promise<{ message: string }> {
+  async verifyEmailAccept(@Query("token") token: string): Promise<EmailVerificationResponseDto> {
     return this.authService.verifyEmailAccept(token);
   }
 
   @Public()
   @Get("verify-email/decline")
   @ApiVerifyEmailDeclineAuth()
-  async verifyEmailDecline(@Query("token") token: string): Promise<{ message: string }> {
+  async verifyEmailDecline(@Query("token") token: string): Promise<EmailVerificationResponseDto> {
     return this.authService.verifyEmailDecline(token);
   }
 

@@ -108,7 +108,7 @@ async function submit(action: PendingAction): Promise<void> {
       v-else-if="!pizza"
       icon="pi pi-exclamation-circle"
       :title="t('pizza.loadError.title')"
-      :description="t('pizza.loadError.description')"
+      :description="t('common.loadErrorDescription')"
     />
 
     <div v-else class="grid gap-10 lg:grid-cols-2">

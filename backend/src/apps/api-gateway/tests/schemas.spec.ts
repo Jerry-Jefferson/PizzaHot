@@ -1,4 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
+import type { z } from "zod";
 import { pizzaSchema, updatePizzaSchema } from "../../catalog-service/pizzas/pizza.schema.ts";
 import {
   ingredientSchema,
@@ -19,9 +20,12 @@ import {
 } from "../../order-service/order.schema.ts";
 import { signupSchema, loginSchema } from "../../identity-service/auth/schemas/auth.schema.ts";
 import { passwordSchema } from "../../identity-service/auth/schemas/password.schema.ts";
-import { updateUserSchema } from "../../identity-service/users/user.schema.ts";
+import {
+  changePasswordSchema,
+  updateUserSchema,
+} from "../../identity-service/users/user.schema.ts";
 import { listLogsQuerySchema } from "../../log-service/schemas/log-query.schema.ts";
-import { DiscountMode } from "../../../libs/contracts/index.ts";
+import { DiscountMode, VALIDATION_ISSUE_CODES } from "../../../libs/contracts/index.ts";
 import { MAX_PIZZA_QUANTITY } from "../../../libs/contracts/order-limit.constant.ts";
 import { DeliveryType } from "../../order-service/constants/delivery-type.constant.ts";
 import { PaymentMethod } from "../../order-service/constants/payment-method.constant.ts";
@@ -339,5 +343,119 @@ describe("listLogsQuerySchema", () => {
   it("accepts a known level and refuses an unknown one", () => {
     expect(listLogsQuerySchema.safeParse({ level: LogLevel.ERROR }).success).toBe(true);
     expect(listLogsQuerySchema.safeParse({ level: "verbose" }).success).toBe(false);
+  });
+});
+
+describe("custom refinement codes", () => {
+  const pizza = { name: "Margherita", description: "Classic", price: 8.5 };
+  const promocode = {
+    code: "SALE10",
+    discount: 10,
+    validTill: FUTURE,
+    discountMode: DiscountMode.PERCENTAGE,
+  };
+  const signup = {
+    email: "anna@example.com",
+    password: "Str0ng!pass",
+    confirmPassword: "Str0ng!pass",
+  };
+  const order = { delivery: DeliveryType.DELIVERY, paymentMethod: PaymentMethod.CASH };
+
+  it.each<[string, z.ZodType, unknown, PropertyKey[], Record<string, unknown>]>([
+    [
+      "duplicate ingredient ids",
+      pizzaSchema,
+      { ...pizza, ingredientIds: [UUID, UUID] },
+      ["ingredientIds"],
+      { code: VALIDATION_ISSUE_CODES.duplicateIngredients },
+    ],
+    [
+      "an expiry in the past",
+      createPromocodeSchema,
+      { ...promocode, validTill: new Date(Date.now() - 86_400_000) },
+      ["validTill"],
+      { code: VALIDATION_ISSUE_CODES.expiryFuture },
+    ],
+    [
+      "a percentage above 100 on create",
+      createPromocodeSchema,
+      { ...promocode, discount: 150 },
+      ["discount"],
+      { code: VALIDATION_ISSUE_CODES.percentageMax, max: 100 },
+    ],
+    [
+      "a percentage above 100 on update",
+      updatePromocodeSchema,
+      { ...promocode, discount: 150 },
+      ["discount"],
+      { code: VALIDATION_ISSUE_CODES.percentageMax, max: 100 },
+    ],
+    [
+      "a delivery without an address",
+      createOrderSchema,
+      order,
+      ["address"],
+      { code: VALIDATION_ISSUE_CODES.addressRequired },
+    ],
+    [
+      "a confirmation that does not match",
+      signupSchema,
+      { ...signup, confirmPassword: "Other1!pass" },
+      ["confirmPassword"],
+      { code: VALIDATION_ISSUE_CODES.passwordsMismatch },
+    ],
+    [
+      "a name with digits",
+      signupSchema,
+      { ...signup, name: "R2D2" },
+      ["name"],
+      { code: VALIDATION_ISSUE_CODES.personNamePattern },
+    ],
+    [
+      "an unchanged new password",
+      changePasswordSchema,
+      { currentPassword: "Str0ng!pass", newPassword: "Str0ng!pass" },
+      ["newPassword"],
+      { code: VALIDATION_ISSUE_CODES.newPasswordUnchanged },
+    ],
+    [
+      "a password over the bcrypt byte limit",
+      passwordSchema,
+      `Str0ng!${"é".repeat(40)}`,
+      [],
+      { code: VALIDATION_ISSUE_CODES.passwordTooLong, max: 72 },
+    ],
+    [
+      "a password without an uppercase letter",
+      passwordSchema,
+      "str0ng!pass",
+      [],
+      { code: VALIDATION_ISSUE_CODES.passwordUppercase },
+    ],
+    [
+      "a password without a lowercase letter",
+      passwordSchema,
+      "STR0NG!PASS",
+      [],
+      { code: VALIDATION_ISSUE_CODES.passwordLowercase },
+    ],
+    [
+      "a password without a digit",
+      passwordSchema,
+      "Strong!pass",
+      [],
+      { code: VALIDATION_ISSUE_CODES.passwordDigit },
+    ],
+    [
+      "a password without a special character",
+      passwordSchema,
+      "Str0ngpass",
+      [],
+      { code: VALIDATION_ISSUE_CODES.passwordSpecial },
+    ],
+  ])("tags %s with its issue code", (_label, schema, input, path, params) => {
+    const result = schema.safeParse(input);
+
+    expect(result.error?.issues).toContainEqual(expect.objectContaining({ path, params }));
   });
 });

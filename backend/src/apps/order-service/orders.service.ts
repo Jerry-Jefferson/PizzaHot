@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { Inject, Injectable, Logger, HttpStatus } from "@nestjs/common";
 import type { ClientProxy } from "@nestjs/microservices";
 import { ORDERS_REPOSITORY, ORDER_ITEMS_REPOSITORY } from "../../libs/database/tokens.ts";
 import type { IOrderItemsRepository, IOrdersRepository, ListOrdersQuery } from "./order.types.ts";
@@ -8,7 +8,7 @@ import {
   PROMOCODE_CLIENT,
   EVENTS_CLIENT,
 } from "../../libs/messaging/tokens.constant.ts";
-import { EVENTS, RPC } from "../../libs/contracts/index.ts";
+import { ERROR_CODES, EVENTS, RPC } from "../../libs/contracts/index.ts";
 import type {
   OrderCreatedEvent,
   OrderFailedEvent,
@@ -25,6 +25,7 @@ import { calculatePrice } from "../../libs/price-calculation/price-calculation.t
 import { MAX_PIZZA_QUANTITY } from "../../libs/contracts/order-limit.constant.ts";
 import { Order } from "./order.entity.ts";
 import type { PaginatedResult } from "../../libs/pagination/pagination.types.ts";
+import { DomainException } from "../../libs/errors/index.ts";
 
 @Injectable()
 export class OrdersService {
@@ -51,16 +52,21 @@ export class OrdersService {
     });
 
     if (!snapshot.cartId) {
-      throw new NotFoundException("No cart");
+      throw new DomainException(HttpStatus.NOT_FOUND, ERROR_CODES.CART_NOT_FOUND, "No cart");
     }
 
     if (snapshot.items.length === 0) {
-      throw new BadRequestException("Cart is empty");
+      throw new DomainException(HttpStatus.BAD_REQUEST, ERROR_CODES.CART_EMPTY, "Cart is empty");
     }
 
     for (const item of snapshot.items) {
       if (item.quantity > MAX_PIZZA_QUANTITY) {
-        throw new BadRequestException(`Quantity cannot exceed ${MAX_PIZZA_QUANTITY}`);
+        throw new DomainException(
+          HttpStatus.BAD_REQUEST,
+          ERROR_CODES.CART_QUANTITY_LIMIT,
+          `Quantity cannot exceed ${MAX_PIZZA_QUANTITY}`,
+          { max: MAX_PIZZA_QUANTITY }
+        );
       }
     }
 
@@ -74,7 +80,12 @@ export class OrdersService {
       const pizza = priceById.get(item.pizzaId);
 
       if (!pizza || !pizza.isAvailable) {
-        throw new BadRequestException(`Pizza "${item.pizzaId}" is no longer available`);
+        throw new DomainException(
+          HttpStatus.BAD_REQUEST,
+          ERROR_CODES.PIZZA_UNAVAILABLE,
+          `Pizza "${item.pizzaId}" is no longer available`,
+          { pizzaId: item.pizzaId }
+        );
       }
 
       return {
@@ -170,7 +181,11 @@ export class OrdersService {
     const fullOrder = await this.ordersRepository.findById(savedOrder.id);
 
     if (!fullOrder) {
-      throw new NotFoundException("Created order was not found");
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.ORDER_NOT_FOUND,
+        "Created order was not found"
+      );
     }
 
     this.logger.log(
@@ -203,7 +218,12 @@ export class OrdersService {
     const order = await this.ordersRepository.findById(orderId);
 
     if (!order || order.userId !== userId) {
-      throw new NotFoundException(`Order with id "${orderId}" not found`);
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.ORDER_NOT_FOUND,
+        `Order with id "${orderId}" not found`,
+        { orderId }
+      );
     }
 
     return OrderResponseDto.fromEntity(order);
@@ -213,7 +233,12 @@ export class OrdersService {
     const order = await this.ordersRepository.findById(orderId);
 
     if (!order) {
-      throw new NotFoundException(`Order with id "${orderId}" not found`);
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.ORDER_NOT_FOUND,
+        `Order with id "${orderId}" not found`,
+        { orderId }
+      );
     }
 
     return OrderResponseDto.fromEntity(order);
@@ -229,7 +254,12 @@ export class OrdersService {
     const order = await this.ordersRepository.findById(orderId);
 
     if (!order) {
-      throw new NotFoundException(`Order with id "${orderId}" not found`);
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.ORDER_NOT_FOUND,
+        `Order with id "${orderId}" not found`,
+        { orderId }
+      );
     }
 
     await this.ordersRepository.updateStatus(orderId, status);
@@ -237,7 +267,11 @@ export class OrdersService {
     const updatedOrder = await this.ordersRepository.findById(orderId);
 
     if (!updatedOrder) {
-      throw new NotFoundException("Updated order was not found");
+      throw new DomainException(
+        HttpStatus.NOT_FOUND,
+        ERROR_CODES.ORDER_NOT_FOUND,
+        "Updated order was not found"
+      );
     }
 
     this.logger.log(`Order #${orderId} status changed from "${order.status}" to "${status}"`);
