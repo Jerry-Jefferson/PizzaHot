@@ -84,6 +84,7 @@ export class CatalogMessagesController {
         pizzaId: pizza.id,
         name: pizza.name,
         price: Number(pizza.price),
+        image: pizza.image,
         isAvailable: true,
       };
     });

@@ -42,7 +42,15 @@ const SNAPSHOT = {
   items: [{ pizzaId: "p1", quantity: 2 }],
 };
 
-const RESOLVED = [{ pizzaId: "p1", name: "Margherita", price: 8.5, isAvailable: true }];
+const RESOLVED = [
+  {
+    pizzaId: "p1",
+    name: "Margherita",
+    price: 8.5,
+    image: "/uploads/pizzas/p1.png",
+    isAvailable: true,
+  },
+];
 
 describe("OrdersService", () => {
   let orders: { [K in keyof IOrdersRepository]: jest.Mock<IOrdersRepository[K]> };
@@ -108,11 +116,16 @@ describe("OrdersService", () => {
       );
     });
 
-    it("stores the name and price as they were at purchase", async () => {
+    it("stores the name, image and price as they were at purchase", async () => {
       await service.create("u1", CHECKOUT_DTO);
 
       expect(items.create).toHaveBeenCalledWith(
-        expect.objectContaining({ pizzaName: "Margherita", priceAtPurchase: 8.5, quantity: 2 })
+        expect.objectContaining({
+          pizzaName: "Margherita",
+          pizzaImage: "/uploads/pizzas/p1.png",
+          priceAtPurchase: 8.5,
+          quantity: 2,
+        })
       );
     });
 

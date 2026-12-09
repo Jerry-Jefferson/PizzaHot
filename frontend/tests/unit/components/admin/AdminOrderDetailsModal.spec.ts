@@ -24,6 +24,7 @@ const order = (overrides: Partial<Order> = {}): Order => ({
       id: "i1",
       pizzaId: "p1",
       pizzaName: "Margherita",
+      pizzaImage: null,
       priceAtPurchase: 10,
       quantity: 2,
       subtotal: 20,
@@ -32,6 +33,7 @@ const order = (overrides: Partial<Order> = {}): Order => ({
       id: "i2",
       pizzaId: null,
       pizzaName: "Diavola",
+      pizzaImage: null,
       priceAtPurchase: 10,
       quantity: 1,
       subtotal: 10,
@@ -79,6 +81,17 @@ describe("AdminOrderDetailsModal", () => {
     expect(items).toEqual(["Margherita×2$20.00", "Diavola×1$10.00"]);
     expect(detail("order-total")).toBe("$30.00");
     expect(document.querySelector("[data-test='order-discount']")).toBeNull();
+  });
+
+  it("shows each item's image, and the pizza icon for an item without one", async () => {
+    const orderItems = order().orderItems.map((item) =>
+      item.id === "i1" ? { ...item, pizzaImage: "/uploads/pizzas/p1.png" } : item
+    );
+
+    await mountModal({ order: order({ orderItems }), customer: CUSTOMER });
+
+    const rows = [...document.querySelectorAll("[data-test='order-item']")];
+    expect(rows.map((row) => row.querySelector("[data-test='order-item-image']")?.getAttribute("src") ?? null)).toEqual(["/uploads/pizzas/p1.png", null]);
   });
 
   it("shows the discount with the applied code", async () => {

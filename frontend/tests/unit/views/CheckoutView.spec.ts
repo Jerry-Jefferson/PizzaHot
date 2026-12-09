@@ -43,9 +43,15 @@ vi.stubGlobal(
 
 const USER = { id: "u1", role: "user", email: "a@b.c", isEmailVerified: true } as User;
 
-const item = (pizzaId: string, name: string, price: number, quantity: number): CartItem => ({
+const item = (
+  pizzaId: string,
+  name: string,
+  price: number,
+  quantity: number,
+  image: string | null = null
+): CartItem => ({
   id: `item-${pizzaId}`,
-  pizza: { id: pizzaId, name, price, image: null },
+  pizza: { id: pizzaId, name, price, image },
   quantity,
 });
 
@@ -125,6 +131,21 @@ describe("CheckoutView", () => {
     expect(wrapper.get("button[type='submit']").text()).toBe("Place order · $32.00");
     expect(wrapper.text()).toContain("By placing your order you agree to our terms of service.");
     expect(wrapper.get("a[aria-label='Back to cart']").attributes("href")).toBe("/cart");
+  });
+
+  it("shows each pizza's image next to its row", async () => {
+    vi.mocked(cartApi.getCart).mockResolvedValue({
+      ...CART,
+      cartItems: [
+        item("p1", "Margherita", 12.5, 2, "/uploads/pizzas/p1.png"),
+        item("p2", "Diavola", 15, 1),
+      ],
+    });
+
+    const { wrapper } = await setup();
+
+    const rows = wrapper.findAll("[data-test='checkout-item']").map((row) => row.element);
+    expect(rows.map((row) => row.querySelector("[data-test='order-item-image']")?.getAttribute("src") ?? null)).toEqual(["/uploads/pizzas/p1.png", null]);
   });
 
   it("redirects to the cart when the cart is empty", async () => {

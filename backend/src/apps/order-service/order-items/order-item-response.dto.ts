@@ -14,6 +14,13 @@ export class OrderItemResponseDto {
   })
   pizzaName: string;
 
+  @ApiPropertyOptional({
+    example: "/uploads/pizzas/margherita.webp",
+    description: "Pizza image path snapshotted at purchase; null when the pizza had none",
+    nullable: true,
+  })
+  pizzaImage: string | null;
+
   @ApiProperty({
     example: 9.99,
     description: "Unit price at purchase",
@@ -43,6 +50,7 @@ export class OrderItemResponseDto {
     const dto = new OrderItemResponseDto();
     dto.id = item.id;
     dto.pizzaName = item.pizzaName;
+    dto.pizzaImage = item.pizzaImage;
     dto.priceAtPurchase = Number(item.priceAtPurchase);
     dto.quantity = item.quantity;
     dto.subtotal = Number((Number(item.priceAtPurchase) * item.quantity).toFixed(2));

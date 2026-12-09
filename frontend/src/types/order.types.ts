@@ -32,6 +32,7 @@ export interface OrderItem {
   id: string;
   pizzaId: string | null;
   pizzaName: string;
+  pizzaImage: string | null;
   priceAtPurchase: number;
   quantity: number;
   subtotal: number;

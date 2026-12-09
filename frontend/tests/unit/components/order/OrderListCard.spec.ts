@@ -15,6 +15,7 @@ const orderItem = (pizzaName: string, quantity = 1): OrderItem => ({
   id: pizzaName,
   pizzaId: null,
   pizzaName,
+  pizzaImage: null,
   priceAtPurchase: 10,
   quantity,
   subtotal: 10 * quantity,
@@ -60,6 +61,19 @@ describe("OrderListCard", () => {
 
     expect(wrapper.get("[data-test='order-items']").text()).toBe(
       "Margherita Classica ×1, Quattro Formaggi ×2"
+    );
+  });
+
+  it("shows the first item's image", () => {
+    const wrapper = mountCard({
+      order: order([
+        { ...orderItem("Margherita"), pizzaImage: "/uploads/pizzas/p1.png" },
+        { ...orderItem("Diavola"), pizzaImage: "/uploads/pizzas/p2.png" },
+      ]),
+    });
+
+    expect(wrapper.get("[data-test='order-item-image']").attributes("src")).toBe(
+      "/uploads/pizzas/p1.png"
     );
   });
 

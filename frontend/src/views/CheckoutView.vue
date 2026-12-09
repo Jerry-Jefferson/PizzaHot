@@ -12,6 +12,7 @@ import DeliveryAddressField from "@/components/checkout/DeliveryAddressField.vue
 import DeliveryInstructionsField from "@/components/checkout/DeliveryInstructionsField.vue";
 import DeliveryMethodPicker from "@/components/checkout/DeliveryMethodPicker.vue";
 import PaymentMethodPicker from "@/components/checkout/PaymentMethodPicker.vue";
+import OrderItemTile from "@/components/order/OrderItemTile.vue";
 import { useRefreshSession } from "@/composables/auth/useRefreshSession";
 import { useCheckoutForm } from "@/composables/cart/useCheckoutForm";
 import { useAppToast } from "@/composables/common/useAppToast";
@@ -195,10 +196,11 @@ async function handleOrderError(error: unknown): Promise<void> {
           <li
             v-for="item in items"
             :key="item.id"
-            class="flex justify-between gap-3"
+            class="flex items-center gap-3"
             data-test="checkout-item"
           >
-            <span class="min-w-0 truncate">{{ item.pizza?.name }} ×{{ item.quantity }}</span>
+            <OrderItemTile :image="item.pizza?.image" size="sm" />
+            <span class="min-w-0 flex-1 truncate">{{ item.pizza?.name }} ×{{ item.quantity }}</span>
             <span class="shrink-0 font-medium">
               {{ formatPrice((item.pizza?.price ?? 0) * item.quantity) }}
             </span>

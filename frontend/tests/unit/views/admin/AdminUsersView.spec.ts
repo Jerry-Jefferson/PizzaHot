@@ -69,6 +69,7 @@ const order = (index: number, overrides: Partial<Order> = {}): Order => ({
       id: `i${String(index)}`,
       pizzaId: "p1",
       pizzaName: "Margherita",
+      pizzaImage: null,
       priceAtPurchase: 10,
       quantity: 2,
       subtotal: 20,
