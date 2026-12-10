@@ -16,7 +16,7 @@ export function createImageServeHandler(storage: IImageStorage): RequestHandler 
     }
 
     serveImage(storage, req, res).catch((error: unknown) => {
-      logger.error(`Failed to serve image "${req.path}": ${String(error)}`);
+      logger.error(`Failed to serve image "${req.originalUrl}": ${String(error)}`);
       if (res.headersSent) {
         res.destroy();
         return;
@@ -27,7 +27,7 @@ export function createImageServeHandler(storage: IImageStorage): RequestHandler 
 }
 
 async function serveImage(storage: IImageStorage, req: Request, res: Response): Promise<void> {
-  const image = await storage.open(req.path, req.get("if-none-match"));
+  const image = await storage.open(`${req.baseUrl}${req.path}`, req.get("if-none-match"));
 
   if (image === null) {
     res.sendStatus(404);

@@ -5,6 +5,8 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Inject,
+  Logger,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -32,11 +34,12 @@ import type { JwtPayload } from "../../../../libs/auth/jwt-payload.schema.ts";
 import { PaginatedResponseDto } from "../../../../libs/pagination/paginated-response.dto.ts";
 import { ZodValidationPipe } from "../../../../libs/validation/zod-validation.pipe.ts";
 import {
+  IMAGE_STORAGE,
   ImageCategory,
   ImageValidationPipe,
-  UPLOADS_URL_PREFIX,
   imageMulterOptions,
 } from "../../../../libs/upload/index.ts";
+import type { IImageStorage } from "../../../../libs/upload/index.ts";
 import { ChangePasswordDto } from "../../../identity-service/users/dto/change-password.dto.ts";
 import { UpdateUserDto } from "../../../identity-service/users/dto/update-user.dto.ts";
 import { UpdateUserLocaleDto } from "../../../identity-service/users/dto/update-user-locale.dto.ts";
@@ -59,7 +62,13 @@ import { UpdateUserRoleDto } from "../../../identity-service/users/dto/update-us
 @ApiBearerAuth()
 @Controller("users")
 export class UsersController {
-  constructor(private readonly usersService: IdentityClient) {}
+  private readonly logger = new Logger(UsersController.name);
+
+  constructor(
+    private readonly usersService: IdentityClient,
+    @Inject(IMAGE_STORAGE)
+    private readonly images: IImageStorage
+  ) {}
 
   @Get()
   @Can(Permission.USER_READ_ANY)
@@ -112,8 +121,15 @@ export class UsersController {
     @CurrentUser() currentUser: JwtPayload,
     @UploadedFile(new ImageValidationPipe()) image: Express.Multer.File
   ): Promise<UserResponseDto> {
-    const imagePath = `${UPLOADS_URL_PREFIX}/${ImageCategory.USERS}/${image.filename}`;
-    return this.usersService.setImage(currentUser.sub, imagePath);
+    const imagePath = await this.images.save(ImageCategory.USERS, image);
+    try {
+      return await this.usersService.setImage(currentUser.sub, imagePath);
+    } catch (error) {
+      this.logger.warn(
+        `Setting avatar ${imagePath} on user ${currentUser.sub} failed, the object may be orphaned: ${String(error)}`
+      );
+      throw error;
+    }
   }
 
   @Patch("me/locale")

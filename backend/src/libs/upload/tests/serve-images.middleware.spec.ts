@@ -4,10 +4,12 @@ import type { Express } from "express";
 import type { AddressInfo } from "net";
 import type { Server } from "http";
 import { Readable } from "stream";
+import type { ConfigService } from "@nestjs/config";
+import { GetObjectCommand } from "@aws-sdk/client-s3";
+import type { S3Client } from "@aws-sdk/client-s3";
 import { createImageServeHandler } from "../serve-images.middleware.ts";
-import { IMAGE_CACHE_CONTROL, UPLOADS_URL_PREFIX } from "../upload.constant.ts";
-import { NOT_MODIFIED } from "../upload.constant.ts";
-
+import { S3ImageStorage } from "../s3-image-storage.service.ts";
+import { IMAGE_CACHE_CONTROL, NOT_MODIFIED, UPLOADS_URL_PREFIX } from "../upload.constant.ts";
 import type { IImageStorage, StoredImage } from "../image-storage.types.ts";
 
 const PATH = "/pizzas/0b6f1c2e-3d4a-4b5c-8d9e-0f1a2b3c4d5e.png";
@@ -78,12 +80,12 @@ describe("createImageServeHandler", () => {
     expect(response.body).toBe("png-bytes");
   });
 
-  it("passes the path below the uploads prefix and the If-None-Match header to storage", async () => {
+  it("passes the full uploads path and the If-None-Match header to storage", async () => {
     open.mockResolvedValue(NOT_MODIFIED);
 
     await request(app, `${UPLOADS_URL_PREFIX}${PATH}`, { headers: { "If-None-Match": '"e1"' } });
 
-    expect(open).toHaveBeenCalledWith(PATH, '"e1"');
+    expect(open).toHaveBeenCalledWith(`${UPLOADS_URL_PREFIX}${PATH}`, '"e1"');
   });
 
   it("answers 304 when the image is not modified", async () => {
@@ -134,5 +136,26 @@ describe("createImageServeHandler", () => {
 
     expect(response.status).toBe(418);
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe("createImageServeHandler with S3ImageStorage", () => {
+  it("fetches the object whose key is the path below the uploads prefix", async () => {
+    const send = jest
+      .fn<(command: GetObjectCommand) => Promise<unknown>>()
+      .mockResolvedValue({ Body: Readable.from([Buffer.from("png-bytes")]) });
+    const config = { getOrThrow: () => "pizzahot-media" } as unknown as ConfigService;
+    const storage = new S3ImageStorage({ send } as unknown as S3Client, config);
+    const app = express();
+    app.use(UPLOADS_URL_PREFIX, createImageServeHandler(storage));
+
+    const response = await request(app, `${UPLOADS_URL_PREFIX}${PATH}`);
+
+    expect(response.status).toBe(200);
+    expect(send.mock.calls[0][0]).toBeInstanceOf(GetObjectCommand);
+    expect(send.mock.calls[0][0].input).toMatchObject({
+      Bucket: "pizzahot-media",
+      Key: PATH.slice(1),
+    });
   });
 });

@@ -13,17 +13,20 @@ import {
   UploadedFile,
   HttpCode,
   HttpStatus,
+  Inject,
+  Logger,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { CatalogClient } from "../../clients/catalog.client.ts";
 
 import { ZodValidationPipe } from "../../../../libs/validation/zod-validation.pipe.ts";
 import {
+  IMAGE_STORAGE,
   ImageCategory,
   ImageValidationPipe,
-  UPLOADS_URL_PREFIX,
   imageMulterOptions,
 } from "../../../../libs/upload/index.ts";
+import type { IImageStorage } from "../../../../libs/upload/index.ts";
 import { PaginatedResponseDto } from "../../../../libs/pagination/paginated-response.dto.ts";
 import { CreatePizzaDto } from "../../../catalog-service/pizzas/dto/create-pizza.dto.ts";
 import { UpdatePizzaDto } from "../../../catalog-service/pizzas/dto/update-pizza.dto.ts";
@@ -51,7 +54,13 @@ import { Public } from "../../../../libs/auth/decorators/public.decorator.ts";
 @ApiBearerAuth()
 @Controller("pizzas")
 export class PizzasController {
-  constructor(private readonly pizzasService: CatalogClient) {}
+  private readonly logger = new Logger(PizzasController.name);
+
+  constructor(
+    private readonly pizzasService: CatalogClient,
+    @Inject(IMAGE_STORAGE)
+    private readonly images: IImageStorage
+  ) {}
 
   @Get()
   @Public()
@@ -101,8 +110,15 @@ export class PizzasController {
     @Param("id", ParseUUIDPipe) id: string,
     @UploadedFile(new ImageValidationPipe()) image: Express.Multer.File
   ): Promise<PizzaResponseDto> {
-    const imagePath = `${UPLOADS_URL_PREFIX}/${ImageCategory.PIZZAS}/${image.filename}`;
-    return this.pizzasService.setImagePath(id, imagePath);
+    const imagePath = await this.images.save(ImageCategory.PIZZAS, image);
+    try {
+      return await this.pizzasService.setImagePath(id, imagePath);
+    } catch (error) {
+      this.logger.warn(
+        `Setting image ${imagePath} on pizza ${id} failed, the object may be orphaned: ${String(error)}`
+      );
+      throw error;
+    }
   }
 
   @Delete(":id")
