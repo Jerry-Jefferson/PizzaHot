@@ -1,25 +1,25 @@
 import { describe, it, expect, jest } from "@jest/globals";
-import { imageMulterOptions } from "../image-multer.config.ts";
 import { HttpStatus } from "@nestjs/common";
-import { ImageCategory, MAX_FILE_SIZE } from "../index.ts";
-import { ALLOWED_MIME_TYPES } from "../upload.constant.ts";
+import { imageMulterOptions } from "../image-multer.config.ts";
+import { ALLOWED_MIME_TYPES, IMAGE_CATEGORIES, IMAGE_POLICIES, ImageCategory } from "../index.ts";
 import { ERROR_CODES } from "../../contracts/error-codes.constant.ts";
 import { domainError } from "../../mocks/domain-error.mock.ts";
 
-interface NamingStorage {
-  getFilename(
+interface BufferingStorage {
+  _handleFile(
     req: unknown,
-    file: { originalname: string },
-    cb: (error: Error | null, filename: string) => void
+    file: { stream: NodeJS.ReadableStream },
+    cb: (error: Error | null, info?: { buffer?: Buffer; size?: number }) => void
   ): void;
 }
 
 describe("imageMulterOptions", () => {
   const options = imageMulterOptions(ImageCategory.PIZZAS);
-  const storage = options.storage as unknown as NamingStorage;
 
-  it("limits the file size", () => {
-    expect(options.limits.fileSize).toBe(MAX_FILE_SIZE);
+  it.each(IMAGE_CATEGORIES)("limits the file size to the %s policy", (category) => {
+    const categoryOptions = imageMulterOptions(category);
+
+    expect(categoryOptions.limits.fileSize).toBe(IMAGE_POLICIES[category].maxFileSize);
   });
 
   it.each([
@@ -52,11 +52,17 @@ describe("imageMulterOptions", () => {
     );
   });
 
-  it("renames the file to a uuid and keeps only the extension", () => {
-    const cb = jest.fn<(error: Error | null, filename: string) => void>();
+  it("keeps the upload in memory instead of writing it to disk", async () => {
+    const { Readable } = await import("stream");
+    const storage = options.storage as unknown as BufferingStorage;
+    const stream = Readable.from([Buffer.from("abc")]);
 
-    storage.getFilename({}, { originalname: "My Holiday Photo.PNG" }, cb);
+    const info = await new Promise<{ buffer?: Buffer; size?: number }>((resolve, reject) => {
+      storage._handleFile({}, { stream }, (error, result) =>
+        error ? reject(error) : resolve(result ?? {})
+      );
+    });
 
-    expect(cb.mock.calls[0][1]).toMatch(/^[0-9a-f-]{36}\.png$/);
+    expect(info).toEqual({ buffer: Buffer.from("abc"), size: 3 });
   });
 });

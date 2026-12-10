@@ -54,7 +54,8 @@ describe("UsersService", () => {
     };
     events = { emit: jest.fn() };
     images = {
-      urlPathFor: jest.fn<IImageStorage["urlPathFor"]>(),
+      save: jest.fn<IImageStorage["save"]>(),
+      open: jest.fn<IImageStorage["open"]>(),
       remove: jest.fn<IImageStorage["remove"]>().mockResolvedValue(true),
     };
 
