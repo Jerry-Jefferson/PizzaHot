@@ -17,6 +17,14 @@ x-postgres-service: &postgres-service
     pgdb:
       condition: service_healthy
 
+x-s3-env: &s3-env
+  S3_ENDPOINT: http://seaweedfs:8333
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_BUCKET: ${S3_BUCKET:-pizzahot-media}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-dev-access-key}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dev-secret-key}
+  S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+
 services:
   rabbitmq:
     image: rabbitmq:4-management-alpine
@@ -81,6 +89,25 @@ services:
       - "${SMTP_PORT:-1025}:1025"
       - "8025:8025"
 
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    container_name: pizzahot-seaweedfs
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${S3_PORT:-8333}:8333"
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-dev-access-key}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dev-secret-key}
+      S3_BUCKET: ${S3_BUCKET:-pizzahot-media}
+    volumes:
+      - seaweedfs_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
   api-gateway:
     <<: *service-base
     build:
@@ -92,10 +119,14 @@ services:
     ports:
       - "${PORT:-3000}:3000"
     environment:
+      <<: *s3-env
       APP_NAME: api-gateway
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASSWORD:-guest}@rabbitmq:5672
-    volumes:
-      - ./uploads:/app/uploads
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
 
   identity-service:
     <<: *postgres-service
@@ -106,12 +137,18 @@ services:
         APP_NAME: identity-service
     container_name: pizzahot-identity
     environment:
+      <<: *s3-env
       APP_NAME: identity-service
       POSTGRES_HOST: pgdb
       POSTGRES_PORT: 5432
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASSWORD:-guest}@rabbitmq:5672
-    volumes:
-      - ./uploads:/app/uploads
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      pgdb:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
 
   catalog-service:
     <<: *postgres-service
@@ -122,12 +159,18 @@ services:
         APP_NAME: catalog-service
     container_name: pizzahot-catalog
     environment:
+      <<: *s3-env
       APP_NAME: catalog-service
       POSTGRES_HOST: pgdb
       POSTGRES_PORT: 5432
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASSWORD:-guest}@rabbitmq:5672
-    volumes:
-      - ./uploads:/app/uploads
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      pgdb:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
 
   cart-service:
     <<: *postgres-service
@@ -227,3 +270,4 @@ volumes:
   pg_data:
   mongo_data:
   rabbitmq_data:
+  seaweedfs_data:
