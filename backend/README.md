@@ -51,6 +51,7 @@
 - **Relational Storage**: [PostgreSQL 17](https://www.postgresql.org/) via [TypeORM](https://typeorm.io/)
 - **Document Storage**: [MongoDB](https://www.mongodb.com/) via [Mongoose](https://mongoosejs.com/)
 - **Mail Server**: [Mailhog](https://github.com/mailhog/MailHog) (Dev SMTP mock & UI)
+- **Object Storage**: [SeaweedFS](https://github.com/seaweedfs/seaweedfs) S3 gateway via the AWS SDK v3 (pizza images and avatars)
 - **Documentation**: [Swagger / OpenAPI 3.0](https://swagger.io/)
 - **Containerization**: Docker & Docker Compose
 - **Testing**: [Jest 30](https://jestjs.io/) with Native ESM support (`ts-jest`)
@@ -113,13 +114,23 @@ Ensure you have the following installed on your local machine:
    SMTP_HOST=localhost
    SMTP_PORT=1025
    SMTP_FROM=no-reply@pizzahot.local
+
+   # Object storage (SeaweedFS S3 gateway; the container creates S3_BUCKET on start)
+   S3_ENDPOINT=http://localhost:8333
+   S3_REGION=us-east-1
+   S3_BUCKET=pizzahot-media
+   S3_ACCESS_KEY_ID=dev-access-key
+   S3_SECRET_ACCESS_KEY=dev-secret-key
+   S3_FORCE_PATH_STYLE=true
    ```
+
+   Inside Docker Compose the gateway, catalog and identity services reach SeaweedFS at `http://seaweedfs:8333`; the compose file sets that for them.
 
 ---
 
 ### Running with Docker Compose
 
-Spin up the full infrastructure stack (Databases, RabbitMQ, Mailhog, and all Microservices):
+Spin up the full infrastructure stack (Databases, RabbitMQ, Mailhog, SeaweedFS, and all Microservices):
 
 ```bash
 docker-compose up --build -d
@@ -144,6 +155,13 @@ A fresh `pg_data` volume gets the per-service schemas automatically (`scripts/po
 docker-compose exec -T pgdb sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /scripts/postgres/create-schemas.sql'
 ```
 
+Copy images that are still on the local disk (`uploads/`, from before the switch to SeaweedFS) into the bucket. Re-running it is safe: files already in the bucket with the same size are skipped.
+
+```bash
+npm run media:sync -- --dry-run   # list what would be copied
+npm run media:sync                # copy uploads/{pizzas,users}/* into the bucket
+```
+
 To stop all services:
 
 ```bash
@@ -158,7 +176,7 @@ If you prefer running databases in Docker while developing microservices locally
 
 1. **Start infrastructure services only**:
    ```bash
-   docker-compose up -d pgdb mongodb rabbitmq mailhog
+   docker-compose up -d pgdb mongodb rabbitmq mailhog seaweedfs
    ```
 
 2. **Install node dependencies**:
@@ -204,6 +222,7 @@ The platform relies on modular shared libraries located in `src/libs/`:
 - **`libs/messaging`**: High-level wrapper for NestJS RMQ ClientProxy and Custom RabbitMQ Exception Filters.
 - **`libs/price-calculation`**: Domain utility ensuring consistent price calculations across Cart, Catalog, and Order services.
 - **`libs/swagger`**: Unified OpenAPI documentation setup helper for NestJS REST controllers.
+- **`libs/upload`**: File uploads (public files). In `upload.constant.ts`, `FILE_TYPES` registers each MIME type with its extensions, magic-byte signature and inline/attachment disposition, and `FILE_POLICIES` gives each category its size limit and allowed types. `upload.util.ts` holds the signature matchers, MIME type lookups and object key helpers. Multer keeps the file in memory, `FileValidationPipe(category)` checks the extension and magic bytes, and `S3FileStorage` saves, streams and deletes objects in the SeaweedFS bucket. The gateway serves `/uploads/*` from the bucket with `Content-Disposition`; the database stores `/uploads/<category>/<uuid>.<ext>` paths. To accept a new file type, add it to `FILE_TYPES` and to a category's policy; to add a category, add it to `FileCategory` and `FILE_POLICIES`.
 
 ---
 
@@ -223,6 +242,11 @@ npm run format       # Run Prettier on src/ and test/
 npm run migration:run     # Run pending TypeORM migrations (loads .env)
 npm run migration:revert  # Revert last migration
 # Full Docker stack: docker-compose exec identity-service node dist/apps/identity-service/migrate.js [--revert]
+
+# Media (SeaweedFS bucket <-> uploads/ folder; idempotent, loads .env)
+npm run media:sync -- --dry-run          # Show what would be copied
+npm run media:sync                       # Copy uploads/ into the bucket
+npm run media:sync -- --direction=down   # Copy the bucket back into uploads/ (rollback)
 
 # Unit Testing (Native ESM Mode)
 npm test                  # Run all unit tests
@@ -260,6 +284,9 @@ When the services are up and running, access the web portals below:
 - **REST API & Swagger Documentation**: [http://localhost:3000/api-docs](http://localhost:3000/api-docs)
 - **RabbitMQ Management Dashboard**: [http://localhost:15672](http://localhost:15672) *(Credentials: `guest` / `guest`)*
 - **Mailhog Web UI (Emails)**: [http://localhost:8025](http://localhost:8025)
+- **SeaweedFS S3 API**: `http://localhost:8333` *(signed requests only; credentials from `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`)*
+- **SeaweedFS File Browser (bucket contents)**: [http://localhost:8888/buckets/pizzahot-media/](http://localhost:8888/buckets/pizzahot-media/) *(no login and allows changes; bound to localhost only)*
+- **Images**: served by the gateway at `http://localhost:3000/uploads/<category>/<file>`
 - **PostgreSQL Database**: `localhost:5432`
 - **MongoDB Database**: `localhost:27018`
 

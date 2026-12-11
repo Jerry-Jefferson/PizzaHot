@@ -18,6 +18,7 @@ import { PermissionsGuard } from "../../libs/auth/guards/permissions.guard.ts";
 import { RmqLoggerService } from "../../libs/logging/rmq-logger.service.ts";
 import { HttpLoggingInterceptor } from "../../libs/logging/http-logging.interceptor.ts";
 import { CriticalErrorFilter } from "../../libs/logging/critical-error.filter.ts";
+import { UploadModule } from "../../libs/upload/index.ts";
 import { AppService } from "./app.service.ts";
 import { AppController } from "./app.controller.ts";
 import { AuthController } from "./controllers/auth/auth.controller.ts";
@@ -58,6 +59,7 @@ import { AnalyticsClient, LogClient } from "./clients/analytics.client.ts";
       ANALYTICS_CLIENT,
       LOG_CLIENT,
     ]),
+    UploadModule,
   ],
   controllers: [
     AppController,

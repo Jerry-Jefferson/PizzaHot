@@ -1,11 +1,14 @@
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
-import express from "express";
-import { existsSync, mkdirSync } from "fs";
 import { GatewayModule } from "./gateway.module.ts";
 import { RmqLoggerService } from "../../libs/logging/rmq-logger.service.ts";
-import { UPLOADS_URL_PREFIX, UPLOADS_DIR } from "../../libs/upload/index.ts";
+import {
+  FILE_STORAGE,
+  UPLOADS_URL_PREFIX,
+  createFileServeHandler,
+} from "../../libs/upload/index.ts";
+import type { IFileStorage } from "../../libs/upload/index.ts";
 
 const API_PREFIX = "api";
 
@@ -18,11 +21,7 @@ async function bootstrap(): Promise<void> {
   app.enableCors();
   app.enableShutdownHooks();
 
-  if (!existsSync(UPLOADS_DIR)) {
-    mkdirSync(UPLOADS_DIR, { recursive: true });
-  }
-
-  app.use(UPLOADS_URL_PREFIX, express.static(UPLOADS_DIR));
+  app.use(UPLOADS_URL_PREFIX, createFileServeHandler(app.get<IFileStorage>(FILE_STORAGE)));
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle("PizzaHot API")

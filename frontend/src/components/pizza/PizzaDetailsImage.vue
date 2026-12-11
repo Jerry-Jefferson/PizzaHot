@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import { toMediaUrl } from "@/utils/media";
+import { toOptionalMediaUrl } from "@/utils/media";
 
 interface PizzaDetailsImageProps {
   image: string | null;
@@ -10,7 +10,7 @@ interface PizzaDetailsImageProps {
 
 const { image, alt } = defineProps<PizzaDetailsImageProps>();
 
-const source = computed(() => (image ? toMediaUrl(image) : null));
+const source = computed(() => toOptionalMediaUrl(image));
 </script>
 
 <template>

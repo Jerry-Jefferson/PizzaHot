@@ -136,8 +136,7 @@
         "previewAlt": "Vorschau des Pizzabilds",
         "replace": "Bild ersetzen",
         "dropHint": "Zieh ein Bild hierher oder {browse}",
-        "browse": "durchsuche deine Dateien",
-        "requirements": "JPG, PNG oder WebP · bis zu {size} MB"
+        "browse": "durchsuche deine Dateien"
       },
       "ingredients": {
         "title": "Zutaten",

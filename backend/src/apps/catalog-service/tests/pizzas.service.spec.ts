@@ -5,7 +5,7 @@ import { PizzasService } from "../pizzas/pizzas.service.ts";
 import type { IPizzasRepository } from "../pizzas/pizza.types.ts";
 import type { Pizza } from "../pizzas/pizza.entity.ts";
 import type { IngredientsService } from "../ingredients/ingredients.service.ts";
-import type { IImageStorage } from "../../../libs/upload/index.ts";
+import type { IFileStorage } from "../../../libs/upload/index.ts";
 import type { UpdatePizzaDto } from "../pizzas/dto/update-pizza.dto.ts";
 import { EVENTS } from "../../../libs/contracts/index.ts";
 import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
@@ -33,7 +33,7 @@ describe("PizzasService", () => {
   let repository: Repo;
   let ingredients: { validateIds: jest.Mock<IngredientsService["validateIds"]> };
   let events: { emit: jest.Mock<(pattern: string, data: unknown) => unknown> };
-  let images: { [K in keyof IImageStorage]: jest.Mock<IImageStorage[K]> };
+  let images: { [K in keyof IFileStorage]: jest.Mock<IFileStorage[K]> };
   let service: PizzasService;
 
   beforeEach(() => {
@@ -54,8 +54,9 @@ describe("PizzasService", () => {
     ingredients = { validateIds: jest.fn<IngredientsService["validateIds"]>() };
     events = { emit: jest.fn() };
     images = {
-      urlPathFor: jest.fn<IImageStorage["urlPathFor"]>(),
-      remove: jest.fn<IImageStorage["remove"]>().mockResolvedValue(true),
+      save: jest.fn<IFileStorage["save"]>(),
+      open: jest.fn<IFileStorage["open"]>(),
+      remove: jest.fn<IFileStorage["remove"]>().mockResolvedValue(true),
     };
 
     service = new PizzasService(

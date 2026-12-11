@@ -85,6 +85,18 @@ export const useAuthStore = defineStore("auth", () => {
     return updatedUser;
   }
 
+  async function uploadAvatar(file: File): Promise<User> {
+    const updatedUser = await usersApi.uploadMyAvatar(file);
+    setAuthenticatedUser(updatedUser);
+    return updatedUser;
+  }
+
+  async function removeAvatar(): Promise<User> {
+    const updatedUser = await usersApi.removeMyAvatar();
+    setAuthenticatedUser(updatedUser);
+    return updatedUser;
+  }
+
   async function changePassword(payload: ChangePasswordPayload): Promise<void> {
     await usersApi.changePassword(payload);
   }
@@ -112,6 +124,8 @@ export const useAuthStore = defineStore("auth", () => {
     signOut,
     updateProfile,
     updateLocale,
+    uploadAvatar,
+    removeAvatar,
     changePassword,
     deleteAccount,
     reset,

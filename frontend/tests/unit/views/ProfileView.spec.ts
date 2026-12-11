@@ -16,15 +16,19 @@ import { registerStoreReset } from "@/stores/helpers/reset-stores";
 import type { Locale } from "@/types/locale.types";
 import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
+import { cropImageToSquare } from "@/utils/image-crop";
 import ProfileView from "@/views/ProfileView.vue";
 
 import { createTestI18n } from "../helpers/i18n";
 
 vi.mock("@/services/api/users", () => ({
   updateMe: vi.fn(),
+  uploadMyAvatar: vi.fn(),
+  removeMyAvatar: vi.fn(),
   changePassword: vi.fn(),
   deleteMe: vi.fn(),
 }));
+vi.mock("@/utils/image-crop", () => ({ cropImageToSquare: vi.fn() }));
 vi.mock("@/services/api/orders", () => ({ listMyOrders: vi.fn() }));
 vi.mock("@/services/api/auth", () => ({
   me: vi.fn(),
@@ -65,12 +69,12 @@ vi.stubGlobal(
   }))
 );
 
-async function setup(locale: Locale = "en") {
+async function setup(locale: Locale = "en", path = "/profile") {
   const pinia = createPinia();
   setActivePinia(pinia);
   useAuthStore().user = USER;
   const router = createRouter({ history: createMemoryHistory(), routes });
-  await router.push("/profile");
+  await router.push(path);
   const Host = defineComponent({ setup: () => () => [h(ProfileView), h(BaseConfirmDialog)] });
   wrapper = mount(Host, {
     attachTo: document.body,
@@ -323,6 +327,61 @@ describe("ProfileView", () => {
           severity: "error",
           detail: "Something went wrong on our side. Please try again.",
         })
+      );
+    });
+  });
+
+  describe("profile photo", () => {
+    const CROPPED = new File(["y"], "avatar.webp", { type: "image/webp" });
+    const dialog = () => document.querySelector("[data-test='avatar-drop-zone']");
+
+    async function chooseAndSave(): Promise<void> {
+      const input = document.querySelector<HTMLInputElement>("[data-test='avatar-input']");
+      if (!input) {
+        throw new Error("The avatar dialog is not open");
+      }
+      Object.defineProperty(input, "files", {
+        value: [new File(["x"], "me.png", { type: "image/png" })],
+      });
+      input.dispatchEvent(new Event("change"));
+      await flushPromises();
+      document.querySelector<HTMLButtonElement>("[data-test='avatar-save']")?.click();
+      await flushPromises();
+    }
+
+    beforeEach(() => {
+      URL.createObjectURL = vi.fn(() => "blob:preview");
+      URL.revokeObjectURL = vi.fn();
+      vi.mocked(cropImageToSquare).mockResolvedValue(CROPPED);
+    });
+
+    it.each(["avatar-edit", "change-photo"])("opens the uploader from %s", async (testId) => {
+      const { wrapper } = await setup();
+
+      await wrapper.get(`[data-test='${testId}']`).trigger("click");
+      await flushPromises();
+
+      expect(dialog()).not.toBeNull();
+      expect(document.body.textContent).toContain("Update profile photo");
+    });
+
+    it("uploads the cropped photo and shows it on the page", async () => {
+      vi.mocked(usersApi.uploadMyAvatar).mockResolvedValue({
+        ...USER,
+        image: "/uploads/users/new.webp",
+      });
+      const { wrapper } = await setup();
+      await wrapper.get("[data-test='change-photo']").trigger("click");
+      await flushPromises();
+
+      await chooseAndSave();
+
+      expect(usersApi.uploadMyAvatar).toHaveBeenCalledWith(CROPPED);
+      expect(wrapper.get("[data-test='avatar-edit'] img").attributes("src")).toBe(
+        "/uploads/users/new.webp"
+      );
+      expect(toastAdd).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: "success", summary: "Profile photo updated" })
       );
     });
   });

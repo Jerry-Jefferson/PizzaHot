@@ -17,6 +17,8 @@ vi.mock("@/services/api/auth", () => ({
 vi.mock("@/services/api/users", () => ({
   updateMe: vi.fn(),
   updateMyLocale: vi.fn(),
+  uploadMyAvatar: vi.fn(),
+  removeMyAvatar: vi.fn(),
   changePassword: vi.fn(),
   deleteMe: vi.fn(),
 }));
@@ -319,6 +321,82 @@ describe("auth store", () => {
       const resetStore = registeredStoreReset();
 
       await auth.updateProfile({ name: "Luigi", surname: "Rossi", gender: null });
+
+      expect(resetStore).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("uploadAvatar", () => {
+    const avatar = new File(["x"], "avatar.webp", { type: "image/webp" });
+
+    it("uploads the file and stores the updated user", async () => {
+      const updatedUser = user({ image: "/uploads/users/new.webp" });
+      vi.mocked(usersApi.uploadMyAvatar).mockResolvedValue(updatedUser);
+      const auth = useAuthStore();
+      auth.user = user();
+
+      const result = await auth.uploadAvatar(avatar);
+
+      expect(usersApi.uploadMyAvatar).toHaveBeenCalledWith(avatar);
+      expect(result).toEqual(updatedUser);
+      expect(auth.user).toEqual(updatedUser);
+    });
+
+    it("keeps the current user and re-throws when the upload fails", async () => {
+      const error = httpError(400);
+      vi.mocked(usersApi.uploadMyAvatar).mockRejectedValue(error);
+      const auth = useAuthStore();
+      auth.user = user();
+
+      await expect(auth.uploadAvatar(avatar)).rejects.toBe(error);
+      expect(auth.user).toEqual(user());
+    });
+
+    it("keeps the other stores", async () => {
+      vi.mocked(usersApi.uploadMyAvatar).mockResolvedValue(
+        user({ image: "/uploads/users/a.webp" })
+      );
+      const auth = useAuthStore();
+      auth.user = user();
+      const resetStore = registeredStoreReset();
+
+      await auth.uploadAvatar(avatar);
+
+      expect(resetStore).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("removeAvatar", () => {
+    it("removes the photo and stores the updated user", async () => {
+      const updatedUser = user({ image: null });
+      vi.mocked(usersApi.removeMyAvatar).mockResolvedValue(updatedUser);
+      const auth = useAuthStore();
+      auth.user = user({ image: "/uploads/users/old.webp" });
+
+      const result = await auth.removeAvatar();
+
+      expect(usersApi.removeMyAvatar).toHaveBeenCalledOnce();
+      expect(result).toEqual(updatedUser);
+      expect(auth.user).toEqual(updatedUser);
+    });
+
+    it("keeps the current user and re-throws when removing fails", async () => {
+      const error = httpError(500);
+      vi.mocked(usersApi.removeMyAvatar).mockRejectedValue(error);
+      const auth = useAuthStore();
+      auth.user = user({ image: "/uploads/users/old.webp" });
+
+      await expect(auth.removeAvatar()).rejects.toBe(error);
+      expect(auth.user).toEqual(user({ image: "/uploads/users/old.webp" }));
+    });
+
+    it("keeps the other stores", async () => {
+      vi.mocked(usersApi.removeMyAvatar).mockResolvedValue(user({ image: null }));
+      const auth = useAuthStore();
+      auth.user = user({ image: "/uploads/users/old.webp" });
+      const resetStore = registeredStoreReset();
+
+      await auth.removeAvatar();
 
       expect(resetStore).not.toHaveBeenCalled();
     });

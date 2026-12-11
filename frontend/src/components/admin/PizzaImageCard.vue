@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import BaseCard from "@/components/base/BaseCard.vue";
-import type { MessageKey } from "@/locales/en";
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/utils/constants/limits.constants";
-import { getImageFileErrorKey } from "@/utils/media";
+import BaseImageDropZone from "@/components/base/BaseImageDropZone.vue";
+import BaseImageFileInput from "@/components/base/BaseImageFileInput.vue";
+import { useImageFilePicker } from "@/composables/common/useImageFilePicker";
+import { useObjectUrl } from "@/composables/common/useObjectUrl";
+import { MAX_IMAGE_BYTES } from "@/utils/constants/limits.constants";
 
 interface PizzaImageCardProps {
   currentImageUrl?: string | null;
@@ -21,61 +23,24 @@ const maxImageMegabytes = MAX_IMAGE_BYTES / 1024 / 1024;
 
 const file = defineModel<File | null>("file", { required: true });
 
-const fileInput = useTemplateRef<HTMLInputElement>("fileInput");
-const errorKey = ref<MessageKey | null>(null);
-const isDragging = ref(false);
-const previewUrl = ref<string | null>(null);
+const fileInput = useTemplateRef<InstanceType<typeof BaseImageFileInput>>("fileInput");
+const previewUrl = useObjectUrl(file);
+const { errorKey, isDragging, onFileChange, onDrop, clearError } = useImageFilePicker({
+  onPick: (picked) => {
+    file.value = picked;
+  },
+  isDisabled: () => disabled,
+});
 
 const shownImageUrl = computed(() => previewUrl.value ?? currentImageUrl);
 
-function releasePreview(): void {
-  if (previewUrl.value) {
-    URL.revokeObjectURL(previewUrl.value);
-    previewUrl.value = null;
-  }
-}
-
-watch(
-  file,
-  (selected) => {
-    releasePreview();
-    if (selected) {
-      previewUrl.value = URL.createObjectURL(selected);
-    }
-  },
-  { immediate: true }
-);
-
-onBeforeUnmount(releasePreview);
-
-function pick(selected: File | undefined): void {
-  if (!selected || disabled) {
-    return;
-  }
-  errorKey.value = getImageFileErrorKey(selected);
-  if (errorKey.value === null) {
-    file.value = selected;
-  }
-}
-
 function openPicker(): void {
-  fileInput.value?.click();
-}
-
-function onFileChange(event: Event): void {
-  const input = event.target as HTMLInputElement;
-  pick(input.files?.[0]);
-  input.value = "";
-}
-
-function onDrop(event: DragEvent): void {
-  isDragging.value = false;
-  pick(event.dataTransfer?.files[0]);
+  fileInput.value?.openPicker();
 }
 
 function removeSelection(): void {
   file.value = null;
-  errorKey.value = null;
+  clearError();
 }
 </script>
 
@@ -85,14 +50,7 @@ function removeSelection(): void {
       <h2 class="text-section-title">{{ t("admin.pizzaForm.image.title") }}</h2>
     </template>
 
-    <input
-      ref="fileInput"
-      type="file"
-      class="hidden"
-      :accept="ALLOWED_IMAGE_TYPES.join(',')"
-      data-test="image-input"
-      @change="onFileChange"
-    />
+    <BaseImageFileInput ref="fileInput" data-test="image-input" @change="onFileChange" />
 
     <div v-if="shownImageUrl" class="flex flex-col gap-3" @dragover.prevent @drop.prevent="onDrop">
       <img
@@ -124,17 +82,12 @@ function removeSelection(): void {
       </div>
     </div>
 
-    <div
+    <BaseImageDropZone
       v-else
-      :class="[
-        'flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 text-center transition-colors',
-        isDragging ? 'border-primary bg-primary/5' : 'border-border bg-card-subtle',
-      ]"
+      v-model:dragging="isDragging"
+      class="aspect-[4/3]"
       data-test="drop-zone"
-      @dragenter.prevent="isDragging = true"
-      @dragover.prevent="isDragging = true"
-      @dragleave.prevent="isDragging = false"
-      @drop.prevent="onDrop"
+      @drop="onDrop"
     >
       <i class="pi pi-cloud-upload text-3xl text-muted-foreground" aria-hidden="true" />
       <i18n-t
@@ -155,9 +108,9 @@ function removeSelection(): void {
         </template>
       </i18n-t>
       <p class="text-caption">
-        {{ t("admin.pizzaForm.image.requirements", { size: maxImageMegabytes }) }}
+        {{ t("common.imageUpload.requirements", { size: maxImageMegabytes }) }}
       </p>
-    </div>
+    </BaseImageDropZone>
 
     <p v-if="errorKey" class="text-sm text-primary" role="alert" data-test="image-error">
       {{ t(errorKey, { size: maxImageMegabytes }) }}

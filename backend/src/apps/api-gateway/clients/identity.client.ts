@@ -58,6 +58,10 @@ export class IdentityClient {
     return rpc(this.client, RPC.identity.setImage, { userId, imagePath });
   }
 
+  removeImage(userId: string): Promise<UserResponseDto> {
+    return rpc(this.client, RPC.identity.removeImage, { userId });
+  }
+
   setLocale(userId: string, locale: Locale): Promise<UserResponseDto> {
     return rpc(this.client, RPC.identity.setLocale, { userId, locale });
   }

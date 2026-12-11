@@ -19,6 +19,18 @@ export async function updateMyLocale(locale: Locale): Promise<User> {
   return data;
 }
 
+export async function uploadMyAvatar(image: File): Promise<User> {
+  const body = new FormData();
+  body.append("image", image);
+  const { data } = await apiClient.patch<User>("/users/me/image", body);
+  return data;
+}
+
+export async function removeMyAvatar(): Promise<User> {
+  const { data } = await apiClient.delete<User>("/users/me/image");
+  return data;
+}
+
 export async function changePassword(payload: ChangePasswordPayload): Promise<void> {
   await apiClient.patch("/users/me/password", payload);
 }

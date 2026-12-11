@@ -1,4 +1,5 @@
 import { mount } from "@vue/test-utils";
+import PrimeVue from "primevue/config";
 import { describe, expect, it } from "vitest";
 
 import AdminProfileHeader from "@/components/admin/AdminProfileHeader.vue";
@@ -32,5 +33,16 @@ describe("AdminProfileHeader", () => {
     });
 
     expect(wrapper.get("[data-test='admin-name']").text()).toBe("admin@pizzahot.io");
+  });
+
+  it.each(["avatar-edit", "change-photo"])("emits editAvatar from %s", async (testId) => {
+    const wrapper = mount(AdminProfileHeader, {
+      props: { user: admin() },
+      global: { plugins: [PrimeVue] },
+    });
+
+    await wrapper.get(`[data-test='${testId}']`).trigger("click");
+
+    expect(wrapper.emitted("editAvatar")).toHaveLength(1);
   });
 });

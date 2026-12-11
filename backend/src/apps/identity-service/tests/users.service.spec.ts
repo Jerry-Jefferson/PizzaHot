@@ -8,7 +8,7 @@ import type { User } from "../users/user.entity.ts";
 import { Role } from "../../../libs/auth/auth.constant.ts";
 import { Gender } from "../users/constants/gender.constant.ts";
 import { EVENTS } from "../../../libs/contracts/index.ts";
-import type { IImageStorage } from "../../../libs/upload/index.ts";
+import type { IFileStorage } from "../../../libs/upload/index.ts";
 import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
 import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
 
@@ -37,7 +37,7 @@ type Repo = { [K in keyof IUsersRepository]: jest.Mock<IUsersRepository[K]> };
 describe("UsersService", () => {
   let repository: Repo;
   let events: { emit: jest.Mock<(pattern: string, data: unknown) => unknown> };
-  let images: { [K in keyof IImageStorage]: jest.Mock<IImageStorage[K]> };
+  let images: { [K in keyof IFileStorage]: jest.Mock<IFileStorage[K]> };
   let service: UsersService;
 
   beforeEach(() => {
@@ -54,8 +54,9 @@ describe("UsersService", () => {
     };
     events = { emit: jest.fn() };
     images = {
-      urlPathFor: jest.fn<IImageStorage["urlPathFor"]>(),
-      remove: jest.fn<IImageStorage["remove"]>().mockResolvedValue(true),
+      save: jest.fn<IFileStorage["save"]>(),
+      open: jest.fn<IFileStorage["open"]>(),
+      remove: jest.fn<IFileStorage["remove"]>().mockResolvedValue(true),
     };
 
     service = new UsersService(repository, events as unknown as ClientProxy, images);
@@ -362,6 +363,49 @@ describe("UsersService", () => {
         domainError(HttpStatus.NOT_FOUND, ERROR_CODES.USER_NOT_FOUND, { userId: "nope" })
       );
       expect(images.remove).toHaveBeenCalledWith("/uploads/users/new.png");
+    });
+  });
+
+  describe("removeImage", () => {
+    it("deletes the avatar file and clears the stored path", async () => {
+      repository.findById.mockResolvedValue(user({ image: "/uploads/users/old.png" }));
+
+      await service.removeImage("u1");
+
+      expect(images.remove).toHaveBeenCalledWith("/uploads/users/old.png");
+      expect(repository.update).toHaveBeenCalledWith("u1", { image: null });
+    });
+
+    it("returns the user unchanged when there is no avatar", async () => {
+      repository.findById.mockResolvedValue(user({ image: null }));
+
+      const result = await service.removeImage("u1");
+
+      expect(result).toMatchObject({ id: "u1", image: null });
+      expect(images.remove).not.toHaveBeenCalled();
+      expect(repository.update).not.toHaveBeenCalled();
+    });
+
+    it("raises an alert when the avatar file was already missing", async () => {
+      repository.findById.mockResolvedValue(user({ image: "/uploads/users/gone.png" }));
+      images.remove.mockResolvedValue(false);
+
+      await service.removeImage("u1");
+
+      expect(events.emit).toHaveBeenCalledWith(
+        EVENTS.criticalError,
+        expect.objectContaining({ errorType: "UserAvatarMissing" })
+      );
+      expect(repository.update).toHaveBeenCalledWith("u1", { image: null });
+    });
+
+    it("throws when the user is not there", async () => {
+      repository.findById.mockResolvedValue(null);
+
+      await expect(service.removeImage("nope")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.USER_NOT_FOUND, { userId: "nope" })
+      );
+      expect(images.remove).not.toHaveBeenCalled();
     });
   });
 });

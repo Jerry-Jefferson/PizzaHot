@@ -23,6 +23,8 @@ import { OrderStatus } from "../../order-service/constants/order-status.constant
 import { DeliveryType } from "../../order-service/constants/delivery-type.constant.ts";
 import { PaymentMethod } from "../../order-service/constants/payment-method.constant.ts";
 import { DiscountMode } from "../../../libs/contracts/index.ts";
+import { FileCategory } from "../../../libs/upload/index.ts";
+import type { IFileStorage } from "../../../libs/upload/index.ts";
 
 const USER: JwtPayload = {
   sub: "u1",
@@ -31,7 +33,17 @@ const USER: JwtPayload = {
   isEmailVerified: true,
 };
 
-const FILE = { filename: "abc.png" } as Express.Multer.File;
+const FILE = { originalname: "abc.png", buffer: Buffer.from("png") } as Express.Multer.File;
+
+type ImagesMock = { [K in keyof IFileStorage]: jest.Mock<IFileStorage[K]> };
+
+function imagesSavingTo(path: string): ImagesMock {
+  return {
+    save: jest.fn<IFileStorage["save"]>().mockResolvedValue(path),
+    open: jest.fn<IFileStorage["open"]>(),
+    remove: jest.fn<IFileStorage["remove"]>(),
+  };
+}
 
 const PROMO_REPLACEMENT = {
   code: "SALE10",
@@ -54,11 +66,13 @@ function clientWith<T extends string>(...methods: T[]): Record<T, ClientMock> {
 
 describe("PizzasController", () => {
   let client: Record<string, ClientMock>;
+  let images: ImagesMock;
   let controller: PizzasController;
 
   beforeEach(() => {
     client = clientWith("findAll", "findById", "create", "update", "setImagePath", "remove");
-    controller = new PizzasController(client as unknown as CatalogClient);
+    images = imagesSavingTo("/uploads/pizzas/abc.png");
+    controller = new PizzasController(client as unknown as CatalogClient, images);
   });
 
   it("passes pagination through", async () => {
@@ -85,10 +99,31 @@ describe("PizzasController", () => {
     expect(client.update).toHaveBeenCalledWith("p1", replacement);
   });
 
-  it("builds the stored path from the category and the generated filename", async () => {
+  it("saves the upload in the pizzas category", async () => {
     await controller.uploadImage("p1", FILE);
 
+    expect(images.save).toHaveBeenCalledWith(FileCategory.PIZZAS, FILE);
+  });
+
+  it("sets the saved path on the pizza and returns the result", async () => {
+    const result = await controller.uploadImage("p1", FILE);
+
     expect(client.setImagePath).toHaveBeenCalledWith("p1", "/uploads/pizzas/abc.png");
+    expect(result).toEqual({ ok: true });
+  });
+
+  it("rethrows when setting the image on the pizza fails", async () => {
+    client.setImagePath.mockRejectedValue(new Error("rpc timeout"));
+
+    await expect(controller.uploadImage("p1", FILE)).rejects.toThrow("rpc timeout");
+  });
+
+  it("does not touch the pizza when saving the upload fails", async () => {
+    images.save.mockRejectedValue(new Error("seaweedfs down"));
+
+    await expect(controller.uploadImage("p1", FILE)).rejects.toThrow("seaweedfs down");
+
+    expect(client.setImagePath).not.toHaveBeenCalled();
   });
 });
 
@@ -245,6 +280,7 @@ describe("OrdersController", () => {
 
 describe("UsersController", () => {
   let client: Record<string, ClientMock>;
+  let images: ImagesMock;
   let controller: UsersController;
 
   beforeEach(() => {
@@ -254,11 +290,13 @@ describe("UsersController", () => {
       "setRole",
       "update",
       "setImage",
+      "removeImage",
       "setLocale",
       "changePassword",
       "remove"
     );
-    controller = new UsersController(client as unknown as IdentityClient);
+    images = imagesSavingTo("/uploads/users/abc.png");
+    controller = new UsersController(client as unknown as IdentityClient, images);
   });
 
   it("delegates the admin reads", async () => {
@@ -292,10 +330,28 @@ describe("UsersController", () => {
     expect(client.setLocale).toHaveBeenCalledWith("u1", "de");
   });
 
-  it("builds the avatar path from the users category", async () => {
+  it("saves the avatar in the users category", async () => {
+    await controller.uploadAvatar(USER, FILE);
+
+    expect(images.save).toHaveBeenCalledWith(FileCategory.USERS, FILE);
+  });
+
+  it("sets the saved avatar path on the caller's own account", async () => {
     await controller.uploadAvatar(USER, FILE);
 
     expect(client.setImage).toHaveBeenCalledWith("u1", "/uploads/users/abc.png");
+  });
+
+  it("rethrows when setting the avatar fails", async () => {
+    client.setImage.mockRejectedValue(new Error("rpc timeout"));
+
+    await expect(controller.uploadAvatar(USER, FILE)).rejects.toThrow("rpc timeout");
+  });
+
+  it("removes the avatar of the caller's own account", async () => {
+    await controller.removeAvatar(USER);
+
+    expect(client.removeImage).toHaveBeenCalledWith("u1");
   });
 
   it("clears the cookie when the account is deleted", async () => {

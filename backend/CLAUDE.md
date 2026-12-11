@@ -15,8 +15,9 @@ npm run test:cov                               # coverage; thresholds enforced (
 npm run test:e2e                               # test/ with test/jest-e2e.json
 npm run migration:run                          # identity-service migrations; runs dist/, so build first
 npm run migration:revert                       # revert the last identity-service migration
+npm run media:sync -- --dry-run                # uploads/ -> SeaweedFS bucket (drop --dry-run to copy; --direction=down to copy back)
 
-docker compose up -d pgdb mongodb rabbitmq mailhog   # infra only, for local dev
+docker compose up -d pgdb mongodb rabbitmq mailhog seaweedfs   # infra only, for local dev
 docker compose up --build -d                          # full stack
 node dist/apps/<app>/main.js                          # run one built service (what the Dockerfile does)
 npx nest start --watch --entryFile apps/<app>/main    # run one service in watch mode
@@ -24,6 +25,7 @@ npx nest start --watch --entryFile apps/<app>/main    # run one service in watch
 
 - Always run tests through the `npm` scripts: they pass `--experimental-vm-modules`; invoking `jest` directly breaks ESM.
 - `nest-cli.json` has no `projects`, so `nest start <app-name>` does **not** select an app — use `--entryFile` as above.
+- `scripts/**/*.ts` run straight from source (`node --experimental-strip-types`) and are excluded in `tsconfig.build.json`; compiling them would move every app to `dist/src/apps/…` and break the Docker `CMD`.
 - Services read `.env` from the working directory (`ConfigModule.forRoot`), so run them from `backend/`. Copy `.env.example` first.
 - With RabbitMQ unreachable, services hang at startup **without printing anything** (`bufferLogs: true` holds logs until init completes). Start infra first.
 - Swagger is served at `http://localhost:3000/api-docs` (the README's `/api/docs` is wrong); REST routes are under the `/api` prefix.
@@ -48,7 +50,7 @@ Nine apps in `src/apps/*` (each with its own `main.ts`, built into one `dist/`, 
 - **Logging:** `RmqLoggerService` extends `ConsoleLogger` and also publishes each log as an `EVENTS.logWritten` event; `log-service` stores them in MongoDB (the only Mongo user). All other services use PostgreSQL via TypeORM: one shared database (`POSTGRES_DB`) with one schema per service (`SERVICE_SCHEMA` in `libs/database/schemas.constant.ts`: identity, catalog, cart, ordering, promocode, analytics). `typeOrmConfig(schema, entities)` sets both the TypeORM `schema` and the connection `search_path`, so never qualify or join into another service's schema. Schemas and the shared `uuid-ossp` extension (in `public`) come from `scripts/postgres/create-schemas.sql`. Only `identity-service` has migrations (`data-source.ts`, `migrate.ts`, `migrations/`).
 - **Localization:** the API sends English `message`s for logs and Swagger, plus a stable `code` (`ERROR_CODES`, `SUCCESS_CODES`, `VALIDATION_ISSUE_CODES` in `libs/contracts`) that the frontend translates. User emails are localized: `users.locale` (`SUPPORTED_LOCALES` in `libs/contracts`, set at sign-up and via `PATCH /users/me/locale`) travels in the triggering event, and `notification-service/templates/i18n/{en,de}.ts` hold the text. The admin critical-error email stays English.
 - **Validation:** Zod 4 schemas with `ZodValidationPipe` (`libs/validation`). DTOs live in the owning service (`src/apps/<service>/<feature>/dto/`) and the gateway imports their types from there.
-- **Cross-cutting libs:** `database` (TypeORM config shared by the Postgres services), `logging` (also `CriticalErrorFilter` and the gateway's `HttpLoggingInterceptor`), `price-calculation` (shared pricing for cart/catalog/order), `pagination`, `upload` (Multer; files in `./uploads`, served by the gateway at the uploads prefix), `swagger` (doc decorators; gateway docs live in `*.api-docs.ts` next to each controller), `mocks` (shared Jest mocks).
+- **Cross-cutting libs:** `database` (TypeORM config shared by the Postgres services), `logging` (also `CriticalErrorFilter` and the gateway's `HttpLoggingInterceptor`), `price-calculation` (shared pricing for cart/catalog/order), `pagination`, `upload` (generic public files: type registry `FILE_TYPES` and per-category `FILE_POLICIES` in `upload.constant.ts`, helpers (magic-byte matchers, MIME lookups, object keys) in `upload.util.ts` — a new type or category is a registry/policy entry plus an endpoint using `fileMulterOptions(category)` and `new FileValidationPipe(category)`; Multer `memoryStorage` + magic-byte check, then `S3FileStorage` saves to the SeaweedFS bucket from `S3_*` env; the gateway streams `/uploads/*` from the bucket; DB columns keep `/uploads/<category>/<uuid>.<ext>` and the object key is that path without `/uploads/`), `swagger` (doc decorators; gateway docs live in `*.api-docs.ts` next to each controller), `mocks` (shared Jest mocks).
 
 ## Conventions
 

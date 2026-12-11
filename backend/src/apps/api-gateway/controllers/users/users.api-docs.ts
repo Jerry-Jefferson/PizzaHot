@@ -110,6 +110,18 @@ export const ApiUploadAvatarUser = () =>
     ApiAuth()
   );
 
+export const ApiRemoveAvatarUser = () =>
+  applyDecorators(
+    ApiOperation({ summary: "Remove your avatar" }),
+    ApiResponse({
+      status: 200,
+      description: "Avatar removed, or there was none",
+      type: UserResponseDto,
+    }),
+    ApiNotFound("User"),
+    ApiAuth()
+  );
+
 export const ApiChangePasswordUser = () =>
   applyDecorators(
     ApiOperation({ summary: "Change your password" }),

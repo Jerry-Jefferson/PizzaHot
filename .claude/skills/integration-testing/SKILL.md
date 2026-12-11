@@ -23,7 +23,7 @@ Wire the real modules together and fake only what leaves the process.
 | Keep real | Fake at the edge |
 |---|---|
 | Nest DI, global guards (`Throttler → JwtAuth → Permissions`), `ZodValidationPipe`, filters, interceptors, controllers, gateway clients, `rpc()` | RabbitMQ: override the `*_CLIENT` tokens from `libs/messaging/tokens.constant.ts` with `{ send, emit }` |
-| Service + its real helpers (`price-calculation`, schemas) | PostgreSQL/Mongo: provide fake `I*Repository` objects by token; uploads: a fake `IImageStorage` |
+| Service + its real helpers (`price-calculation`, schemas) | PostgreSQL/Mongo: provide fake `I*Repository` objects by token; uploads: a fake `IFileStorage` |
 | Vue views, child components, Pinia stores, router, Vuelidate, PrimeVue | Network: `vi.mock("@/services/api/<domain>")`; toasts: `primevue/usetoast` |
 
 - One test = one user-visible flow. Assert what crosses the outer boundary (HTTP status and body, the RPC pattern and payload sent, rendered DOM, route, API call) — not internal calls between real units. Never mock axios or `fetch`.

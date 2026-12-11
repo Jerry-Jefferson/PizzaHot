@@ -5,6 +5,17 @@ import type { Server } from "node:http";
 import request from "supertest";
 import { GatewayModule } from "../src/apps/api-gateway/gateway.module.ts";
 import { Role } from "../src/libs/auth/auth.constant.ts";
+import { S3_CLIENT, S3FileStorage } from "../src/libs/upload/index.ts";
+import type { IFileStorage } from "../src/libs/upload/index.ts";
+
+const storageUnavailable = (): Promise<never> =>
+  Promise.reject(new Error("Image storage is not available in e2e tests"));
+
+const unavailableFileStorage: IFileStorage = {
+  save: storageUnavailable,
+  open: storageUnavailable,
+  remove: storageUnavailable,
+};
 
 describe("api-gateway (e2e)", () => {
   let app: INestApplication<Server>;
@@ -22,7 +33,12 @@ describe("api-gateway (e2e)", () => {
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [GatewayModule],
-    }).compile();
+    })
+      .overrideProvider(S3_CLIENT)
+      .useValue({})
+      .overrideProvider(S3FileStorage)
+      .useValue(unavailableFileStorage)
+      .compile();
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix("api");
@@ -181,6 +197,10 @@ describe("api-gateway (e2e)", () => {
         .patch("/api/users/me/locale")
         .send({ locale: "de" })
         .expect(401);
+    });
+
+    it("refuses to remove an avatar without a token", () => {
+      return request(app.getHttpServer()).delete("/api/users/me/image").expect(401);
     });
 
     it("refuses a path parameter that is not a uuid", () => {

@@ -136,8 +136,7 @@
         "previewAlt": "Pizza image preview",
         "replace": "Replace image",
         "dropHint": "Drag an image here or {browse}",
-        "browse": "browse",
-        "requirements": "JPG, PNG or WebP · up to {size} MB"
+        "browse": "browse"
       },
       "ingredients": {
         "title": "Ingredients",
