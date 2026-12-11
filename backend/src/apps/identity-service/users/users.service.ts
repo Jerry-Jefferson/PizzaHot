@@ -17,8 +17,8 @@ import type {
 } from "../../../libs/contracts/index.ts";
 import { EVENTS_CLIENT } from "../../../libs/messaging/tokens.constant.ts";
 import { UserResponseDto } from "./dto/user-response.dto.ts";
-import { IMAGE_STORAGE } from "../../../libs/upload/index.ts";
-import type { IImageStorage } from "../../../libs/upload/index.ts";
+import { FILE_STORAGE } from "../../../libs/upload/index.ts";
+import type { IFileStorage } from "../../../libs/upload/index.ts";
 import type { PaginatedResult } from "../../../libs/pagination/pagination.types.ts";
 import { DomainException } from "../../../libs/errors/index.ts";
 
@@ -31,8 +31,8 @@ export class UsersService {
     private readonly usersRepository: IUsersRepository,
     @Inject(EVENTS_CLIENT)
     private readonly events: ClientProxy,
-    @Inject(IMAGE_STORAGE)
-    private readonly images: IImageStorage
+    @Inject(FILE_STORAGE)
+    private readonly images: IFileStorage
   ) {}
 
   async create(dto: CreateUserDto): Promise<User> {
@@ -227,7 +227,7 @@ export class UsersService {
 
   private notifyMissingAvatar(user: User, action: "deleted" | "replaced"): void {
     const event: CriticalErrorEvent = {
-      message: `Avatar file of user ${user.email} (${user.id}) was already missing when it was ${action}. The database pointed at ${user.image}. An unreferenced file may be left in uploads.`,
+      message: `Avatar file of user ${user.email} (${user.id}) was already missing when it was ${action}. The database pointed at ${user.image}. An unreferenced object may be left in the media bucket.`,
       errorType: "UserAvatarMissing",
       path: user.image ?? undefined,
       timestamp: new Date().toISOString(),

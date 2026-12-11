@@ -23,7 +23,7 @@ One unit, every collaborator faked at its boundary. Same rules on both stacks; o
 - Spec in the sibling `tests/` folder: `src/apps/catalog-service/pizzas/…` → `src/apps/catalog-service/tests/pizzas.service.spec.ts`.
 - `import { describe, it, expect, jest, beforeEach } from "@jest/globals";` — globals aren't injected under ESM. Relative imports end in `.ts`.
 - Build the unit with `new XService(repo, events, …)`. Use `Test.createTestingModule` only when DI wiring is what you're testing.
-- **Mock:** repositories through their `I*Repository` interface, `ClientProxy` (`send`/`emit`), `IImageStorage`, `JwtService`, `ConfigService`, and `RmqContext`. **Keep real:** Zod schemas, `libs/price-calculation`, constants, and pure helpers.
+- **Mock:** repositories through their `I*Repository` interface, `ClientProxy` (`send`/`emit`), `IFileStorage`, `JwtService`, `ConfigService`, and `RmqContext`. **Keep real:** Zod schemas, `libs/price-calculation`, constants, and pure helpers.
 
 ```ts
 type Repo = { [K in keyof IPizzasRepository]: jest.Mock<IPizzasRepository[K]> };

@@ -8,8 +8,8 @@ import {
 } from "@aws-sdk/client-s3";
 import type { S3Client } from "@aws-sdk/client-s3";
 import { Readable } from "stream";
-import { S3ImageStorage } from "../s3-image-storage.service.ts";
-import { IMAGE_CACHE_CONTROL, ImageCategory } from "../upload.constant.ts";
+import { S3FileStorage } from "../s3-file-storage.service.ts";
+import { FILE_CACHE_CONTROL, FileCategory } from "../upload.constant.ts";
 import { NOT_MODIFIED } from "../upload.constant.ts";
 
 const BUCKET = "pizzahot-media";
@@ -30,16 +30,16 @@ const upload = (overrides: Partial<Express.Multer.File> = {}): Express.Multer.Fi
     ...overrides,
   }) as Express.Multer.File;
 
-describe("S3ImageStorage", () => {
+describe("S3FileStorage", () => {
   let send: jest.Mock<(command: SentCommand) => Promise<unknown>>;
-  let storage: S3ImageStorage;
+  let storage: S3FileStorage;
 
   const sentCommands = (): SentCommand[] => send.mock.calls.map(([command]) => command);
 
   beforeEach(() => {
     send = jest.fn<(command: SentCommand) => Promise<unknown>>().mockResolvedValue({});
     const config = { getOrThrow: jest.fn().mockReturnValue(BUCKET) };
-    storage = new S3ImageStorage(
+    storage = new S3FileStorage(
       { send } as unknown as S3Client,
       config as unknown as ConfigService
     );
@@ -47,7 +47,7 @@ describe("S3ImageStorage", () => {
 
   describe("save", () => {
     it("returns the uploads path of a uuid key that keeps only the lowercased extension", async () => {
-      const path = await storage.save(ImageCategory.USERS, upload());
+      const path = await storage.save(FileCategory.USERS, upload());
 
       expect(path).toMatch(/^\/uploads\/users\/[0-9a-f-]{36}\.png$/);
     });
@@ -55,7 +55,7 @@ describe("S3ImageStorage", () => {
     it("puts the bytes under that key with the type, size and cache headers", async () => {
       const file = upload();
 
-      const path = await storage.save(ImageCategory.PIZZAS, file);
+      const path = await storage.save(FileCategory.PIZZAS, file);
 
       const [command] = sentCommands();
       expect(command).toBeInstanceOf(PutObjectCommand);
@@ -65,14 +65,14 @@ describe("S3ImageStorage", () => {
         Body: file.buffer,
         ContentType: "image/png",
         ContentLength: 3,
-        CacheControl: IMAGE_CACHE_CONTROL,
+        CacheControl: FILE_CACHE_CONTROL,
       });
     });
 
     it("rethrows when the upload fails", async () => {
       send.mockRejectedValue(s3Error(500));
 
-      await expect(storage.save(ImageCategory.PIZZAS, upload())).rejects.toThrow("S3 500");
+      await expect(storage.save(FileCategory.PIZZAS, upload())).rejects.toThrow("S3 500");
     });
   });
 
@@ -88,7 +88,13 @@ describe("S3ImageStorage", () => {
 
       const result = await storage.open(URL_PATH);
 
-      expect(result).toEqual({ body, contentType: "image/png", contentLength: 3, etag: '"e1"' });
+      expect(result).toEqual({
+        body,
+        contentType: "image/png",
+        contentDisposition: "inline",
+        contentLength: 3,
+        etag: '"e1"',
+      });
     });
 
     it("asks for the key with the given ETag", async () => {
@@ -107,6 +113,16 @@ describe("S3ImageStorage", () => {
       const result = await storage.open(URL_PATH);
 
       expect(result).toMatchObject({ contentType: "application/octet-stream" });
+    });
+
+    it("serves a type that is not registered as inline as an attachment named after the key", async () => {
+      send.mockResolvedValue({ Body: Readable.from(["abc"]), ContentType: "text/html" });
+
+      const result = await storage.open(URL_PATH);
+
+      expect(result).toMatchObject({
+        contentDisposition: `attachment; filename="${KEY.split("/")[1]}"`,
+      });
     });
 
     it("returns not-modified when the ETag still matches", async () => {

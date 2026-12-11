@@ -1,7 +1,8 @@
 import { describe, it, expect } from "@jest/globals";
 import { HttpStatus } from "@nestjs/common";
-import { ImageValidationPipe, detectImageMimeType } from "../image-validation.pipe.ts";
-import { ALLOWED_EXTENSIONS, ALLOWED_MIME_TYPES } from "../upload.constant.ts";
+import { FileValidationPipe } from "../file-validation.pipe.ts";
+import { allowedExtensionsFor } from "../upload.util.ts";
+import { FILE_CATEGORIES, FileCategory, IMAGE_FILE_POLICY } from "../upload.constant.ts";
 import { ERROR_CODES } from "../../contracts/error-codes.constant.ts";
 import { domainError } from "../../mocks/domain-error.mock.ts";
 
@@ -14,12 +15,12 @@ const WEBP_BYTES = Buffer.concat([
 ]);
 const TEXT_BYTES = Buffer.from("just some text");
 
-const BYTES_BY_EXTENSION: Record<string, { buffer: Buffer; mimetype: string }> = {
-  ".jpg": { buffer: JPEG_BYTES, mimetype: "image/jpeg" },
-  ".jpeg": { buffer: JPEG_BYTES, mimetype: "image/jpeg" },
-  ".png": { buffer: PNG_BYTES, mimetype: "image/png" },
-  ".webp": { buffer: WEBP_BYTES, mimetype: "image/webp" },
-};
+const REAL_FILES: [string, string, Buffer][] = [
+  ["photo.jpg", "image/jpeg", JPEG_BYTES],
+  ["photo.jpeg", "image/jpeg", JPEG_BYTES],
+  ["photo.png", "image/png", PNG_BYTES],
+  ["photo.webp", "image/webp", WEBP_BYTES],
+];
 
 const upload = (overrides: Partial<Express.Multer.File> = {}): Express.Multer.File =>
   ({
@@ -36,36 +37,22 @@ const invalidTypeError = (allowed: readonly string[]) =>
     })
   );
 
-describe("detectImageMimeType", () => {
-  it.each([
-    ["image/jpeg", JPEG_BYTES],
-    ["image/png", PNG_BYTES],
-    ["image/webp", WEBP_BYTES],
-  ])("detects %s from its signature", (mimetype, buffer) => {
-    expect(detectImageMimeType(buffer)).toBe(mimetype);
-  });
-
-  it.each([
-    ["plain text", TEXT_BYTES],
-    ["an empty buffer", Buffer.alloc(0)],
-    ["a RIFF file that is not WebP", Buffer.from("RIFF\u0000\u0000\u0000\u0000WAVEfmt ")],
-  ])("returns null for %s", (_label, buffer) => {
-    expect(detectImageMimeType(buffer)).toBeNull();
-  });
-
-  it("returns null when there is no buffer", () => {
-    expect(detectImageMimeType(undefined)).toBeNull();
-  });
-});
-
-describe("ImageValidationPipe", () => {
-  const pipe = new ImageValidationPipe();
+describe("FileValidationPipe", () => {
+  const pipe = new FileValidationPipe(FileCategory.PIZZAS);
 
   describe("transform", () => {
-    it.each(ALLOWED_EXTENSIONS)("accepts a real image with the %s extension", (extension) => {
-      const file = upload({ originalname: `photo${extension}`, ...BYTES_BY_EXTENSION[extension] });
+    it.each(REAL_FILES)("accepts %s declared as %s", (originalname, mimetype, buffer) => {
+      const file = upload({ originalname, mimetype, buffer });
 
       const result = pipe.transform(file);
+
+      expect(result).toBe(file);
+    });
+
+    it.each(FILE_CATEGORIES)("accepts a real image in the %s category", (category) => {
+      const file = upload();
+
+      const result = new FileValidationPipe(category).transform(file);
 
       expect(result).toBe(file);
     });
@@ -92,11 +79,11 @@ describe("ImageValidationPipe", () => {
       );
     });
 
-    it.each(["photo", "disguised.txt"])(
-      "throws UPLOAD_INVALID_FILE_TYPE with the allowed extensions for %s",
+    it.each(["photo", "disguised.txt", "menu.pdf"])(
+      "throws UPLOAD_INVALID_FILE_TYPE with the category's extensions for %s",
       (originalname) => {
         expect(() => pipe.transform(upload({ originalname }))).toThrow(
-          invalidTypeError(ALLOWED_EXTENSIONS)
+          invalidTypeError(allowedExtensionsFor(FileCategory.PIZZAS))
         );
       }
     );
@@ -104,13 +91,38 @@ describe("ImageValidationPipe", () => {
     it("throws UPLOAD_INVALID_FILE_TYPE when a text file is renamed to .png", () => {
       const file = upload({ buffer: TEXT_BYTES });
 
-      expect(() => pipe.transform(file)).toThrow(invalidTypeError(ALLOWED_MIME_TYPES));
+      expect(() => pipe.transform(file)).toThrow(invalidTypeError(IMAGE_FILE_POLICY.mimeTypes));
     });
 
     it("throws UPLOAD_INVALID_FILE_TYPE when a PNG is declared as JPEG", () => {
       const file = upload({ originalname: "photo.jpg", mimetype: "image/jpeg" });
 
       expect(() => pipe.transform(file)).toThrow(/does not match its declared type 'image\/jpeg'/);
+    });
+
+    it("throws UPLOAD_INVALID_FILE_TYPE when the extension belongs to another declared type", () => {
+      const file = upload({
+        originalname: "photo.png",
+        mimetype: "image/jpeg",
+        buffer: JPEG_BYTES,
+      });
+
+      expect(() => pipe.transform(file)).toThrow(invalidTypeError(IMAGE_FILE_POLICY.mimeTypes));
+    });
+
+    it.each(["text/plain", "image/svg+xml"])(
+      "throws UPLOAD_INVALID_FILE_TYPE when the declared type %s is not allowed",
+      (mimetype) => {
+        const file = upload({ mimetype });
+
+        expect(() => pipe.transform(file)).toThrow(invalidTypeError(IMAGE_FILE_POLICY.mimeTypes));
+      }
+    );
+
+    it("throws UPLOAD_INVALID_FILE_TYPE when the upload has no content", () => {
+      const file = upload({ buffer: undefined });
+
+      expect(() => pipe.transform(file)).toThrow(invalidTypeError(IMAGE_FILE_POLICY.mimeTypes));
     });
   });
 });

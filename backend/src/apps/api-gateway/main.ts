@@ -4,11 +4,11 @@ import cookieParser from "cookie-parser";
 import { GatewayModule } from "./gateway.module.ts";
 import { RmqLoggerService } from "../../libs/logging/rmq-logger.service.ts";
 import {
-  IMAGE_STORAGE,
+  FILE_STORAGE,
   UPLOADS_URL_PREFIX,
-  createImageServeHandler,
+  createFileServeHandler,
 } from "../../libs/upload/index.ts";
-import type { IImageStorage } from "../../libs/upload/index.ts";
+import type { IFileStorage } from "../../libs/upload/index.ts";
 
 const API_PREFIX = "api";
 
@@ -21,7 +21,7 @@ async function bootstrap(): Promise<void> {
   app.enableCors();
   app.enableShutdownHooks();
 
-  app.use(UPLOADS_URL_PREFIX, createImageServeHandler(app.get<IImageStorage>(IMAGE_STORAGE)));
+  app.use(UPLOADS_URL_PREFIX, createFileServeHandler(app.get<IFileStorage>(FILE_STORAGE)));
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle("PizzaHot API")

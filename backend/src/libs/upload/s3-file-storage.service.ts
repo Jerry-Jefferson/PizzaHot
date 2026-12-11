@@ -7,19 +7,17 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { randomUUID } from "crypto";
-import { extname } from "path";
+import { basename } from "path";
 import { Readable } from "stream";
 import {
-  IMAGE_CACHE_CONTROL,
-  IMAGE_KEY_PATTERN,
+  FALLBACK_CONTENT_TYPE,
+  FILE_CACHE_CONTROL,
+  NOT_MODIFIED,
   S3_CLIENT,
-  UPLOADS_URL_PREFIX,
 } from "./upload.constant.ts";
-import type { ImageCategory } from "./upload.constant.ts";
-
-import { NOT_MODIFIED } from "./upload.constant.ts";
-import type { IImageStorage, OpenImageResult } from "./image-storage.types.ts";
+import type { FileCategory } from "./upload.constant.ts";
+import { contentDispositionFor, createFileKey, toFileKey, toUrlPath } from "./upload.util.ts";
+import type { IFileStorage, OpenFileResult } from "./upload.types.ts";
 
 function httpStatusOf(error: unknown): number | undefined {
   return (error as { $metadata?: { httpStatusCode?: number } } | undefined)?.$metadata
@@ -27,8 +25,8 @@ function httpStatusOf(error: unknown): number | undefined {
 }
 
 @Injectable()
-export class S3ImageStorage implements IImageStorage {
-  private readonly logger = new Logger(S3ImageStorage.name);
+export class S3FileStorage implements IFileStorage {
+  private readonly logger = new Logger(S3FileStorage.name);
   private readonly bucket: string;
 
   constructor(
@@ -39,8 +37,8 @@ export class S3ImageStorage implements IImageStorage {
     this.bucket = config.getOrThrow<string>("S3_BUCKET");
   }
 
-  async save(category: ImageCategory, file: Express.Multer.File): Promise<string> {
-    const key = `${category}/${randomUUID()}${extname(file.originalname).toLowerCase()}`;
+  async save(category: FileCategory, file: Express.Multer.File): Promise<string> {
+    const key = createFileKey(category, file.originalname);
 
     await this.s3.send(
       new PutObjectCommand({
@@ -49,15 +47,15 @@ export class S3ImageStorage implements IImageStorage {
         Body: file.buffer,
         ContentType: file.mimetype,
         ContentLength: file.size,
-        CacheControl: IMAGE_CACHE_CONTROL,
+        CacheControl: FILE_CACHE_CONTROL,
       })
     );
 
-    return `${UPLOADS_URL_PREFIX}/${key}`;
+    return toUrlPath(key);
   }
 
-  async open(urlPath: string, ifNoneMatch?: string): Promise<OpenImageResult> {
-    const key = this.toKey(urlPath);
+  async open(urlPath: string, ifNoneMatch?: string): Promise<OpenFileResult> {
+    const key = toFileKey(urlPath);
     if (!key) return null;
 
     try {
@@ -68,9 +66,11 @@ export class S3ImageStorage implements IImageStorage {
         throw new Error(`Object "${key}" came back without a readable body`);
       }
 
+      const contentType = response.ContentType ?? FALLBACK_CONTENT_TYPE;
       return {
         body: response.Body,
-        contentType: response.ContentType ?? "application/octet-stream",
+        contentType,
+        contentDisposition: contentDispositionFor(contentType, basename(key)),
         contentLength: response.ContentLength,
         etag: response.ETag,
       };
@@ -86,9 +86,9 @@ export class S3ImageStorage implements IImageStorage {
   async remove(urlPath: string | null): Promise<boolean> {
     if (!urlPath) return false;
 
-    const key = this.toKey(urlPath);
+    const key = toFileKey(urlPath);
     if (!key) {
-      this.logger.error(`Refusing to delete "${urlPath}": it is not a valid image path`);
+      this.logger.error(`Refusing to delete "${urlPath}": it is not a valid file path`);
       return false;
     }
 
@@ -105,12 +105,5 @@ export class S3ImageStorage implements IImageStorage {
 
     await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
     return true;
-  }
-
-  private toKey(urlPath: string): string | null {
-    const prefix = `${UPLOADS_URL_PREFIX}/`;
-    const key = urlPath.startsWith(prefix) ? urlPath.slice(prefix.length) : urlPath;
-
-    return IMAGE_KEY_PATTERN.test(key) ? key : null;
   }
 }

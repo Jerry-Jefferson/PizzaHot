@@ -34,12 +34,12 @@ import type { JwtPayload } from "../../../../libs/auth/jwt-payload.schema.ts";
 import { PaginatedResponseDto } from "../../../../libs/pagination/paginated-response.dto.ts";
 import { ZodValidationPipe } from "../../../../libs/validation/zod-validation.pipe.ts";
 import {
-  IMAGE_STORAGE,
-  ImageCategory,
-  ImageValidationPipe,
-  imageMulterOptions,
+  FILE_STORAGE,
+  FileCategory,
+  FileValidationPipe,
+  fileMulterOptions,
 } from "../../../../libs/upload/index.ts";
-import type { IImageStorage } from "../../../../libs/upload/index.ts";
+import type { IFileStorage } from "../../../../libs/upload/index.ts";
 import { ChangePasswordDto } from "../../../identity-service/users/dto/change-password.dto.ts";
 import { UpdateUserDto } from "../../../identity-service/users/dto/update-user.dto.ts";
 import { UpdateUserLocaleDto } from "../../../identity-service/users/dto/update-user-locale.dto.ts";
@@ -66,8 +66,8 @@ export class UsersController {
 
   constructor(
     private readonly usersService: IdentityClient,
-    @Inject(IMAGE_STORAGE)
-    private readonly images: IImageStorage
+    @Inject(FILE_STORAGE)
+    private readonly images: IFileStorage
   ) {}
 
   @Get()
@@ -115,13 +115,13 @@ export class UsersController {
 
   @Patch("me/image")
   @Can(Permission.USER_MANAGE_OWN)
-  @UseInterceptors(FileInterceptor("image", imageMulterOptions(ImageCategory.USERS)))
+  @UseInterceptors(FileInterceptor("image", fileMulterOptions(FileCategory.USERS)))
   @ApiUploadAvatarUser()
   async uploadAvatar(
     @CurrentUser() currentUser: JwtPayload,
-    @UploadedFile(new ImageValidationPipe()) image: Express.Multer.File
+    @UploadedFile(new FileValidationPipe(FileCategory.USERS)) image: Express.Multer.File
   ): Promise<UserResponseDto> {
-    const imagePath = await this.images.save(ImageCategory.USERS, image);
+    const imagePath = await this.images.save(FileCategory.USERS, image);
     try {
       return await this.usersService.setImage(currentUser.sub, imagePath);
     } catch (error) {

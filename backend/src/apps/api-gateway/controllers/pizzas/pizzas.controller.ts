@@ -21,12 +21,12 @@ import { CatalogClient } from "../../clients/catalog.client.ts";
 
 import { ZodValidationPipe } from "../../../../libs/validation/zod-validation.pipe.ts";
 import {
-  IMAGE_STORAGE,
-  ImageCategory,
-  ImageValidationPipe,
-  imageMulterOptions,
+  FILE_STORAGE,
+  FileCategory,
+  FileValidationPipe,
+  fileMulterOptions,
 } from "../../../../libs/upload/index.ts";
-import type { IImageStorage } from "../../../../libs/upload/index.ts";
+import type { IFileStorage } from "../../../../libs/upload/index.ts";
 import { PaginatedResponseDto } from "../../../../libs/pagination/paginated-response.dto.ts";
 import { CreatePizzaDto } from "../../../catalog-service/pizzas/dto/create-pizza.dto.ts";
 import { UpdatePizzaDto } from "../../../catalog-service/pizzas/dto/update-pizza.dto.ts";
@@ -58,8 +58,8 @@ export class PizzasController {
 
   constructor(
     private readonly pizzasService: CatalogClient,
-    @Inject(IMAGE_STORAGE)
-    private readonly images: IImageStorage
+    @Inject(FILE_STORAGE)
+    private readonly images: IFileStorage
   ) {}
 
   @Get()
@@ -104,13 +104,13 @@ export class PizzasController {
 
   @Patch(":id/image")
   @Can(Permission.PIZZA_WRITE)
-  @UseInterceptors(FileInterceptor("image", imageMulterOptions(ImageCategory.PIZZAS)))
+  @UseInterceptors(FileInterceptor("image", fileMulterOptions(FileCategory.PIZZAS)))
   @ApiUploadImagePizza()
   async uploadImage(
     @Param("id", ParseUUIDPipe) id: string,
-    @UploadedFile(new ImageValidationPipe()) image: Express.Multer.File
+    @UploadedFile(new FileValidationPipe(FileCategory.PIZZAS)) image: Express.Multer.File
   ): Promise<PizzaResponseDto> {
-    const imagePath = await this.images.save(ImageCategory.PIZZAS, image);
+    const imagePath = await this.images.save(FileCategory.PIZZAS, image);
     try {
       return await this.pizzasService.setImagePath(id, imagePath);
     } catch (error) {

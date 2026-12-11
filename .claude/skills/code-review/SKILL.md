@@ -51,7 +51,7 @@ Paths are relative to `backend/src`. Work through the checklist top to bottom an
 
 ## Uploads
 
-- Multer config, `ImageValidationPipe` and the `IImageStorage` service come from `libs/upload` — nothing configured inline.
+- Multer config, `FileValidationPipe` and the `IFileStorage` service come from `libs/upload` — nothing configured inline.
 - Replaced or deleted images are removed; if the old file was already missing, emit `EVENTS.criticalError`.
 - Clean up the uploaded file when the DB write fails or the entity isn't found, so no orphans remain.
 

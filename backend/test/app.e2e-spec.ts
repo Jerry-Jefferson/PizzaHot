@@ -5,13 +5,13 @@ import type { Server } from "node:http";
 import request from "supertest";
 import { GatewayModule } from "../src/apps/api-gateway/gateway.module.ts";
 import { Role } from "../src/libs/auth/auth.constant.ts";
-import { S3_CLIENT, S3ImageStorage } from "../src/libs/upload/index.ts";
-import type { IImageStorage } from "../src/libs/upload/index.ts";
+import { S3_CLIENT, S3FileStorage } from "../src/libs/upload/index.ts";
+import type { IFileStorage } from "../src/libs/upload/index.ts";
 
 const storageUnavailable = (): Promise<never> =>
   Promise.reject(new Error("Image storage is not available in e2e tests"));
 
-const unavailableImageStorage: IImageStorage = {
+const unavailableFileStorage: IFileStorage = {
   save: storageUnavailable,
   open: storageUnavailable,
   remove: storageUnavailable,
@@ -36,8 +36,8 @@ describe("api-gateway (e2e)", () => {
     })
       .overrideProvider(S3_CLIENT)
       .useValue({})
-      .overrideProvider(S3ImageStorage)
-      .useValue(unavailableImageStorage)
+      .overrideProvider(S3FileStorage)
+      .useValue(unavailableFileStorage)
       .compile();
 
     app = moduleFixture.createNestApplication();

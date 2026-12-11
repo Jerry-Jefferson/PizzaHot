@@ -7,16 +7,17 @@ import { Readable } from "stream";
 import type { ConfigService } from "@nestjs/config";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import type { S3Client } from "@aws-sdk/client-s3";
-import { createImageServeHandler } from "../serve-images.middleware.ts";
-import { S3ImageStorage } from "../s3-image-storage.service.ts";
-import { IMAGE_CACHE_CONTROL, NOT_MODIFIED, UPLOADS_URL_PREFIX } from "../upload.constant.ts";
-import type { IImageStorage, StoredImage } from "../image-storage.types.ts";
+import { createFileServeHandler } from "../serve-files.middleware.ts";
+import { S3FileStorage } from "../s3-file-storage.service.ts";
+import { FILE_CACHE_CONTROL, NOT_MODIFIED, UPLOADS_URL_PREFIX } from "../upload.constant.ts";
+import type { IFileStorage, StoredFile } from "../upload.types.ts";
 
 const PATH = "/pizzas/0b6f1c2e-3d4a-4b5c-8d9e-0f1a2b3c4d5e.png";
 
-const storedImage = (overrides: Partial<StoredImage> = {}): StoredImage => ({
+const storedFile = (overrides: Partial<StoredFile> = {}): StoredFile => ({
   body: Readable.from([Buffer.from("png-bytes")]),
   contentType: "image/png",
+  contentDisposition: "inline",
   contentLength: 9,
   etag: '"e1"',
   ...overrides,
@@ -41,39 +42,49 @@ async function request(app: Express, path: string, init: RequestInit = {}): Prom
   }
 }
 
-describe("createImageServeHandler", () => {
-  let open: jest.Mock<IImageStorage["open"]>;
+describe("createFileServeHandler", () => {
+  let open: jest.Mock<IFileStorage["open"]>;
   let app: Express;
 
   beforeEach(() => {
-    open = jest.fn<IImageStorage["open"]>();
-    const storage: IImageStorage = {
-      save: jest.fn<IImageStorage["save"]>(),
+    open = jest.fn<IFileStorage["open"]>();
+    const storage: IFileStorage = {
+      save: jest.fn<IFileStorage["save"]>(),
       open,
-      remove: jest.fn<IImageStorage["remove"]>(),
+      remove: jest.fn<IFileStorage["remove"]>(),
     };
     app = express();
-    app.use(UPLOADS_URL_PREFIX, createImageServeHandler(storage));
+    app.use(UPLOADS_URL_PREFIX, createFileServeHandler(storage));
     app.use((_req, res) => res.status(418).end());
   });
 
-  it("streams the image with its type, length, ETag, cache and nosniff headers", async () => {
-    open.mockResolvedValue(storedImage());
+  it("streams the file with its type, disposition, length, ETag, cache and nosniff headers", async () => {
+    open.mockResolvedValue(storedFile());
 
     const response = await request(app, `${UPLOADS_URL_PREFIX}${PATH}`);
 
     expect(response.status).toBe(200);
     expect(Object.fromEntries(response.headers)).toMatchObject({
       "content-type": "image/png",
+      "content-disposition": "inline",
       "content-length": "9",
       etag: '"e1"',
-      "cache-control": IMAGE_CACHE_CONTROL,
+      "cache-control": FILE_CACHE_CONTROL,
       "x-content-type-options": "nosniff",
     });
   });
 
+  it("sends the disposition storage chose for a download", async () => {
+    const disposition = 'attachment; filename="0b6f1c2e-3d4a-4b5c-8d9e-0f1a2b3c4d5e.pdf"';
+    open.mockResolvedValue(storedFile({ contentDisposition: disposition }));
+
+    const response = await request(app, `${UPLOADS_URL_PREFIX}${PATH}`);
+
+    expect(response.headers.get("content-disposition")).toBe(disposition);
+  });
+
   it("sends the body bytes", async () => {
-    open.mockResolvedValue(storedImage());
+    open.mockResolvedValue(storedFile());
 
     const response = await request(app, `${UPLOADS_URL_PREFIX}${PATH}`);
 
@@ -113,7 +124,7 @@ describe("createImageServeHandler", () => {
   });
 
   it("answers HEAD with the headers and no body", async () => {
-    const image = storedImage();
+    const image = storedFile();
     open.mockResolvedValue(image);
 
     const response = await request(app, `${UPLOADS_URL_PREFIX}${PATH}`, { method: "HEAD" });
@@ -124,7 +135,7 @@ describe("createImageServeHandler", () => {
   });
 
   it("omits the length and ETag headers when storage does not know them", async () => {
-    open.mockResolvedValue(storedImage({ contentLength: undefined, etag: undefined }));
+    open.mockResolvedValue(storedFile({ contentLength: undefined, etag: undefined }));
 
     const response = await request(app, `${UPLOADS_URL_PREFIX}${PATH}`);
 
@@ -139,15 +150,15 @@ describe("createImageServeHandler", () => {
   });
 });
 
-describe("createImageServeHandler with S3ImageStorage", () => {
+describe("createFileServeHandler with S3FileStorage", () => {
   it("fetches the object whose key is the path below the uploads prefix", async () => {
     const send = jest
       .fn<(command: GetObjectCommand) => Promise<unknown>>()
       .mockResolvedValue({ Body: Readable.from([Buffer.from("png-bytes")]) });
     const config = { getOrThrow: () => "pizzahot-media" } as unknown as ConfigService;
-    const storage = new S3ImageStorage({ send } as unknown as S3Client, config);
+    const storage = new S3FileStorage({ send } as unknown as S3Client, config);
     const app = express();
-    app.use(UPLOADS_URL_PREFIX, createImageServeHandler(storage));
+    app.use(UPLOADS_URL_PREFIX, createFileServeHandler(storage));
 
     const response = await request(app, `${UPLOADS_URL_PREFIX}${PATH}`);
 

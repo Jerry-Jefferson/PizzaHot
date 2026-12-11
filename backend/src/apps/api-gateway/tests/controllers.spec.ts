@@ -23,8 +23,8 @@ import { OrderStatus } from "../../order-service/constants/order-status.constant
 import { DeliveryType } from "../../order-service/constants/delivery-type.constant.ts";
 import { PaymentMethod } from "../../order-service/constants/payment-method.constant.ts";
 import { DiscountMode } from "../../../libs/contracts/index.ts";
-import { ImageCategory } from "../../../libs/upload/index.ts";
-import type { IImageStorage } from "../../../libs/upload/index.ts";
+import { FileCategory } from "../../../libs/upload/index.ts";
+import type { IFileStorage } from "../../../libs/upload/index.ts";
 
 const USER: JwtPayload = {
   sub: "u1",
@@ -35,13 +35,13 @@ const USER: JwtPayload = {
 
 const FILE = { originalname: "abc.png", buffer: Buffer.from("png") } as Express.Multer.File;
 
-type ImagesMock = { [K in keyof IImageStorage]: jest.Mock<IImageStorage[K]> };
+type ImagesMock = { [K in keyof IFileStorage]: jest.Mock<IFileStorage[K]> };
 
 function imagesSavingTo(path: string): ImagesMock {
   return {
-    save: jest.fn<IImageStorage["save"]>().mockResolvedValue(path),
-    open: jest.fn<IImageStorage["open"]>(),
-    remove: jest.fn<IImageStorage["remove"]>(),
+    save: jest.fn<IFileStorage["save"]>().mockResolvedValue(path),
+    open: jest.fn<IFileStorage["open"]>(),
+    remove: jest.fn<IFileStorage["remove"]>(),
   };
 }
 
@@ -102,7 +102,7 @@ describe("PizzasController", () => {
   it("saves the upload in the pizzas category", async () => {
     await controller.uploadImage("p1", FILE);
 
-    expect(images.save).toHaveBeenCalledWith(ImageCategory.PIZZAS, FILE);
+    expect(images.save).toHaveBeenCalledWith(FileCategory.PIZZAS, FILE);
   });
 
   it("sets the saved path on the pizza and returns the result", async () => {
@@ -332,7 +332,7 @@ describe("UsersController", () => {
   it("saves the avatar in the users category", async () => {
     await controller.uploadAvatar(USER, FILE);
 
-    expect(images.save).toHaveBeenCalledWith(ImageCategory.USERS, FILE);
+    expect(images.save).toHaveBeenCalledWith(FileCategory.USERS, FILE);
   });
 
   it("sets the saved avatar path on the caller's own account", async () => {

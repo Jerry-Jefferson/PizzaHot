@@ -8,7 +8,7 @@ import type { User } from "../users/user.entity.ts";
 import { Role } from "../../../libs/auth/auth.constant.ts";
 import { Gender } from "../users/constants/gender.constant.ts";
 import { EVENTS } from "../../../libs/contracts/index.ts";
-import type { IImageStorage } from "../../../libs/upload/index.ts";
+import type { IFileStorage } from "../../../libs/upload/index.ts";
 import { ERROR_CODES } from "../../../libs/contracts/error-codes.constant.ts";
 import { domainError } from "../../../libs/mocks/domain-error.mock.ts";
 
@@ -37,7 +37,7 @@ type Repo = { [K in keyof IUsersRepository]: jest.Mock<IUsersRepository[K]> };
 describe("UsersService", () => {
   let repository: Repo;
   let events: { emit: jest.Mock<(pattern: string, data: unknown) => unknown> };
-  let images: { [K in keyof IImageStorage]: jest.Mock<IImageStorage[K]> };
+  let images: { [K in keyof IFileStorage]: jest.Mock<IFileStorage[K]> };
   let service: UsersService;
 
   beforeEach(() => {
@@ -54,9 +54,9 @@ describe("UsersService", () => {
     };
     events = { emit: jest.fn() };
     images = {
-      save: jest.fn<IImageStorage["save"]>(),
-      open: jest.fn<IImageStorage["open"]>(),
-      remove: jest.fn<IImageStorage["remove"]>().mockResolvedValue(true),
+      save: jest.fn<IFileStorage["save"]>(),
+      open: jest.fn<IFileStorage["open"]>(),
+      remove: jest.fn<IFileStorage["remove"]>().mockResolvedValue(true),
     };
 
     service = new UsersService(repository, events as unknown as ClientProxy, images);

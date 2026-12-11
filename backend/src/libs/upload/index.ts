@@ -1,26 +1,40 @@
 export {
-  ALLOWED_EXTENSIONS,
-  ALLOWED_MIME_TYPES,
-  IMAGE_CACHE_CONTROL,
-  IMAGE_CATEGORIES,
-  IMAGE_KEY_PATTERN,
-  IMAGE_POLICIES,
-  ImageCategory,
-  MAX_FILE_SIZE,
-  UPLOADS_URL_PREFIX,
-  IMAGE_STORAGE,
-  S3_CLIENT,
+  FALLBACK_CONTENT_TYPE,
+  FILE_CACHE_CONTROL,
+  FILE_CATEGORIES,
+  FILE_POLICIES,
+  FILE_STORAGE,
+  FILE_TYPES,
+  FileCategory,
+  IMAGE_FILE_POLICY,
   NOT_MODIFIED,
+  S3_CLIENT,
+  UPLOADS_URL_PREFIX,
 } from "./upload.constant.ts";
-export { imageMulterOptions } from "./image-multer.config.ts";
-export { ImageValidationPipe, detectImageMimeType } from "./image-validation.pipe.ts";
-export { S3ImageStorage } from "./s3-image-storage.service.ts";
+export {
+  allowedExtensionsFor,
+  contentDispositionFor,
+  createFileKey,
+  detectMimeType,
+  isFileCategory,
+  isMimeType,
+  isValidFileKey,
+  mimeTypeForExtension,
+  toFileKey,
+  toUrlPath,
+} from "./upload.util.ts";
+export { fileMulterOptions } from "./file-multer.config.ts";
+export { FileValidationPipe } from "./file-validation.pipe.ts";
+export { S3FileStorage } from "./s3-file-storage.service.ts";
 export { createS3Client, s3ClientProvider } from "./s3-client.provider.ts";
-export { createImageServeHandler } from "./serve-images.middleware.ts";
+export { createFileServeHandler } from "./serve-files.middleware.ts";
 export type {
-  IImageStorage,
-  ImagePolicy,
-  OpenImageResult,
-  StoredImage,
-} from "./image-storage.types.ts";
+  ContentDisposition,
+  FilePolicy,
+  FileTypeDefinition,
+  IFileStorage,
+  MimeType,
+  OpenFileResult,
+  StoredFile,
+} from "./upload.types.ts";
 export { UploadModule } from "./upload.module.ts";

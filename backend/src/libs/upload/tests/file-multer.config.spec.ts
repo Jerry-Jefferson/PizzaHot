@@ -1,7 +1,8 @@
 import { describe, it, expect, jest } from "@jest/globals";
 import { HttpStatus } from "@nestjs/common";
-import { imageMulterOptions } from "../image-multer.config.ts";
-import { ALLOWED_MIME_TYPES, IMAGE_CATEGORIES, IMAGE_POLICIES, ImageCategory } from "../index.ts";
+import { Readable } from "stream";
+import { fileMulterOptions } from "../file-multer.config.ts";
+import { FILE_CATEGORIES, FILE_POLICIES, FileCategory, IMAGE_FILE_POLICY } from "../index.ts";
 import { ERROR_CODES } from "../../contracts/error-codes.constant.ts";
 import { domainError } from "../../mocks/domain-error.mock.ts";
 
@@ -13,13 +14,15 @@ interface BufferingStorage {
   ): void;
 }
 
-describe("imageMulterOptions", () => {
-  const options = imageMulterOptions(ImageCategory.PIZZAS);
+const fileOfType = (mimetype: string): Express.Multer.File => ({ mimetype }) as Express.Multer.File;
 
-  it.each(IMAGE_CATEGORIES)("limits the file size to the %s policy", (category) => {
-    const categoryOptions = imageMulterOptions(category);
+describe("fileMulterOptions", () => {
+  const options = fileMulterOptions(FileCategory.PIZZAS);
 
-    expect(categoryOptions.limits.fileSize).toBe(IMAGE_POLICIES[category].maxFileSize);
+  it.each(FILE_CATEGORIES)("limits the file size to the %s policy", (category) => {
+    const categoryOptions = fileMulterOptions(category);
+
+    expect(categoryOptions.limits.fileSize).toBe(FILE_POLICIES[category].maxFileSize);
   });
 
   it.each([
@@ -32,20 +35,20 @@ describe("imageMulterOptions", () => {
   ])("accepts %s: %s", (mimetype, accepted) => {
     const cb = jest.fn<(error: Error | null, accept: boolean) => void>();
 
-    options.fileFilter({}, { mimetype } as Express.Multer.File, cb);
+    options.fileFilter({}, fileOfType(mimetype), cb);
 
     expect(cb).toHaveBeenCalledWith(accepted ? null : expect.anything(), accepted);
   });
 
-  it("rejects a disallowed type with the invalid file type code and the allowed list", () => {
+  it("rejects a disallowed type with the invalid file type code and the category's types", () => {
     const cb = jest.fn<(error: Error | null, accept: boolean) => void>();
 
-    options.fileFilter({}, { mimetype: "text/plain" } as Express.Multer.File, cb);
+    options.fileFilter({}, fileOfType("text/plain"), cb);
 
     expect(cb).toHaveBeenCalledWith(
       expect.objectContaining(
         domainError(HttpStatus.BAD_REQUEST, ERROR_CODES.UPLOAD_INVALID_FILE_TYPE, {
-          allowed: ALLOWED_MIME_TYPES.join(", "),
+          allowed: IMAGE_FILE_POLICY.mimeTypes.join(", "),
         })
       ),
       false
@@ -53,7 +56,6 @@ describe("imageMulterOptions", () => {
   });
 
   it("keeps the upload in memory instead of writing it to disk", async () => {
-    const { Readable } = await import("stream");
     const storage = options.storage as unknown as BufferingStorage;
     const stream = Readable.from([Buffer.from("abc")]);
 

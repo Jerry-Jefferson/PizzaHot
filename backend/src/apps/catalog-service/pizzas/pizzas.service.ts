@@ -9,8 +9,8 @@ import type { CriticalErrorEvent } from "../../../libs/contracts/index.ts";
 import { EVENTS_CLIENT } from "../../../libs/messaging/tokens.constant.ts";
 import { CreatePizzaDto } from "./dto/create-pizza.dto.ts";
 import { UpdatePizzaDto } from "./dto/update-pizza.dto.ts";
-import { IMAGE_STORAGE } from "../../../libs/upload/index.ts";
-import type { IImageStorage } from "../../../libs/upload/index.ts";
+import { FILE_STORAGE } from "../../../libs/upload/index.ts";
+import type { IFileStorage } from "../../../libs/upload/index.ts";
 import { PizzaResponseDto } from "./dto/pizza-response.dto.ts";
 import type { PizzaUpsertedEvent } from "../../../libs/contracts/index.ts";
 import type { PaginatedResult } from "../../../libs/pagination/pagination.types.ts";
@@ -26,8 +26,8 @@ export class PizzasService {
     private readonly ingredientsService: IngredientsService,
     @Inject(EVENTS_CLIENT)
     private readonly events: ClientProxy,
-    @Inject(IMAGE_STORAGE)
-    private readonly images: IImageStorage
+    @Inject(FILE_STORAGE)
+    private readonly images: IFileStorage
   ) {}
 
   async create(dto: CreatePizzaDto): Promise<PizzaResponseDto> {
@@ -184,7 +184,7 @@ export class PizzasService {
 
   private notifyMissingImage(pizza: Pizza, action: "deleted" | "replaced"): void {
     const event: CriticalErrorEvent = {
-      message: `Image file of pizza "${pizza.name}" (${pizza.id}) was already missing when the image was ${action}. The database pointed at ${pizza.image}. An unreferenced file may be left in uploads.`,
+      message: `Image file of pizza "${pizza.name}" (${pizza.id}) was already missing when the image was ${action}. The database pointed at ${pizza.image}. An unreferenced object may be left in the media bucket.`,
       errorType: "PizzaImageMissing",
       path: pizza.image ?? undefined,
       timestamp: new Date().toISOString(),

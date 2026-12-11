@@ -9,6 +9,7 @@ import { routes } from "@/router/routes";
 import type { Locale } from "@/types/locale.types";
 import type { UserSummary } from "@/types/user.types";
 import { LOCALE_OPTIONS } from "@/utils/constants/locale.constants";
+import { toMediaUrl } from "@/utils/media";
 
 import { createTestI18n } from "../../helpers/i18n";
 
@@ -32,6 +33,23 @@ const desktopNav = (wrapper: ReturnType<typeof setup>) =>
   wrapper.get("header > div nav[aria-label='Main']");
 
 describe("AppHeader", () => {
+  describe("avatar", () => {
+    it("shows the user's image through the media URL helper", () => {
+      const user = { ...USER, image: "uploads/users/avatar.png" };
+
+      const avatar = setup({ user }).get("img[alt='Mario Rossi']");
+
+      expect(avatar.attributes("src")).toBe(toMediaUrl("uploads/users/avatar.png"));
+    });
+
+    it("shows initials instead of an image when the user has none", () => {
+      const wrapper = setup({ user: USER });
+
+      expect(wrapper.find("img[alt='Mario Rossi']").exists()).toBe(false);
+      expect(wrapper.get("[role='img'][aria-label='Mario Rossi']").text()).toBe("MR");
+    });
+  });
+
   it.each([
     ["menu", "Menu"],
     ["pizza-details", "Menu"],
