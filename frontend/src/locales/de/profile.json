@@ -36,6 +36,22 @@
       "error": "Dein Konto konnte nicht gelöscht werden",
       "success": "Konto gelöscht",
       "successDetail": "Schade, dass du gehst"
+    },
+    "avatar": {
+      "editLabel": "Profilfoto hochladen oder ändern",
+      "change": "Foto ändern",
+      "title": "Profilfoto aktualisieren",
+      "description": "Wähle ein Foto, passe den runden Ausschnitt an und speichere.",
+      "previewAlt": "Vorschau des Profilfotos",
+      "zoom": "Profilfoto zoomen",
+      "choose": "Foto auswählen",
+      "dropHint": "oder per Drag & Drop",
+      "save": "Foto speichern",
+      "updated": "Profilfoto aktualisiert",
+      "removed": "Profilfoto entfernt",
+      "uploadFailed": "Dein Foto konnte nicht aktualisiert werden",
+      "removeFailed": "Dein Foto konnte nicht entfernt werden",
+      "processFailed": "Dieses Bild konnte nicht gelesen werden. Versuche eine andere Datei."
     }
   }
 }

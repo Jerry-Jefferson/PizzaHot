@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n";
 
 import BaseAvatar from "@/components/base/BaseAvatar.vue";
 import type { UserSummary } from "@/types/user.types";
-import { toMediaUrl } from "@/utils/media";
+import { toOptionalMediaUrl } from "@/utils/media";
 import { getFullName } from "@/utils/user";
 
 interface AdminSidebarUserProps {
@@ -30,7 +30,7 @@ const displayName = computed(() => getFullName(user ?? {}) || t("user.administra
         :name="user.name"
         :surname="user.surname"
         :email="user.email"
-        :src="user.image ? toMediaUrl(user.image) : null"
+        :src="toOptionalMediaUrl(user.image)"
         size="md"
       />
       <div class="flex min-w-0 flex-col">

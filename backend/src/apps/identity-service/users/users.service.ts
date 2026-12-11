@@ -146,6 +146,23 @@ export class UsersService {
     return this.findById(id);
   }
 
+  async removeImage(id: string): Promise<UserResponseDto> {
+    const user = await this.findEntityById(id);
+    if (!user.image) {
+      return UserResponseDto.fromEntity(user);
+    }
+
+    const avatarWasThere = await this.images.remove(user.image);
+    if (!avatarWasThere) {
+      this.notifyMissingAvatar(user, "removed");
+    }
+
+    await this.usersRepository.update(id, { image: null });
+
+    this.logger.log(`User avatar removed: ${user.email} (id: ${id})`);
+    return this.findById(id);
+  }
+
   async setLocale(id: string, locale: Locale): Promise<UserResponseDto> {
     const user = await this.findEntityById(id);
 
@@ -225,7 +242,7 @@ export class UsersService {
     this.logger.log(`User deleted: ${email} (id: ${id})`);
   }
 
-  private notifyMissingAvatar(user: User, action: "deleted" | "replaced"): void {
+  private notifyMissingAvatar(user: User, action: "deleted" | "removed" | "replaced"): void {
     const event: CriticalErrorEvent = {
       message: `Avatar file of user ${user.email} (${user.id}) was already missing when it was ${action}. The database pointed at ${user.image}. An unreferenced object may be left in the media bucket.`,
       errorType: "UserAvatarMissing",

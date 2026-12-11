@@ -199,6 +199,10 @@ describe("api-gateway (e2e)", () => {
         .expect(401);
     });
 
+    it("refuses to remove an avatar without a token", () => {
+      return request(app.getHttpServer()).delete("/api/users/me/image").expect(401);
+    });
+
     it("refuses a path parameter that is not a uuid", () => {
       return request(app.getHttpServer())
         .get("/api/pizzas/not-a-uuid")

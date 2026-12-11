@@ -365,4 +365,47 @@ describe("UsersService", () => {
       expect(images.remove).toHaveBeenCalledWith("/uploads/users/new.png");
     });
   });
+
+  describe("removeImage", () => {
+    it("deletes the avatar file and clears the stored path", async () => {
+      repository.findById.mockResolvedValue(user({ image: "/uploads/users/old.png" }));
+
+      await service.removeImage("u1");
+
+      expect(images.remove).toHaveBeenCalledWith("/uploads/users/old.png");
+      expect(repository.update).toHaveBeenCalledWith("u1", { image: null });
+    });
+
+    it("returns the user unchanged when there is no avatar", async () => {
+      repository.findById.mockResolvedValue(user({ image: null }));
+
+      const result = await service.removeImage("u1");
+
+      expect(result).toMatchObject({ id: "u1", image: null });
+      expect(images.remove).not.toHaveBeenCalled();
+      expect(repository.update).not.toHaveBeenCalled();
+    });
+
+    it("raises an alert when the avatar file was already missing", async () => {
+      repository.findById.mockResolvedValue(user({ image: "/uploads/users/gone.png" }));
+      images.remove.mockResolvedValue(false);
+
+      await service.removeImage("u1");
+
+      expect(events.emit).toHaveBeenCalledWith(
+        EVENTS.criticalError,
+        expect.objectContaining({ errorType: "UserAvatarMissing" })
+      );
+      expect(repository.update).toHaveBeenCalledWith("u1", { image: null });
+    });
+
+    it("throws when the user is not there", async () => {
+      repository.findById.mockResolvedValue(null);
+
+      await expect(service.removeImage("nope")).rejects.toMatchObject(
+        domainError(HttpStatus.NOT_FOUND, ERROR_CODES.USER_NOT_FOUND, { userId: "nope" })
+      );
+      expect(images.remove).not.toHaveBeenCalled();
+    });
+  });
 });

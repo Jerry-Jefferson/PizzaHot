@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { ComponentSize } from "@/types/ui.types";
+import type { AvatarSize } from "@/types/ui.types";
 import { getInitials } from "@/utils/initials";
 import { getFullName } from "@/utils/user";
 
@@ -11,7 +11,7 @@ interface BaseAvatarProps {
   surname?: string | null;
   email?: string | null;
   src?: string | null;
-  size?: ComponentSize;
+  size?: AvatarSize;
 }
 
 const {
@@ -24,10 +24,11 @@ const {
 
 const { t } = useI18n();
 
-const SIZE_CLASSES: Record<ComponentSize, string> = {
+const SIZE_CLASSES: Record<AvatarSize, string> = {
   sm: "size-8 text-xs",
   md: "size-10 text-sm",
   lg: "size-16 text-xl",
+  xl: "size-36 text-4xl",
 };
 
 const imageFailed = ref(false);

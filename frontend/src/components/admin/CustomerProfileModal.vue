@@ -15,7 +15,7 @@ import type { Order } from "@/types/order.types";
 import type { User } from "@/types/user.types";
 import { CUSTOMER_ORDERS_PAGE_SIZE } from "@/utils/constants/order.constants";
 import { shortId } from "@/utils/format";
-import { toMediaUrl } from "@/utils/media";
+import { toOptionalMediaUrl } from "@/utils/media";
 import { countOrderItems } from "@/utils/order";
 import { getUserDisplayName } from "@/utils/user";
 
@@ -46,7 +46,7 @@ const { formatDate, formatMonthYear, formatPrice } = useFormat();
 const { t } = useI18n();
 
 const displayName = computed(() => getUserDisplayName(user));
-const avatarSrc = computed(() => (user.image ? toMediaUrl(user.image) : null));
+const avatarSrc = computed(() => toOptionalMediaUrl(user.image));
 </script>
 
 <template>

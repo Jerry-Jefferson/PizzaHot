@@ -4,12 +4,14 @@ import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
 import AccountSummaryCard from "@/components/profile/AccountSummaryCard.vue";
+import AvatarUpload from "@/components/profile/AvatarUpload.vue";
 import ChangePasswordForm from "@/components/profile/ChangePasswordForm.vue";
 import DangerZoneCard from "@/components/profile/DangerZoneCard.vue";
 import PersonalInfoForm from "@/components/profile/PersonalInfoForm.vue";
 import ProfileHeaderCard from "@/components/profile/ProfileHeaderCard.vue";
 import { useAppToast } from "@/composables/common/useAppToast";
 import { useConfirmDanger } from "@/composables/common/useConfirmDanger";
+import { useAvatarSettings } from "@/composables/profile/useAvatarSettings";
 import { useProfileSettings } from "@/composables/profile/useProfileSettings";
 import { useAuthStore } from "@/stores/auth";
 import { useMyOrdersStore } from "@/stores/my-orders";
@@ -32,6 +34,15 @@ const {
   savePersonalInfo,
   updatePassword,
 } = useProfileSettings();
+
+const {
+  isAvatarDialogOpen,
+  openAvatarDialog,
+  isSavingAvatar,
+  isRemovingAvatar,
+  saveAvatar,
+  removeAvatar,
+} = useAvatarSettings();
 
 const myOrders = useMyOrdersStore();
 const { orderCount: totalOrders } = storeToRefs(myOrders);
@@ -59,7 +70,15 @@ function confirmDeleteAccount(): void {
     <h1 class="text-page-title">{{ t("profile.title") }}</h1>
 
     <template v-if="user">
-      <ProfileHeaderCard :user="user" />
+      <ProfileHeaderCard :user="user" @edit-avatar="openAvatarDialog" />
+      <AvatarUpload
+        v-model:visible="isAvatarDialogOpen"
+        :user="user"
+        :saving="isSavingAvatar()"
+        :removing="isRemovingAvatar()"
+        @save="saveAvatar"
+        @remove="removeAvatar"
+      />
 
       <PersonalInfoForm
         v-model:name="personalInfo.form.name"

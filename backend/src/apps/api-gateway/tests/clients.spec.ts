@@ -177,6 +177,7 @@ describe("gateway clients", () => {
         RPC.identity.setImage,
         { userId: "u1", imagePath: "/uploads/users/a.png" },
       ],
+      ["removeImage", () => client.removeImage("u1"), RPC.identity.removeImage, { userId: "u1" }],
       [
         "setLocale",
         () => client.setLocale("u1", "de"),

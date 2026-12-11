@@ -21,6 +21,10 @@ export function toMediaUrl(path: string | null | undefined): string {
   return `${MEDIA_ORIGIN}${normalizedPath}`;
 }
 
+export function toOptionalMediaUrl(path: string | null | undefined): string | null {
+  return path?.trim() ? toMediaUrl(path) : null;
+}
+
 const ALLOWED_IMAGE_TYPE_SET: ReadonlySet<string> = new Set(ALLOWED_IMAGE_TYPES);
 
 export function getImageFileErrorKey(file: File): MessageKey | null {

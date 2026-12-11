@@ -36,6 +36,9 @@
     "count": {
       "orders": "{count} Bestellung | {count} Bestellungen",
       "items": "{count} Artikel | {count} Artikel"
+    },
+    "imageUpload": {
+      "requirements": "JPG, PNG oder WebP · bis zu {size} MB"
     }
   }
 }

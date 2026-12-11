@@ -23,6 +23,7 @@ import {
   ApiChangePasswordUser,
   ApiFindAllUser,
   ApiFindOneUser,
+  ApiRemoveAvatarUser,
   ApiRemoveMeUser,
   ApiUpdateMeUser,
   ApiUpdateMyLocaleUser,
@@ -130,6 +131,13 @@ export class UsersController {
       );
       throw error;
     }
+  }
+
+  @Delete("me/image")
+  @Can(Permission.USER_MANAGE_OWN)
+  @ApiRemoveAvatarUser()
+  async removeAvatar(@CurrentUser() currentUser: JwtPayload): Promise<UserResponseDto> {
+    return this.usersService.removeImage(currentUser.sub);
   }
 
   @Patch("me/locale")

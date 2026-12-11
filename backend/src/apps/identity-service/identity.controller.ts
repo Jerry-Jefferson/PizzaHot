@@ -79,6 +79,11 @@ export class IdentityMessagesController {
     return this.users.setImagePath(payload.userId, payload.imagePath);
   }
 
+  @MessagePattern(RPC.identity.removeImage)
+  removeImage(@Payload() payload: { userId: string }): Promise<UserResponseDto> {
+    return this.users.removeImage(payload.userId);
+  }
+
   @MessagePattern(RPC.identity.setLocale)
   setLocale(@Payload() payload: { userId: string; locale: Locale }): Promise<UserResponseDto> {
     return this.users.setLocale(payload.userId, payload.locale);

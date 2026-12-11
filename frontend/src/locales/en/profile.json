@@ -36,6 +36,22 @@
       "error": "Couldn't delete your account",
       "success": "Account deleted",
       "successDetail": "We're sorry to see you go"
+    },
+    "avatar": {
+      "editLabel": "Upload or change profile photo",
+      "change": "Change photo",
+      "title": "Update profile photo",
+      "description": "Choose a photo, adjust the circular crop, and save.",
+      "previewAlt": "Profile photo preview",
+      "zoom": "Zoom profile photo",
+      "choose": "Choose photo",
+      "dropHint": "or drag and drop",
+      "save": "Save photo",
+      "updated": "Profile photo updated",
+      "removed": "Profile photo removed",
+      "uploadFailed": "Couldn't update your photo",
+      "removeFailed": "Couldn't remove your photo",
+      "processFailed": "We couldn't read this image. Try another file."
     }
   }
 }

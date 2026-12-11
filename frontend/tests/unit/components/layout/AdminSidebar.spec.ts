@@ -37,6 +37,12 @@ describe("AdminSidebar", () => {
       expect(wrapper.find("img[alt='Ada Admin']").exists()).toBe(false);
       expect(wrapper.get("[role='img'][aria-label='Ada Admin']").text()).toBe("AA");
     });
+
+    it("shows the avatar as a plain image, not a link", () => {
+      const wrapper = setup({});
+
+      expect(wrapper.find("a[href*='avatar=edit']").exists()).toBe(false);
+    });
   });
 
   it("groups items under Management and Account", () => {

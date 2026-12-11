@@ -4,8 +4,10 @@ import { useI18n } from "vue-i18n";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader.vue";
 import AdminProfileHeader from "@/components/admin/AdminProfileHeader.vue";
+import AvatarUpload from "@/components/profile/AvatarUpload.vue";
 import ChangePasswordForm from "@/components/profile/ChangePasswordForm.vue";
 import PersonalInfoForm from "@/components/profile/PersonalInfoForm.vue";
+import { useAvatarSettings } from "@/composables/profile/useAvatarSettings";
 import { useProfileSettings } from "@/composables/profile/useProfileSettings";
 import { useAuthStore } from "@/stores/auth";
 
@@ -21,6 +23,15 @@ const {
   savePersonalInfo,
   updatePassword,
 } = useProfileSettings();
+
+const {
+  isAvatarDialogOpen,
+  openAvatarDialog,
+  isSavingAvatar,
+  isRemovingAvatar,
+  saveAvatar,
+  removeAvatar,
+} = useAvatarSettings();
 </script>
 
 <template>
@@ -28,7 +39,15 @@ const {
     <AdminPageHeader :title="t('admin.profile.title')" :subtitle="t('admin.profile.subtitle')" />
 
     <template v-if="user">
-      <AdminProfileHeader :user="user" />
+      <AdminProfileHeader :user="user" @edit-avatar="openAvatarDialog" />
+      <AvatarUpload
+        v-model:visible="isAvatarDialogOpen"
+        :user="user"
+        :saving="isSavingAvatar()"
+        :removing="isRemovingAvatar()"
+        @save="saveAvatar"
+        @remove="removeAvatar"
+      />
 
       <PersonalInfoForm
         v-model:name="personalInfo.form.name"

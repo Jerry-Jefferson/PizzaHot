@@ -6,8 +6,10 @@ import {
   deleteMe,
   getUser,
   listUsers,
+  removeMyAvatar,
   updateMe,
   updateMyLocale,
+  uploadMyAvatar,
 } from "@/services/api/users";
 import type { User } from "@/types/user.types";
 
@@ -41,6 +43,27 @@ describe("users api", () => {
 
     await expect(changePassword(payload)).resolves.toBeUndefined();
     expect(patch).toHaveBeenCalledWith("/users/me/password", payload);
+  });
+
+  it("uploads the avatar as multipart image through PATCH /users/me/image", async () => {
+    const user = { id: "u1", image: "/uploads/users/a.webp" } as User;
+    const patch = vi.spyOn(apiClient, "patch").mockResolvedValue(response(user));
+    const file = new File(["x"], "avatar.webp", { type: "image/webp" });
+
+    await expect(uploadMyAvatar(file)).resolves.toEqual(user);
+
+    const [url, body] = patch.mock.calls[0] ?? [];
+    expect(url).toBe("/users/me/image");
+    expect(body).toBeInstanceOf(FormData);
+    expect((body as FormData).get("image")).toBe(file);
+  });
+
+  it("removes the avatar through DELETE /users/me/image", async () => {
+    const user = { id: "u1", image: null } as User;
+    const remove = vi.spyOn(apiClient, "delete").mockResolvedValue(response(user));
+
+    await expect(removeMyAvatar()).resolves.toEqual(user);
+    expect(remove).toHaveBeenCalledWith("/users/me/image");
   });
 
   it("deletes the account through DELETE /users/me", async () => {

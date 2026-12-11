@@ -25,7 +25,7 @@ import { useUsersStore } from "@/stores/users";
 import type { User } from "@/types/user.types";
 import { ROLE_META } from "@/utils/constants/user.constants";
 import { logError } from "@/utils/logger";
-import { toMediaUrl } from "@/utils/media";
+import { toOptionalMediaUrl } from "@/utils/media";
 import { getUserDisplayName } from "@/utils/user";
 
 const { formatDate } = useFormat();
@@ -131,7 +131,7 @@ async function loadMoreOrders(): Promise<void> {
                 :name="data.name"
                 :surname="data.surname"
                 :email="data.email"
-                :src="data.image ? toMediaUrl(data.image) : null"
+                :src="toOptionalMediaUrl(data.image)"
                 size="sm"
               />
               <span class="font-medium text-foreground" data-test="user-name">

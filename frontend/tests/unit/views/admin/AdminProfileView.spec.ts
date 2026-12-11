@@ -12,6 +12,8 @@ import AdminProfileView from "@/views/admin/AdminProfileView.vue";
 
 vi.mock("@/services/api/users", () => ({
   updateMe: vi.fn(),
+  uploadMyAvatar: vi.fn(),
+  removeMyAvatar: vi.fn(),
   changePassword: vi.fn(),
   deleteMe: vi.fn(),
 }));
@@ -47,18 +49,18 @@ const ADMIN: User = {
 
 let wrapper: VueWrapper | undefined;
 
-async function setup() {
+async function setup(path = "/admin/profile") {
   const pinia = createPinia();
   setActivePinia(pinia);
   useAuthStore().user = ADMIN;
   const router = createRouter({ history: createMemoryHistory(), routes });
-  await router.push("/admin/profile");
+  await router.push(path);
   wrapper = mount(AdminProfileView, {
     attachTo: document.body,
     global: { plugins: [pinia, router, PrimeVue] },
   });
   await flushPromises();
-  return { wrapper };
+  return { wrapper, router };
 }
 
 const forms = (target: VueWrapper) => target.findAll("form");
@@ -139,5 +141,38 @@ describe("AdminProfileView", () => {
     expect(toastAdd).toHaveBeenCalledWith(
       expect.objectContaining({ severity: "success", summary: "Password updated" })
     );
+  });
+
+  describe("profile photo", () => {
+    const dialog = () => document.querySelector("[data-test='avatar-drop-zone']");
+
+    it.each(["avatar-edit", "change-photo"])("opens the uploader from %s", async (testId) => {
+      const { wrapper } = await setup();
+
+      await wrapper.get(`[data-test='${testId}']`).trigger("click");
+      await flushPromises();
+
+      expect(dialog()).not.toBeNull();
+    });
+
+    it("removes the stored photo and falls back to initials", async () => {
+      vi.mocked(usersApi.removeMyAvatar).mockResolvedValue({ ...ADMIN, image: null });
+      const { wrapper } = await setup();
+      useAuthStore().user = { ...ADMIN, image: "/uploads/users/a.webp" };
+      await wrapper.get("[data-test='change-photo']").trigger("click");
+      await flushPromises();
+      expect(wrapper.get("[data-test='avatar-edit'] img").attributes("src")).toBe(
+        "/uploads/users/a.webp"
+      );
+
+      document.querySelector<HTMLButtonElement>("button[data-test='avatar-remove']")?.click();
+      await flushPromises();
+
+      expect(usersApi.removeMyAvatar).toHaveBeenCalledOnce();
+      expect(wrapper.find("[data-test='avatar-edit'] img").exists()).toBe(false);
+      expect(toastAdd).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: "success", summary: "Profile photo removed" })
+      );
+    });
   });
 });

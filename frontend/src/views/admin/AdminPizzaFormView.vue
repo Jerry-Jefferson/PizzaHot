@@ -24,7 +24,7 @@ import type { Ingredient, Pizza } from "@/types/pizza.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { getErrorMessage } from "@/utils/errors";
 import { logError } from "@/utils/logger";
-import { toMediaUrl } from "@/utils/media";
+import { toOptionalMediaUrl } from "@/utils/media";
 
 const i18n = useI18n();
 const { t } = i18n;
@@ -78,9 +78,7 @@ const pizzaLoadState = useLoadState({
 });
 const isLoadingPizza = computed(() => isEditing.value && pizzaLoadState.isPending.value);
 const isPizzaMissing = computed(() => isEditing.value && pizzaLoadState.hasLoadError.value);
-const currentImageUrl = computed(() =>
-  editedPizza.value?.image ? toMediaUrl(editedPizza.value.image) : null
-);
+const currentImageUrl = computed(() => toOptionalMediaUrl(editedPizza.value?.image));
 
 const title = computed(() =>
   isEditing.value ? t("admin.pizzaForm.editTitle") : t("admin.pizzaForm.addTitle")

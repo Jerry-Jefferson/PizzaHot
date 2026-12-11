@@ -10,7 +10,7 @@ import type { Locale, LocaleOption } from "@/types/locale.types";
 import type { UserSummary } from "@/types/user.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
 import { APP_NAME } from "@/utils/constants/ui.constants";
-import { toMediaUrl } from "@/utils/media";
+import { toOptionalMediaUrl } from "@/utils/media";
 
 import AppLogo from "./AppLogo.vue";
 import LanguageSwitch from "./LanguageSwitch.vue";
@@ -148,7 +148,7 @@ const cartLabel = computed(() => t("nav.cartStatus", cartCount));
             :name="user.name"
             :surname="user.surname"
             :email="user.email"
-            :src="user.image ? toMediaUrl(user.image) : null"
+            :src="toOptionalMediaUrl(user.image)"
             size="sm"
           />
           <button

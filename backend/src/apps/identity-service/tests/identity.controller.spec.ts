@@ -34,6 +34,7 @@ describe("IdentityMessagesController", () => {
         .mockResolvedValue({ data: [{ id: "u1" }], total: 4 }),
       update: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1" }),
       setImagePath: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1" }),
+      removeImage: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1", image: null }),
       setRole: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u2" }),
       setLocale: jest.fn<() => Promise<unknown>>().mockResolvedValue({ id: "u1", locale: "de" }),
       changePassword: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
@@ -114,6 +115,13 @@ describe("IdentityMessagesController", () => {
     expect(users.update).toHaveBeenCalledWith("u1", { name: "Anna", surname: null, gender: null });
     expect(users.setImagePath).toHaveBeenCalledWith("u1", "/uploads/users/a.png");
     expect(users.setRole).toHaveBeenCalledWith("u2", Role.ADMIN, "u1");
+  });
+
+  it("removes the avatar of the given user and returns the updated user", async () => {
+    const result = await controller.removeImage({ userId: "u1" });
+
+    expect(users.removeImage).toHaveBeenCalledWith("u1");
+    expect(result).toEqual({ id: "u1", image: null });
   });
 
   it("passes the locale to the service and returns the updated user", async () => {

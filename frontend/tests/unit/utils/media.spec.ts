@@ -5,6 +5,7 @@ import {
   getImageFileErrorKey,
   MEDIA_PLACEHOLDER_URL,
   toMediaUrl,
+  toOptionalMediaUrl,
 } from "@/utils/media";
 
 describe("toMediaUrl", () => {
@@ -30,6 +31,18 @@ describe("toMediaUrl", () => {
 
   it("points the placeholder at an SVG image", () => {
     expect(MEDIA_PLACEHOLDER_URL).toMatch(/^data:image\/svg\+xml|\.svg$/);
+  });
+});
+
+describe("toOptionalMediaUrl", () => {
+  it.each([null, undefined, "", "   "])("returns null for %j", (path) => {
+    expect(toOptionalMediaUrl(path)).toBeNull();
+  });
+
+  it("builds the same URL as toMediaUrl for a stored path", () => {
+    expect(toOptionalMediaUrl("/uploads/users/abc.webp")).toBe(
+      toMediaUrl("/uploads/users/abc.webp")
+    );
   });
 });
 

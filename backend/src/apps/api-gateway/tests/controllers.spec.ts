@@ -290,6 +290,7 @@ describe("UsersController", () => {
       "setRole",
       "update",
       "setImage",
+      "removeImage",
       "setLocale",
       "changePassword",
       "remove"
@@ -345,6 +346,12 @@ describe("UsersController", () => {
     client.setImage.mockRejectedValue(new Error("rpc timeout"));
 
     await expect(controller.uploadAvatar(USER, FILE)).rejects.toThrow("rpc timeout");
+  });
+
+  it("removes the avatar of the caller's own account", async () => {
+    await controller.removeAvatar(USER);
+
+    expect(client.removeImage).toHaveBeenCalledWith("u1");
   });
 
   it("clears the cookie when the account is deleted", async () => {
