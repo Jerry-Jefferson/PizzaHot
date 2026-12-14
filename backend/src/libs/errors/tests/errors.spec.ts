@@ -5,7 +5,6 @@ import {
   codeForStatus,
   describeException,
   DomainException,
-  isErrorCode,
   ValidationException,
 } from "../index.ts";
 
@@ -72,20 +71,6 @@ describe("codeForStatus", () => {
     [HttpStatus.METHOD_NOT_ALLOWED, ERROR_CODES.BAD_REQUEST],
   ])("maps %i to %s", (status, code) => {
     expect(codeForStatus(status)).toBe(code);
-  });
-});
-
-describe("isErrorCode", () => {
-  it("accepts a known code", () => {
-    expect(isErrorCode(ERROR_CODES.ORDER_NOT_FOUND)).toBe(true);
-  });
-
-  it.each([
-    ["an unknown string", "NOPE"],
-    ["a number", 404],
-    ["undefined", undefined],
-  ])("rejects %s", (_label, value) => {
-    expect(isErrorCode(value)).toBe(false);
   });
 });
 

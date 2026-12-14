@@ -6,8 +6,6 @@ import type { FileTypeDefinition, MimeType } from "./upload.types.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-// upload.constant.ts imports the signature helpers below to build FILE_TYPES, so this module
-// must not read its constants at top level: in that import cycle they are not initialized yet.
 function registeredTypes(): [MimeType, FileTypeDefinition][] {
   return Object.entries(FILE_TYPES) as [MimeType, FileTypeDefinition][];
 }

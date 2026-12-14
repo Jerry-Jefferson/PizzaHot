@@ -62,4 +62,4 @@ async update(
 - Unit (`unit-testing`): the service method (every branch and error code — `rejects.toMatchObject(domainError(status, code, params?))` from `libs/mocks`), the handler (payload unwrapped, reply shape), and the client (`send` called with the `RPC.*` constant).
 - Integration (`integration-testing`): `test/<feature>.e2e-spec.ts` — 401/403/allowed role, 400 without `send` on an invalid body, and the success path with the client stubbed.
 
-**Done when:** in `backend/`, `npm run lint`, `npx tsc --noEmit`, `npm test` and `npm run test:e2e` pass, and the route appears with its schemas at `http://localhost:3000/api-docs`.
+**Done when:** in `backend/`, `npx tsc --noEmit`, the full `npm test` and `npm run test:e2e` pass (the post-edit hook already runs lint and related tests; add `npm run lint` after shell edits, moves or deletions), and the route appears with its schemas at `http://localhost:3000/api-docs`.

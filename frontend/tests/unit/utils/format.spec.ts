@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDate,
   formatDateTime,
+  formatDocumentTitle,
   formatLongDate,
   formatMonthYear,
   formatOrderDateTime,
@@ -13,6 +14,7 @@ import {
   getPercentAffix,
   shortId,
   toIntlLocale,
+  toSingleDate,
 } from "@/utils/format";
 
 const NBSP = " ";
@@ -142,5 +144,34 @@ describe("toIntlLocale", () => {
 describe("shortId", () => {
   it("returns # and the first 8 characters", () => {
     expect(shortId("3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f")).toBe("#3f2a9c1e");
+  });
+});
+
+describe("formatDocumentTitle", () => {
+  it.each([
+    ["Checkout", "Checkout · Pizzeria"],
+    ["  Margherita ", "Margherita · Pizzeria"],
+    ["", "Pizzeria"],
+    [undefined, "Pizzeria"],
+    [null, "Pizzeria"],
+  ])("formats %j as %j", (title, expected) => {
+    expect(formatDocumentTitle(title)).toBe(expected);
+  });
+});
+
+describe("toSingleDate", () => {
+  const date = new Date("2024-03-15T10:00:00.000Z");
+
+  it("returns a single selected date", () => {
+    expect(toSingleDate(date)).toBe(date);
+  });
+
+  it.each([
+    ["a range", [date, date]],
+    ["a partial range", [date, null]],
+    ["null", null],
+    ["undefined", undefined],
+  ])("returns null for %s", (_label, value) => {
+    expect(toSingleDate(value)).toBeNull();
   });
 });

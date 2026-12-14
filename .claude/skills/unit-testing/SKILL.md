@@ -68,6 +68,6 @@ it("throws PIZZA_NOT_FOUND and emits nothing when the pizza does not exist", asy
 - **i18n:** `tests/unit/setup.ts` installs the real English messages globally, so assert the English text users see. For a German check, mount with `createAppI18n("de")` in `global.plugins` (one smoke spec per area is enough). A store or composable that changes the locale gets `localStorage.clear()` in `beforeEach`.
 - **Timers and polling:** `vi.useFakeTimers()` + `await vi.advanceTimersByTimeAsync(MS)`, `vi.useRealTimers()` in `afterEach`. For `usePolling`, also cover a hidden tab (`document.hidden`) and stopping on unmount. A store that schedules timers (e.g. `cart.placeOrder`) must be reset in `afterEach` (`resetAllStores()`) so the timer does not leak into the next test.
 - **Dumb components:** `mount(Comp, { props, global: { plugins: [PrimeVue] } })`. Assert rendered text and `wrapper.emitted("event")`. Query by role, text, `aria-*` or `data-test` — never by `.p-*` classes.
-- Commands: `npx vitest run tests/unit/utils/format.spec.ts`, `npm test`, `npm run lint`, `npm run type-check`.
+- Commands: `npx vitest run tests/unit/utils/format.spec.ts` (one file), `npm test`, `npm run type-check`.
 
-**Done when:** the new tests fail against broken code and pass against correct code, and the lint, type-check and full test suites are green for the touched app.
+**Done when:** the new tests fail against broken code and pass against correct code, and the type-check (`npx tsc --noEmit` / `npm run type-check`) and the full `npm test` pass for the touched app. The post-edit hook already runs lint and related tests — it skips JSON and deleted files, so the full suite still matters; add `npm run lint` after shell edits, moves or deletions.

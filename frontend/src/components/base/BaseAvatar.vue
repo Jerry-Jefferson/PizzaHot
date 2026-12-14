@@ -3,8 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { AvatarSize } from "@/types/ui.types";
-import { getInitials } from "@/utils/initials";
-import { getFullName } from "@/utils/user";
+import { getFullName, getInitials } from "@/utils/user";
 
 interface BaseAvatarProps {
   name?: string | null;
