@@ -8,7 +8,7 @@ import { DomainException } from "./domain.exception.ts";
 
 export const INTERNAL_ERROR_MESSAGE = "Internal server error";
 
-export interface ExceptionDescription {
+interface ExceptionDescription {
   status: number;
   code: ErrorCode;
   params?: ErrorParams;
@@ -27,12 +27,6 @@ const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   [HttpStatus.SERVICE_UNAVAILABLE]: ERROR_CODES.UPSTREAM_UNAVAILABLE,
   [HttpStatus.GATEWAY_TIMEOUT]: ERROR_CODES.UPSTREAM_TIMEOUT,
 };
-
-const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set(Object.values(ERROR_CODES));
-
-export function isErrorCode(value: unknown): value is ErrorCode {
-  return typeof value === "string" && KNOWN_ERROR_CODES.has(value);
-}
 
 export function codeForStatus(status: number): ErrorCode {
   const code = CODE_BY_STATUS[status];

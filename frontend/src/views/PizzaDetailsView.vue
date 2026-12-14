@@ -18,8 +18,8 @@ import { useLoadState } from "@/composables/common/useLoadState";
 import { usePizzasStore } from "@/stores/pizzas";
 import type { PendingAction } from "@/types/pizza.types";
 import { ROUTES } from "@/utils/constants/routes.constants";
-import { formatDocumentTitle } from "@/utils/document-title";
 import { isNotFoundError } from "@/utils/errors";
+import { formatDocumentTitle } from "@/utils/format";
 
 const route = useRoute();
 const router = useRouter();

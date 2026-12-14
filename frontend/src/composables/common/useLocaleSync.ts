@@ -8,7 +8,7 @@ import { bundlesFor, loadMessages } from "@/i18n/load-messages";
 import { PRIMEVUE_LOCALES } from "@/i18n/primevue-locales";
 import { useLocaleStore } from "@/stores/locale";
 import type { Locale } from "@/types/locale.types";
-import { formatDocumentTitle } from "@/utils/document-title";
+import { formatDocumentTitle } from "@/utils/format";
 import { logError } from "@/utils/logger";
 
 export function useLocaleSync(): void {

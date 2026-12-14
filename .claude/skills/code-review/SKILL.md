@@ -71,4 +71,4 @@ For each finding give `path:line`, what is wrong, why it matters here, and the f
 
 If nothing is wrong in a section, skip it — don't pad the report.
 
-**Done when:** every finding is cited and `npm run lint`, `npx tsc --noEmit` and `npm test` pass in `backend/`.
+**Done when:** every finding is cited. If code changed, the post-edit hook already runs lint and related tests; finish in `backend/` with `npx tsc --noEmit` and the full `npm test` (plus `npm run lint` after shell edits, moves or deletions, which the hook doesn't see).

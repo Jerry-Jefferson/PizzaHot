@@ -26,7 +26,7 @@ import {
   MAX_PERCENTAGE_DISCOUNT,
   PROMOCODE_CODE_MAX_LENGTH,
 } from "@/utils/constants/promocode.constants";
-import { toSingleDate } from "@/utils/date";
+import { toSingleDate } from "@/utils/format";
 import { startOfTomorrow } from "@/utils/promocode";
 
 interface PromocodeFormModalProps {

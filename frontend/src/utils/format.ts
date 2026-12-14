@@ -1,4 +1,6 @@
 import type { Locale } from "@/types/locale.types";
+import type { DatePickerValue } from "@/types/ui.types";
+import { APP_NAME } from "@/utils/constants/ui.constants";
 
 const INTL_LOCALES: Record<Locale, string> = { en: "en-US", de: "de-DE" };
 const CURRENCY = "USD";
@@ -156,4 +158,13 @@ export function formatMonthYear(value: string | Date, locale: Locale): string {
 
 export function shortId(uuid: string): string {
   return `#${uuid.slice(0, SHORT_ID_LENGTH)}`;
+}
+
+export function formatDocumentTitle(title?: string | null): string {
+  const trimmed = title?.trim();
+  return trimmed ? `${trimmed} · ${APP_NAME}` : APP_NAME;
+}
+
+export function toSingleDate(value: DatePickerValue): Date | null {
+  return value instanceof Date ? value : null;
 }

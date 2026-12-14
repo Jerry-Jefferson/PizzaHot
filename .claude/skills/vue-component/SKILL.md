@@ -94,7 +94,6 @@ Every user-facing string comes from `src/locales/{en,de}/<namespace>.json` (Engl
 ## Template & styling
 
 - Compose view → feature → base/PrimeVue. Duplicated markup means a missing component; vary layout with slots, not boolean-prop piles. Stable `:key` on `v-for` (never the index), no `v-if` with `v-for`. Use PrimeVue for controls, configured via props (`severity`, `size`, `text`, `invalid`) or `pt`.
-- Style with Tailwind + `tailwindcss-primeui` tokens only — no hard-coded colors, no `!important`, no `<style>` for what utilities do; dark mode via `dark:` (`.app-dark`):
-  `bg-primary` `text-primary-contrast` · `bg-surface-0 dark:bg-surface-900` · `text-color` `text-muted-color` · `bg-emphasis` `bg-highlight` · `border-surface` `rounded-border`.
+- Style with Tailwind + `tailwindcss-primeui` tokens only — no hard-coded colors, no `!important`, no `<style>` for what utilities do; dark mode via `dark:` (`.app-dark`): `bg-primary` `text-primary-contrast` · `bg-surface-0 dark:bg-surface-900` · `text-color` `text-muted-color` · `bg-emphasis` `bg-highlight` · `border-surface` `rounded-border`.
 
-**Done when:** `npm run lint:fix` and `npm run type-check` pass.
+**Done when:** `npm run type-check` and the full `npm test` pass. The post-edit hook already runs lint and related tests; add `npm run lint` after shell edits, moves or deletions, which the hook doesn't see.

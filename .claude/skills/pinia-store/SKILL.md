@@ -95,4 +95,4 @@ pizzasStore.fetchCatalogTotal().catch(logError("Menu catalog total load"));
 - **Polling:** `usePolling(action, () => (condition ? INTERVAL_MS : false), { immediate })` from `composables/common/usePolling.ts` — skips hidden tabs, stops when the component unmounts, and with `immediate: true` also polls once right away.
 - Destructure state/getters with `storeToRefs()` (plain destructuring loses reactivity); call actions on the store. Use stores in **views** and composables only; base/feature components stay dumb (props in, emits out).
 
-**Done when:** `npm run lint:fix`, `npm run type-check` and the store spec (`tests/unit/stores/<id>.spec.ts`, see `unit-testing`) pass.
+**Done when:** the store spec exists (`tests/unit/stores/<id>.spec.ts`, see `unit-testing`) and `npm run type-check` and the full `npm test` pass. The post-edit hook already runs lint and related tests; add `npm run lint` after shell edits, moves or deletions, which the hook doesn't see.

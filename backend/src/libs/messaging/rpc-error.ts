@@ -4,12 +4,12 @@ import {
   type ErrorCode,
   type ErrorParams,
 } from "../contracts/error-codes.constant.ts";
+import { isErrorCode } from "../contracts/error-codes.util.ts";
 import {
   codeForStatus,
   describeException,
   DomainException,
   INTERNAL_ERROR_MESSAGE,
-  isErrorCode,
 } from "../errors/index.ts";
 
 export interface RpcErrorPayload {

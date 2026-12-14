@@ -64,4 +64,4 @@ async onPizzaDeleted(@Payload() event: PizzaDeletedEvent, @Ctx() context: RmqCon
 - Emitter (`unit-testing`): `events.emit` is called with `EVENTS.x` and `expect.objectContaining(payload)` after success, and **not** called when the operation throws; a throwing `emit` doesn't fail the operation.
 - Consumer (`unit-testing`): use a fake `RmqContext` (`getChannelRef` → `{ ack, nack }`, `getMessage` → `{}`). Assert `ack` on success, `nack({}, false, false)` when the repository rejects, and that a repeated event leaves the same state.
 
-**Done when:** the constant and payload type are in `libs/contracts`, every emitter and consumer compiles against them, and `npm run lint`, `npx tsc --noEmit` and `npm test` pass in `backend/`.
+**Done when:** the constant and payload type are in `libs/contracts`, every emitter and consumer compiles against them, and `npx tsc --noEmit` and the full `npm test` pass in `backend/`. The post-edit hook already runs lint and related tests; add `npm run lint` after shell edits, moves or deletions, which the hook doesn't see.

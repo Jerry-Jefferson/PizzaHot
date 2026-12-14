@@ -12,9 +12,8 @@ import {
   type User,
 } from "@/types/user.types";
 import { getErrorStatus } from "@/utils/errors";
-import { getInitials } from "@/utils/initials";
 import { logError } from "@/utils/logger";
-import { getUserDisplayName } from "@/utils/user";
+import { getInitials, getUserDisplayName } from "@/utils/user";
 
 import { resetAllStores } from "./helpers/reset-stores";
 

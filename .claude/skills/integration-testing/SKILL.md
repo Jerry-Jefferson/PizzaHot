@@ -85,4 +85,4 @@ async function setup(path = "/cart") {
 - **Overlays** (`Dialog`, `Select`, `Toast`) teleport: query `document.body` and call `wrapper.unmount()` in `afterEach`. Debounce: `vi.useFakeTimers()`, restored in `afterEach`.
 - Query by role, label, text or `data-test`; never by PrimeVue `.p-*` classes.
 
-**Done when:** each new flow fails if any layer in it breaks, and `npm run test:e2e` (backend) or `npm test`, `npm run lint` and `npm run type-check` (frontend) pass.
+**Done when:** each new flow fails if any layer in it breaks, and `npx tsc --noEmit` + `npm run test:e2e` (backend) or `npm run type-check` + the full `npm test` (frontend) pass. The post-edit hook already runs lint and related tests; add `npm run lint` after shell edits, moves or deletions, which the hook doesn't see.

@@ -12,7 +12,7 @@ import { useFormat } from "@/composables/common/useFormat";
 import { useLoadState } from "@/composables/common/useLoadState";
 import { useAnalyticsStore } from "@/stores/analytics";
 import type { DatePickerValue } from "@/types/ui.types";
-import { toSingleDate } from "@/utils/date";
+import { toSingleDate } from "@/utils/format";
 import { logError } from "@/utils/logger";
 import { startOfMonth } from "@/utils/route-query";
 

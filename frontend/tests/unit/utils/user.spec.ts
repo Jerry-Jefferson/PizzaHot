@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { User } from "@/types/user.types";
-import { findOrderCustomer, getCustomerLabel, getFullName, getUserDisplayName } from "@/utils/user";
+import {
+  findOrderCustomer,
+  getCustomerLabel,
+  getFullName,
+  getInitials,
+  getUserDisplayName,
+} from "@/utils/user";
 
 import { createTestI18n } from "../helpers/i18n";
 
@@ -75,5 +81,17 @@ describe("findOrderCustomer", () => {
     ["a customer not looked up yet", "u3"],
   ])("returns undefined for %s", (_label, userId) => {
     expect(findOrderCustomer(customers, { userId })).toBeUndefined();
+  });
+});
+
+describe("getInitials", () => {
+  it.each([
+    [{ name: "mario", surname: "rossi", email: "m@x.io" }, "MR"],
+    [{ name: "Luigi", surname: null, email: "l@x.io" }, "L"],
+    [{ name: null, surname: "Verdi" }, "V"],
+    [{ name: "  ", surname: "", email: "anna@x.io" }, "A"],
+    [{}, "?"],
+  ])("returns %j → %s", (source, expected) => {
+    expect(getInitials(source)).toBe(expected);
   });
 });

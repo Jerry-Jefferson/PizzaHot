@@ -21,7 +21,7 @@ import { isLocale } from "@/utils/locale";
 
 type DateValue = string | Date;
 
-export interface LocaleFormatters {
+interface LocaleFormatters {
   locale: ComputedRef<Locale>;
   intlLocale: ComputedRef<string>;
   currencyAffix: ComputedRef<NumberAffix>;
