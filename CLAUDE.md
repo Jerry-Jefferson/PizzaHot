@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Monorepo with two independent npm projects — there is **no root `package.json`**, so every `npm`/`npx`/`docker compose` command must run from inside `backend/` or `frontend/`.
 
-- `backend/` — NestJS 11 microservices (ESM, RabbitMQ, PostgreSQL, MongoDB). Has its own `README.md` and `CLAUDE.md`.
-- `frontend/` — Vue 3 + Vite SPA. Has its own `README.md` and `CLAUDE.md`. Talks to the API gateway through the Vite dev proxy.
+- `backend/` — NestJS 11 microservices (ESM, RabbitMQ, PostgreSQL, MongoDB). Has its own `CLAUDE.md`; setup and launch for humans are in the root `README.md`.
+- `frontend/` — Vue 3 + Vite SPA. Has its own `CLAUDE.md`. Talks to the API gateway through the Vite dev proxy.
 - `.github/workflows/` — `ci.yml` is backend CI (triggers on `backend/**`), `frontend-ci.yml` is frontend CI (triggers on `frontend/**`). Steps are listed in each app's `CLAUDE.md`.
 - `.claude/` — after every Write/Edit, `hooks/post-edit-check.mjs` runs lint (with `--fix`) for whichever app the edited file is in (`backend/` or `frontend/`; other paths are skipped) plus only the unit tests that depend on that file (`jest --findRelatedTests` / `vitest related`; skipped for non-code files or when the runner isn't installed) and reports failures back with exit code 2. It doesn't see shell edits, moves or deletions and never runs the full suite, so finish every change with the app's type-check and full `npm test`, plus `npm run lint` after shell edits, moves or deletions. It is wired in `.claude/settings.json` via `$CLAUDE_PROJECT_DIR`, so it works from any working directory. Skills: `code-review`, `rpc-endpoint`, `domain-event` (backend); `vue-component`, `pinia-store` (frontend); `unit-testing`, `integration-testing` (both).
 - `.mcp.json` — read-only DB access for Claude to every service database; details in `backend/CLAUDE.md`.

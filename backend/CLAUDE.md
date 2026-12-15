@@ -28,7 +28,7 @@ npx nest start --watch --entryFile apps/<app>/main    # run one service in watch
 - `scripts/**/*.ts` run straight from source (`node --experimental-strip-types`) and are excluded in `tsconfig.build.json`; compiling them would move every app to `dist/src/apps/…` and break the Docker `CMD`.
 - Services read `.env` from the working directory (`ConfigModule.forRoot`), so run them from `backend/`. Copy `.env.example` first.
 - With RabbitMQ unreachable, services hang at startup **without printing anything** (`bufferLogs: true` holds logs until init completes). Start infra first.
-- Swagger is served at `http://localhost:3000/api-docs` (the README's `/api/docs` is wrong); REST routes are under the `/api` prefix.
+- Swagger is served at `http://localhost:3000/api-docs`; REST routes are under the `/api` prefix.
 
 ## CI
 

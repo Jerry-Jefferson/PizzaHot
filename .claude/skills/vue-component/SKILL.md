@@ -18,10 +18,10 @@ Builds a typed `<script setup>` view, component or composable that follows the p
 
 | Kind | Path | Example |
 |---|---|---|
-| View (route page, the "ViewModel") | `src/views/<Name>View.vue` | `PizzaMenuView.vue` |
+| View (route page, the "ViewModel") | `src/views/<Name>View.vue` | `MenuView.vue` |
 | Base component (app-agnostic, dumb) | `src/components/base/Base<Name>.vue` | `BaseCard.vue` |
 | Feature component (domain-shaped, dumb) | `src/components/<feature>/<Name>.vue` | `pizza/PizzaCard.vue` |
-| Composable / types | `src/composables/<domain>/use<Name>.ts`, `src/types/<domain>.types.ts` | `usePizzas.ts`, `pizza.types.ts` |
+| Composable / types | `src/composables/<domain>/use<Name>.ts`, `src/types/<domain>.types.ts` | `catalog/usePizzaForm.ts`, `pizza.types.ts` |
 
 - PascalCase, always multi-word. A few unexported types used by one component may stay in its `<script setup>`; the rest go in `src/types/`.
 - Only views touch the router, stores, composables and APIs; everything below receives props.
