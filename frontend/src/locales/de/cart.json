@@ -1,0 +1,42 @@
+{
+  "cart": {
+    "itemCount": "({count} Artikel) | ({count} Artikel)",
+    "title": "Dein Warenkorb",
+    "clear": "Warenkorb leeren",
+    "clearConfirm": {
+      "title": "Warenkorb leeren?",
+      "message": "Alle Pizzen werden aus deinem Warenkorb entfernt.",
+      "error": "Der Warenkorb konnte nicht geleert werden"
+    },
+    "loadError": {
+      "title": "Dein Warenkorb konnte nicht geladen werden"
+    },
+    "proceedToCheckout": "Zur Kasse",
+    "continueShopping": "Weiter einkaufen",
+    "addError": "Konnte nicht zum Warenkorb hinzugefügt werden",
+    "updateQuantityError": "Die Menge konnte nicht aktualisiert werden",
+    "removeItemError": "Die Pizza konnte nicht entfernt werden",
+    "empty": {
+      "title": "Dein Warenkorb ist leer",
+      "description": "Stöbere in unserer Speisekarte und füge deiner Bestellung ein paar leckere Pizzen hinzu.",
+      "browseMenu": "Zur Speisekarte"
+    },
+    "item": {
+      "unavailable": "Diese Pizza ist nicht mehr verfügbar",
+      "remove": "{name} entfernen",
+      "removeUnavailable": "Nicht verfügbare Pizza entfernen",
+      "quantityOf": "Menge von {name}"
+    },
+    "summary": {
+      "title": "Bestellübersicht",
+      "discountWithCode": "Rabatt ({code})"
+    },
+    "promo": {
+      "label": "Aktionscode",
+      "placeholder": "Code eingeben",
+      "change": "Ändern",
+      "invalid": "Ungültiger oder abgelaufener Aktionscode.",
+      "removeError": "Der Aktionscode konnte nicht entfernt werden"
+    }
+  }
+}

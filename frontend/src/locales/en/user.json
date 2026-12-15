@@ -1,0 +1,11 @@
+{
+  "user": {
+    "deleted": "Deleted user",
+    "unknown": "Unknown customer",
+    "administrator": "Administrator",
+    "emailHint": {
+      "customer": "Email cannot be changed",
+      "admin": "Contact technical support to change the admin email."
+    }
+  }
+}

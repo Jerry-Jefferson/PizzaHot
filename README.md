@@ -1,252 +1,124 @@
-# 🍕 PizzaHot — Enterprise Microservices Monorepo
+# 🍕 PizzaHot
 
-[![NestJS](https://img.shields.io/badge/NestJS-v11-E0234E?style=flat-square&logo=nestjs)](https://nestjs.com/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
-[![RabbitMQ](https://img.shields.io/badge/RabbitMQ-4.0-FF6600?style=flat-square&logo=rabbitmq)](https://www.rabbitmq.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat-square&logo=postgresql)](https://www.postgresql.org/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Latest-47A248?style=flat-square&logo=mongodb)](https://www.mongodb.com/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker)](https://www.docker.com/)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+A pizza ordering platform. Customers browse the menu, fill a cart, apply promo codes, place orders and follow their status. Admins manage pizzas, ingredients, orders, promo codes and users, and see sales analytics. The UI is available in English and German.
 
-**PizzaHot** is an enterprise-grade, high-performance NestJS microservices platform designed for modern pizza ordering and delivery operations. Built with ES Modules (ESM), RabbitMQ messaging, PostgreSQL, MongoDB, and Docker containerization, it demonstrates decoupled microservice architecture, shared monorepo libraries, domain-driven contracts, and comprehensive unit testing.
+The project is a monorepo with two independent npm projects:
 
----
+| Folder | What it is |
+|---|---|
+| `backend/` | NestJS 11 microservices (native ESM) talking over RabbitMQ, with PostgreSQL, MongoDB and S3-compatible storage |
+| `frontend/` | Vue 3 + Vite single-page app (PrimeVue, Tailwind CSS, Pinia, vue-i18n) |
 
-## 📑 Table of Contents
+There is no root `package.json`: run every `npm` and `docker compose` command from inside `backend/` or `frontend/`.
 
-- [Features](#-features)
-- [Tech Stack](#-tech-stack)
-- [Getting Started](#-getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Environment Configuration](#environment-configuration)
-  - [Running with Docker Compose](#running-with-docker-compose)
-  - [Local Development Setup](#local-development-setup)
-- [Microservices Breakdown](#-microservices-breakdown)
-- [Shared Libraries](#-shared-libraries)
-- [Scripts & Commands](#-scripts--commands)
-- [Testing & Quality Assurance](#-testing--quality-assurance)
-- [API Documentation](#-api-documentation)
+## Architecture
 
----
+```
+Browser ──► Vite dev server :5173 ──/api, /uploads──► api-gateway :3000 ──RabbitMQ──► services
+                                                                             │
+                                                   PostgreSQL · MongoDB · SeaweedFS (S3) · MailHog
+```
 
-## ✨ Features
+The gateway is the only HTTP entry point: it checks auth, validates input and forwards each request as an RPC call. Services never call each other over HTTP; they use RabbitMQ request/response calls and broadcast domain events (e.g. `order.status_changed`) on a topic exchange.
 
-- 🔐 **Identity & Access Management**: Secure JWT authentication, user registration with email verification, role-based access control (RBAC), and password reset workflows.
-- 🍕 **Dynamic Product Catalog**: Manage pizzas, customizable crusts, sizes, ingredients, categories, and product image uploads.
-- 🛒 **Real-Time Shopping Cart**: Customer cart management, ingredient add-ons, dynamic price recalculation, and stock validation.
-- 📦 **Order Lifecycle & Dispatch**: Order placement, status tracking (`PENDING`, `IN_PROGRESS`, `DELIVERED`, `CANCELLED`), delivery details, and price verification.
-- 🎟️ **Promocode & Discount Engine**: Percentage and flat-rate discount codes, usage limits, date validation, and minimum order requirements.
-- 📊 **Analytics & Reporting**: Sales metrics calculation, order volume tracking, popular pizza statistics, and revenue aggregated reports.
-- ✉️ **Notification Service**: Asynchronous transactional email dispatch (welcome emails, order confirmations, password reset tokens) powered by Nodemailer.
-- 📜 **Centralized Audit Logging**: Asynchronous audit logging and system error tracking stored in MongoDB.
-- 🛡️ **API Gateway**: Unified HTTP REST entrypoint featuring Swagger documentation, request rate limiting, authentication guards, and file upload routing.
+| Service | Responsibility | Storage |
+|---|---|---|
+| `api-gateway` | REST API, JWT auth and permissions, rate limiting, validation, uploads, Swagger | — |
+| `identity-service` | Sign-up, sign-in, email verification, profiles, avatars, roles | PostgreSQL |
+| `catalog-service` | Pizzas, ingredients, images; seeds a demo menu on start | PostgreSQL |
+| `cart-service` | Carts and price totals | PostgreSQL |
+| `order-service` | Order placement and status lifecycle | PostgreSQL |
+| `promocode-service` | Promo codes and their redemptions | PostgreSQL |
+| `analytics-service` | Sales and order statistics for the admin dashboard | PostgreSQL |
+| `notification-service` | Transactional emails (English/German) | — (SMTP) |
+| `log-service` | Collects logs from every service | MongoDB |
 
----
+All PostgreSQL services share one database, with one schema per service. Shared code (contracts, auth, messaging, validation, pagination, uploads…) lives in `backend/src/libs/`.
 
-## 🛠️ Tech Stack
-
-- **Core Framework**: [NestJS v11](https://nestjs.com/) (Node.js ESM)
-- **Language**: [TypeScript 5.7](https://www.typescriptlang.org/)
-- **Messaging Broker**: [RabbitMQ 4.0](https://www.rabbitmq.com/) (AMQP RPC & Event Pub/Sub)
-- **Relational Storage**: [PostgreSQL 17](https://www.postgresql.org/) via [TypeORM](https://typeorm.io/)
-- **Document Storage**: [MongoDB](https://www.mongodb.com/) via [Mongoose](https://mongoosejs.com/)
-- **Mail Server**: [Mailhog](https://github.com/mailhog/MailHog) (Dev SMTP mock & UI)
-- **Documentation**: [Swagger / OpenAPI 3.0](https://swagger.io/)
-- **Containerization**: Docker & Docker Compose
-- **Testing**: [Jest 30](https://jestjs.io/) with Native ESM support (`ts-jest`)
-
----
-
-## 🚀 Getting Started
+## Getting started
 
 ### Prerequisites
 
-Ensure you have the following installed on your local machine:
-- **Node.js**: v20.x or higher
-- **npm**: v10.x or higher
-- **Docker & Docker Compose**: Latest version
+- **Docker** with Docker Compose v2
+- **Node.js** `^22.18.0` or `>=24.12.0`, with npm
 
----
-
-### Environment Configuration
-
-1. Copy the example environment file:
-   ```bash
-   cp .env.example .env
-   ```
-
-2. Adjust default settings in `.env` if necessary:
-   ```env
-   PORT=3000
-   NODE_ENV=development
-
-   # Postgres Database
-   POSTGRES_HOST=localhost
-   POSTGRES_PORT=5432
-   POSTGRES_USER=user_name
-   POSTGRES_PASSWORD=password
-   POSTGRES_DB=db_name
-
-   # RabbitMQ
-   RABBITMQ_USER=guest
-   RABBITMQ_PASSWORD=guest
-   RABBITMQ_PORT=5672
-   RABBITMQ_MANAGEMENT_PORT=15672
-   RABBITMQ_URL=amqp://guest:guest@localhost:5672
-
-   # MongoDB
-   MONGO_HOST=localhost
-   MONGO_PORT=27018
-   MONGO_INITDB_ROOT_USERNAME=user_name
-   MONGO_INITDB_ROOT_PASSWORD=password
-   MONGO_INITDB_DATABASE=db_name
-
-   # JWT Security
-   JWT_SECRET=your-secret-key
-   JWT_EXPIRATION=1d
-
-   # SMTP / Email Setup
-   SMTP_HOST=localhost
-   SMTP_PORT=1025
-   SMTP_FROM=no-reply@pizzahot.local
-   ```
-
----
-
-### Running with Docker Compose
-
-Spin up the full infrastructure stack (Databases, RabbitMQ, Mailhog, and all Microservices):
+### 1. Start the backend
 
 ```bash
-docker-compose up --build -d
+cd backend
+cp .env.example .env
 ```
 
-Check the status of running containers:
+In `.env`, set at least `ADMIN_EMAIL` and `ADMIN_PASSWORD` (the admin account) and `FRONTEND_URL=http://localhost:5173` (so links in emails open the dev UI). The other defaults work for local use.
 
 ```bash
-docker-compose ps
+docker compose up --build -d                                                    # infrastructure + all 9 services
+docker compose exec identity-service node dist/apps/identity-service/migrate.js # migrations, creates the admin
 ```
 
-To stop all services:
+Swagger at http://localhost:3000/api-docs confirms the gateway is up.
+
+### 2. Start the frontend
 
 ```bash
-docker-compose down -v
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
 ```
 
----
+Vite proxies `/api` and `/uploads` to the gateway on port 3000, so the auth cookie stays same-origin. To point at another API host, set `VITE_API_BASE_URL`.
 
-### Local Development Setup
+### 3. Sign in
 
-If you prefer running databases in Docker while developing microservices locally:
+- **Admin:** the `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`; admins land on `/admin`.
+- **Customer:** sign up at `/sign-up`, then open the verification email in MailHog (http://localhost:8025).
 
-1. **Start infrastructure services only**:
-   ```bash
-   docker-compose up -d pgdb mongodb rabbitmq mailhog
-   ```
+### Running services outside Docker
 
-2. **Install node dependencies**:
-   ```bash
-   npm install
-   ```
-
-3. **Run database migrations** (Identity Service):
-   ```bash
-   npm run migration:run
-   ```
-
-4. **Build the applications**:
-   ```bash
-   npm run build
-   ```
-
----
-
-## 🧩 Microservices Breakdown
-
-| Service Name | Description | Database / Transport | Key Responsibilities |
-|---|---|---|---|
-| `api-gateway` | HTTP Gateway | Express / RMQ RPC | REST APIs, Auth Guards, Rate Limiting, File Uploads, Swagger |
-| `identity-service` | User & Auth | PostgreSQL (TypeORM) | Authentication, Registrations, Password Resets, User Roles |
-| `catalog-service` | Catalog Management | PostgreSQL (TypeORM) | Pizzas, Crusts, Sizes, Ingredients, Stock levels |
-| `cart-service` | Cart Management | PostgreSQL (TypeORM) | Active carts, custom pizza toppings, price totals |
-| `order-service` | Order Processing | PostgreSQL (TypeORM) | Order creation, status updates, delivery information |
-| `promocode-service` | Discounts | PostgreSQL (TypeORM) | Promo code validation, discount application |
-| `analytics-service` | Business Intelligence | PostgreSQL (TypeORM) | Order aggregations, revenue metrics, sales reports |
-| `notification-service` | Email Dispatcher | Mailhog / Nodemailer | Transactional emails (Welcome, Password Reset, Order Status) |
-| `log-service` | Audit Logging | MongoDB (Mongoose) | System audit trails, exception logging |
-
----
-
-## 📚 Shared Libraries
-
-The platform relies on modular shared libraries located in `src/libs/`:
-
-- **`libs/contracts`**: Single source of truth for microservice communication. Contains message patterns (`RABBITMQ_PATTERNS`), request/response DTOs, and event payloads.
-- **`libs/auth`**: Reusable JwtAuthGuard, RolesGuard, `@Roles()` decorator, and `@CurrentUser()` context provider.
-- **`libs/database`**: Centralized TypeORM connection options for PostgreSQL and Mongoose connection helpers for MongoDB.
-- **`libs/messaging`**: High-level wrapper for NestJS RMQ ClientProxy and Custom RabbitMQ Exception Filters.
-- **`libs/price-calculation`**: Domain utility ensuring consistent price calculations across Cart, Catalog, and Order services.
-- **`libs/swagger`**: Unified OpenAPI documentation setup helper for NestJS REST controllers.
-
----
-
-## 📜 Scripts & Commands
-
-All standard commands are defined in `package.json`:
+For backend development, run only the infrastructure in Docker and the service you work on with Node:
 
 ```bash
-# Build all applications
-npm run build
-
-# Code Quality & Formatting
-npm run lint         # Run ESLint with auto-fix
-npm run format       # Run Prettier on src/ and test/
-
-# Database Migrations (Identity Service)
-npm run migration:run     # Run pending TypeORM migrations
-npm run migration:revert  # Revert last migration
-
-# Unit Testing (Native ESM Mode)
-npm test                  # Run all unit tests
-npm run test:watch        # Run tests in watch mode
-npm run test:cov          # Generate code coverage report
-
-# End-to-End Testing
-npm run test:e2e          # Run E2E test suite
+cd backend
+docker compose up -d pgdb mongodb rabbitmq mailhog seaweedfs
+npm install
+npm run build && npm run migration:run                    # migrations run from dist/
+npx nest start --watch --entryFile apps/<app>/main        # e.g. apps/api-gateway/main
 ```
 
----
+Services read `.env` from the current directory, so start them from `backend/`. If RabbitMQ is unreachable, a service hangs at startup without printing anything.
 
-## 🧪 Testing & Quality Assurance
+## Local URLs
 
-The project enforces high test coverage standards across all service layers:
+| What | Where |
+|---|---|
+| Web app (dev) | http://localhost:5173 |
+| REST API / Swagger | http://localhost:3000/api · http://localhost:3000/api-docs |
+| MailHog (outgoing emails) | http://localhost:8025 |
+| RabbitMQ management | http://localhost:15672 (`guest` / `guest`) |
+| SeaweedFS bucket browser | http://localhost:8888/buckets/pizzahot-media/ |
+| PostgreSQL · MongoDB | `localhost:5432` · `localhost:27018` |
 
-- **ESM Test Runner**: Tests run using `--experimental-vm-modules` to support native Node.js ES Modules.
-- **Coverage Thresholds**:
-  - **Statements**: ≥ 90%
-  - **Branches**: ≥ 73%
-  - **Functions**: ≥ 85%
-  - **Lines**: ≥ 90%
+## Everyday commands
 
-To generate and view the coverage report:
-```bash
-npm run test:cov
-```
+| | `backend/` | `frontend/` |
+|---|---|---|
+| Lint | `npm run lint` | `npm run lint` / `npm run lint:fix` |
+| Type-check | `npx tsc --noEmit` | `npm run type-check` |
+| Unit tests | `npm test` (always via npm: native ESM needs its flags) | `npm test` |
+| Coverage | `npm run test:cov` | `npm run test:cov` |
+| Integration tests | `npm run test:e2e` | part of `npm test` (`tests/unit/views`) |
+| Build | `npm run build` | `npm run build` |
 
----
+Other backend scripts: `npm run migration:revert` (undo the last identity migration) and `npm run media:sync -- --dry-run` (copy files from a local `uploads/` folder into the bucket; drop `--dry-run` to copy).
 
-## 🌐 API Documentation & Port Reference
+Stop the stack with `docker compose down`; add `-v` only if you also want to **delete all data** (databases, bucket, queues).
 
-When the services are up and running, access the web portals below:
+## Quality and CI
 
-- **REST API & Swagger Documentation**: [http://localhost:3000/api/docs](http://localhost:3000/api/docs)
-- **RabbitMQ Management Dashboard**: [http://localhost:15672](http://localhost:15672) *(Credentials: `guest` / `guest`)*
-- **Mailhog Web UI (Emails)**: [http://localhost:8025](http://localhost:8025)
-- **PostgreSQL Database**: `localhost:5432`
-- **MongoDB Database**: `localhost:27018`
+- GitHub Actions run on pushes and pull requests to `master`: `.github/workflows/ci.yml` for `backend/**` (lint, type-check, build, unit tests with coverage, e2e) and `frontend-ci.yml` for `frontend/**` (lint, type-check, tests, build).
+- Backend coverage thresholds: 90% statements and lines, 85% functions, 73% branches.
+- Both projects share one Prettier style: double quotes, semicolons, width 100.
 
----
+## Working with Claude Code
 
-## 📄 License
-
-This project is licensed under the [MIT License](LICENSE).
+`CLAUDE.md` (root, `backend/`, `frontend/`) holds the architecture notes and conventions. `.claude/skills/` has task guides (new endpoints, domain events, components, stores, tests, code review), and a post-edit hook runs lint and related tests after every change. `.mcp.json` gives read-only access to the local databases.

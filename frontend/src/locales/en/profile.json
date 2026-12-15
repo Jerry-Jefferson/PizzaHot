@@ -1,0 +1,57 @@
+{
+  "profile": {
+    "title": "My Profile",
+    "fallbackName": "Your profile",
+    "personalInfo": {
+      "title": "Personal information",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "gender": "Gender",
+      "genderNotSpecified": "Not specified",
+      "email": "Email",
+      "updated": "Profile updated"
+    },
+    "summary": {
+      "title": "Account summary",
+      "totalOrders": "Total orders",
+      "memberSince": "Member since"
+    },
+    "password": {
+      "title": "Change password",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "submit": "Update password",
+      "updated": "Password updated"
+    },
+    "dangerZone": {
+      "title": "Danger zone",
+      "description": "Permanently delete your account. This action cannot be undone.",
+      "delete": "Delete my account"
+    },
+    "deleteAccount": {
+      "title": "Delete account?",
+      "message": "This will permanently delete your account and sign you out. This action cannot be undone.",
+      "confirm": "Delete account",
+      "error": "Couldn't delete your account",
+      "success": "Account deleted",
+      "successDetail": "We're sorry to see you go"
+    },
+    "avatar": {
+      "editLabel": "Upload or change profile photo",
+      "change": "Change photo",
+      "title": "Update profile photo",
+      "description": "Choose a photo, adjust the circular crop, and save.",
+      "previewAlt": "Profile photo preview",
+      "zoom": "Zoom profile photo",
+      "choose": "Choose photo",
+      "dropHint": "or drag and drop",
+      "save": "Save photo",
+      "updated": "Profile photo updated",
+      "removed": "Profile photo removed",
+      "uploadFailed": "Couldn't update your photo",
+      "removeFailed": "Couldn't remove your photo",
+      "processFailed": "We couldn't read this image. Try another file."
+    }
+  }
+}

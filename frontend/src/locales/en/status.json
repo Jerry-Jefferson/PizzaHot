@@ -1,0 +1,58 @@
+{
+  "status": {
+    "order": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "delivering": "Out for delivery",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "progress": {
+      "confirmed": "Confirmed",
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "outForDelivery": "Out for delivery",
+      "delivered": "Delivered",
+      "readyForPickup": "Ready for pickup",
+      "pickedUp": "Picked up"
+    },
+    "action": {
+      "confirm": "Mark as confirmed",
+      "prepare": "Mark as preparing",
+      "ready": "Mark as ready",
+      "deliver": "Mark as delivering",
+      "complete": "Mark as delivered",
+      "cancel": "Mark as cancelled",
+      "readyForPickup": "Mark as ready for pickup",
+      "pickedUp": "Mark as picked up"
+    },
+    "payment": {
+      "cardOnline": "Card online",
+      "cardOnDelivery": "Card on delivery",
+      "cash": "Cash"
+    },
+    "delivery": {
+      "delivery": "Delivery",
+      "pickup": "Pickup"
+    },
+    "promocode": {
+      "active": "Active",
+      "expired": "Expired",
+      "inactive": "Inactive"
+    },
+    "discountMode": {
+      "percentage": "Percentage (%)",
+      "fixedAmount": "Fixed amount ($)"
+    },
+    "gender": {
+      "male": "Male",
+      "female": "Female"
+    },
+    "role": {
+      "admin": "Admin",
+      "customer": "Customer"
+    }
+  }
+}

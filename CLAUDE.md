@@ -1,215 +1,27 @@
-﻿# PizzaHot — Project Guide for AI Assistants
+# CLAUDE.md
 
-## Project Overview
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**PizzaHot** is a NestJS-based **microservices monorepo** (NestJS monorepo mode) for a pizza ordering platform. All services share a single codebase, are built from a common Dockerfile, and communicate exclusively via **RabbitMQ** (RPC + events). There is no direct HTTP communication between services.
+## Repository layout
 
----
+Monorepo with two independent npm projects — there is **no root `package.json`**, so every `npm`/`npx`/`docker compose` command must run from inside `backend/` or `frontend/`.
 
-## Architecture
+- `backend/` — NestJS 11 microservices (ESM, RabbitMQ, PostgreSQL, MongoDB). Has its own `CLAUDE.md`; setup and launch for humans are in the root `README.md`.
+- `frontend/` — Vue 3 + Vite SPA. Has its own `CLAUDE.md`. Talks to the API gateway through the Vite dev proxy.
+- `.github/workflows/` — `ci.yml` is backend CI (triggers on `backend/**`), `frontend-ci.yml` is frontend CI (triggers on `frontend/**`). Steps are listed in each app's `CLAUDE.md`.
+- `.claude/` — after every Write/Edit, `hooks/post-edit-check.mjs` runs lint (with `--fix`) for whichever app the edited file is in (`backend/` or `frontend/`; other paths are skipped) plus only the unit tests that depend on that file (`jest --findRelatedTests` / `vitest related`; skipped for non-code files or when the runner isn't installed) and reports failures back with exit code 2. It doesn't see shell edits, moves or deletions and never runs the full suite, so finish every change with the app's type-check and full `npm test`, plus `npm run lint` after shell edits, moves or deletions. It is wired in `.claude/settings.json` via `$CLAUDE_PROJECT_DIR`, so it works from any working directory. Skills: `code-review`, `rpc-endpoint`, `domain-event` (backend); `vue-component`, `pinia-store` (frontend); `unit-testing`, `integration-testing` (both).
+- `.mcp.json` — read-only DB access for Claude to every service database; details in `backend/CLAUDE.md`.
 
-```
-src/
-├── apps/                   # Individual microservices (each has its own main.ts)
-│   ├── api-gateway         # Single public HTTP entry point (port 3000)
-│   ├── identity-service    # Auth + user management (PostgreSQL + TypeORM)
-│   ├── catalog-service     # Pizzas & ingredients (PostgreSQL + TypeORM)
-│   ├── cart-service        # Shopping cart (PostgreSQL + TypeORM)
-│   ├── order-service       # Orders + status workflow (PostgreSQL + TypeORM)
-│   ├── promocode-service   # Promo codes (PostgreSQL + TypeORM)
-│   ├── analytics-service   # Reports & stats (PostgreSQL + TypeORM)
-│   ├── notification-service # Email via nodemailer/mailhog (no DB)
-│   └── log-service         # Structured logging (MongoDB + Mongoose)
-└── libs/                   # Shared libraries imported by all apps
-    ├── auth                # JWT guard + permissions guard
-    ├── contracts           # Shared RPC patterns, event names, TypeScript interfaces
-    ├── database            # TypeORM + Mongoose config helpers
-    ├── logging             # RmqLoggerService, HttpLoggingInterceptor, CriticalErrorFilter
-    ├── messaging           # MessagingModule — wraps ClientsModule for RabbitMQ
-    ├── mocks               # Jest mocks shared across tests
-    ├── pagination          # Shared pagination DTOs/utilities
-    ├── price-calculation   # Discount/price calculation logic
-    ├── swagger             # Swagger decorator helpers
-    ├── upload              # Multer file upload helpers
-    └── validation          # Zod-based validation pipe
-```
+Both projects share one Prettier style: double quotes, semicolons, width 100 (`frontend/.prettierrc` mirrors `backend/.prettierrc`).
 
-### Communication Flow
+## Code Comments
 
-```
-HTTP Client → api-gateway (REST) → RabbitMQ (RPC/events) → Microservices
-```
+- **Do not write code comments** (in either English or Russian) if the code is self-explanatory.
+- Code must be self-documenting: use clear and descriptive names for variables, functions, and components.
+- Exception: complex algorithms, business logic with non-obvious constraints, or bug workarounds where explanations are strictly necessary.
 
-- The **api-gateway** exposes all REST endpoints and proxies calls to downstream services via RabbitMQ RPC.
-- Services emit **fire-and-forget events** for cross-cutting concerns (notifications, analytics, logging).
-- All message patterns and event names are defined in `src/libs/contracts/patterns.constant.ts`.
+## Promises
 
----
-
-## Tech Stack
-
-| Concern | Technology |
-|---|---|
-| Runtime | Node.js 22, TypeScript 5, ESM |
-| Framework | NestJS 11 |
-| HTTP transport | `@nestjs/platform-express` |
-| Messaging | RabbitMQ via `@nestjs/microservices` + `amqp-connection-manager` |
-| Primary DB | PostgreSQL 17 (via TypeORM 0.3) |
-| Secondary DB | MongoDB (via Mongoose 9, log-service only) |
-| Auth | JWT (`@nestjs/jwt`), HTTP-only cookie |
-| Validation | Zod 4 (custom `ZodValidationPipe`) |
-| Hashing | bcrypt |
-| Email | nodemailer (MailHog in dev) |
-| API docs | Swagger (`@nestjs/swagger`) at `/api-docs` |
-| Rate limiting | `@nestjs/throttler` (100 req / 60 s per IP) |
-| Testing | Jest 30 + ts-jest + Supertest |
-| Containerisation | Docker + Docker Compose |
-| Linting/Formatting | ESLint 9 + Prettier 3 |
-
----
-
-## Key Commands
-
-```bash
-# Development — run a specific app locally
-nest start api-gateway --watch
-nest start identity-service --watch
-# (replace with any app name from src/apps/)
-
-# Build all apps for production
-npm run build
-
-# Run all tests
-npm test
-
-# Run tests with coverage
-npm run test:cov
-
-# Run e2e tests
-npm run test:e2e
-
-# Lint & fix
-npm run lint
-
-# Format
-npm run format
-
-# Database migrations (identity-service)
-npm run migration:run
-npm run migration:revert
-
-# Docker — start the full stack
-docker compose up --build
-
-# Docker — start infrastructure only (for local dev)
-docker compose up rabbitmq pgdb mongodb mailhog
-```
-
----
-
-## Environment Variables
-
-Copy `.env.example` → `.env` and fill in values. Key variables:
-
-| Variable | Description |
-|---|---|
-| `PORT` | Gateway HTTP port (default `3000`) |
-| `NODE_ENV` | `development` / `production` |
-| `POSTGRES_*` | PostgreSQL credentials & DB name |
-| `MONGO_*` | MongoDB credentials & DB name |
-| `RABBITMQ_URL` | Full AMQP URL (e.g. `amqp://guest:guest@localhost:5672`) |
-| `RPC_TIMEOUT_MS` | Gateway → service RPC timeout in ms (default `10000`) |
-| `JWT_SECRET` | JWT signing secret |
-| `JWT_EXPIRATION` | JWT expiry string (e.g. `1d`) |
-| `SMTP_*` | Nodemailer SMTP config (MailHog defaults work locally) |
-| `FRONTEND_URL` / `BACKEND_URL` | Used in email templates |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Seeded admin user credentials |
-
----
-
-## Coding Conventions
-
-### TypeScript / ESM
-- The project uses **native ESM** (`"type": "module"` in `package.json`). All imports must include the `.ts` extension (e.g. `import { Foo } from './foo.ts'`).
-- Avoid `require()`. Use ESM `import/export` everywhere.
-
-### NestJS Patterns
-- **Modules** follow NestJS DI conventions. Always register providers, not instantiate manually.
-- **Controllers** in `api-gateway` act as thin proxies — they validate input and forward to a *Client* service (`*.client.ts`).
-- **Client files** (`src/apps/api-gateway/clients/*.client.ts`) wrap RabbitMQ `send()` / `emit()` calls and handle timeouts.
-- **Domain logic** belongs inside the respective microservice, never in the gateway.
-- Guard application order matters: `ThrottlerGuard` → `JwtAuthGuard` → `PermissionsGuard`.
-
-### Validation
-- Use `ZodValidationPipe` from `libs/validation` for request DTOs. Define schemas with Zod 4.
-- DTOs are located inside each app's feature folder (e.g. `src/apps/catalog-service/pizzas/dto/`).
-
-### Contracts Library (`src/libs/contracts`)
-- **Never hardcode message patterns as strings.** Always use constants from `patterns.constant.ts`:
-  ```ts
-  import { RPC, EVENTS } from '../../libs/contracts/index.ts';
-  // RPC.catalog.pizzaList, EVENTS.orderCreated, etc.
-  ```
-- **Event payload interfaces** live in `events.types.ts`. Add new ones there.
-
-### Database
-- **PostgreSQL services** define a `data-source.ts` (TypeORM DataSource) and a `migrations/` folder.
-- Run migrations with `npm run migration:run` (builds first, then runs `dist/apps/identity-service/migrate.js`).
-- **MongoDB** is used exclusively by `log-service` via Mongoose schemas.
-
-### Logging
-- Use `RmqLoggerService` (implements NestJS `LoggerService`) — it forwards logs to `log-service` via RabbitMQ events.
-- The gateway bootstraps the logger via `app.useLogger(app.get(RmqLoggerService))`.
-- Critical errors are captured by `CriticalErrorFilter` and emitted as `EVENTS.criticalError` events.
-
-### File Uploads
-- Multer is configured in `libs/upload`. Uploaded files go to `./uploads/` and are served statically at `/uploads/*` by the gateway.
-
-### Testing
-- Unit tests live alongside source files as `*.spec.ts`.
-- E2E tests live in `test/` and use a separate `jest-e2e.json` config.
-- Coverage thresholds: **90% statements, 85% functions, 90% lines, 73% branches**.
-- Shared mocks are in `src/libs/mocks/`.
-
----
-
-## Adding a New Feature (Checklist)
-
-1. **Define message patterns** in `src/libs/contracts/patterns.constant.ts` (RPC or EVENTS).
-2. **Add payload interfaces** to `src/libs/contracts/events.types.ts` if needed.
-3. **Implement in the owning microservice**: entity → repository → service → controller handler.
-4. **Expose via gateway**: add a method to the relevant `*.client.ts`, then call it from the relevant `controllers/*.controller.ts`.
-5. **Add Swagger decorators** using helpers from `libs/swagger`.
-6. **Write unit tests** (`*.spec.ts`) and maintain coverage thresholds.
-
----
-
-## Docker Compose Services
-
-| Container | Image / App | Ports |
-|---|---|---|
-| `pizzahot-rabbitmq` | `rabbitmq:4-management-alpine` | `5672`, `15672` (management UI) |
-| `pizzahot-pgdb` | `postgres:17` | `5432` |
-| `pizzahot-mongodb` | `mongo:latest` | `27018` |
-| `pizzahot-mailhog` | `mailhog/mailhog` | `1025` (SMTP), `8025` (Web UI) |
-| `pizzahot-gateway` | `api-gateway` build | `3000` |
-| `pizzahot-identity` | `identity-service` build | — |
-| `pizzahot-catalog` | `catalog-service` build | — |
-| `pizzahot-cart` | `cart-service` build | — |
-| `pizzahot-order` | `order-service` build | — |
-| `pizzahot-promocode` | `promocode-service` build | — |
-| `pizzahot-analytics` | `analytics-service` build | — |
-| `pizzahot-notification` | `notification-service` build | — |
-| `pizzahot-log` | `log-service` build | — |
-
-All app containers are built from a single **multi-stage Dockerfile** parameterised by the `APP_NAME` build arg.
-
----
-
-## Useful URLs (local dev)
-
-| URL | Description |
-|---|---|
-| `http://localhost:3000/api-docs` | Swagger UI |
-| `http://localhost:15672` | RabbitMQ Management UI |
-| `http://localhost:8025` | MailHog web interface |
+- **Never use the `void` operator to discard a function call's result** (e.g. `void store.fetchX()`, `void tick()`). It silences `no-floating-promises` without handling the rejection.
+- Fire-and-forget calls attach explicit error handling instead: `.catch(logError("<context>"))` in the frontend (`src/utils/logger.ts`); in the backend, catch and log through the service's logger.
+- In tests, keep the pending promise in a variable, settle it, and `await` it before the test ends.

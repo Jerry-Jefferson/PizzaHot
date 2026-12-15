@@ -1,0 +1,57 @@
+{
+  "profile": {
+    "title": "Mein Profil",
+    "fallbackName": "Dein Profil",
+    "personalInfo": {
+      "title": "Persönliche Daten",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "gender": "Geschlecht",
+      "genderNotSpecified": "Keine Angabe",
+      "email": "E-Mail",
+      "updated": "Profil aktualisiert"
+    },
+    "summary": {
+      "title": "Kontoübersicht",
+      "totalOrders": "Bestellungen insgesamt",
+      "memberSince": "Mitglied seit"
+    },
+    "password": {
+      "title": "Passwort ändern",
+      "current": "Aktuelles Passwort",
+      "new": "Neues Passwort",
+      "confirm": "Neues Passwort bestätigen",
+      "submit": "Passwort aktualisieren",
+      "updated": "Passwort aktualisiert"
+    },
+    "dangerZone": {
+      "title": "Gefahrenbereich",
+      "description": "Lösche dein Konto dauerhaft. Das kann nicht rückgängig gemacht werden.",
+      "delete": "Mein Konto löschen"
+    },
+    "deleteAccount": {
+      "title": "Konto löschen?",
+      "message": "Dein Konto wird dauerhaft gelöscht und du wirst abgemeldet. Das kann nicht rückgängig gemacht werden.",
+      "confirm": "Konto löschen",
+      "error": "Dein Konto konnte nicht gelöscht werden",
+      "success": "Konto gelöscht",
+      "successDetail": "Schade, dass du gehst"
+    },
+    "avatar": {
+      "editLabel": "Profilfoto hochladen oder ändern",
+      "change": "Foto ändern",
+      "title": "Profilfoto aktualisieren",
+      "description": "Wähle ein Foto, passe den runden Ausschnitt an und speichere.",
+      "previewAlt": "Vorschau des Profilfotos",
+      "zoom": "Profilfoto zoomen",
+      "choose": "Foto auswählen",
+      "dropHint": "oder per Drag & Drop",
+      "save": "Foto speichern",
+      "updated": "Profilfoto aktualisiert",
+      "removed": "Profilfoto entfernt",
+      "uploadFailed": "Dein Foto konnte nicht aktualisiert werden",
+      "removeFailed": "Dein Foto konnte nicht entfernt werden",
+      "processFailed": "Dieses Bild konnte nicht gelesen werden. Versuche eine andere Datei."
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "status": {
+    "order": {
+      "pending": "Ausstehend",
+      "confirmed": "Bestätigt",
+      "preparing": "In Zubereitung",
+      "ready": "Fertig",
+      "delivering": "Unterwegs",
+      "completed": "Abgeschlossen",
+      "cancelled": "Storniert"
+    },
+    "progress": {
+      "confirmed": "Bestätigt",
+      "preparing": "In Zubereitung",
+      "ready": "Fertig",
+      "outForDelivery": "Unterwegs",
+      "delivered": "Zugestellt",
+      "readyForPickup": "Abholbereit",
+      "pickedUp": "Abgeholt"
+    },
+    "action": {
+      "confirm": "Als bestätigt markieren",
+      "prepare": "Als in Zubereitung markieren",
+      "ready": "Als fertig markieren",
+      "deliver": "Als unterwegs markieren",
+      "complete": "Als zugestellt markieren",
+      "cancel": "Als storniert markieren",
+      "readyForPickup": "Als abholbereit markieren",
+      "pickedUp": "Als abgeholt markieren"
+    },
+    "payment": {
+      "cardOnline": "Online mit Karte",
+      "cardOnDelivery": "Karte bei Lieferung",
+      "cash": "Bar"
+    },
+    "delivery": {
+      "delivery": "Lieferung",
+      "pickup": "Abholung"
+    },
+    "promocode": {
+      "active": "Aktiv",
+      "expired": "Abgelaufen",
+      "inactive": "Inaktiv"
+    },
+    "discountMode": {
+      "percentage": "Prozentsatz (%)",
+      "fixedAmount": "Fester Betrag ($)"
+    },
+    "gender": {
+      "male": "Männlich",
+      "female": "Weiblich"
+    },
+    "role": {
+      "admin": "Admin",
+      "customer": "Kunde"
+    }
+  }
+}
