@@ -5,7 +5,15 @@ description: Write or change isolated unit tests in PizzaHot — backend (Jest, 
 
 # Unit Testing Skill
 
-One unit, every collaborator faked at its boundary. Same rules on both stacks; only the runner differs.
+Tests one unit with every collaborator faked at its boundary, so each branch of the unit has a test that fails when it breaks. Same rules on both stacks; only the runner differs.
+
+## Workflow
+
+1. Read the touched app's `CLAUDE.md` (`backend/` or `frontend/`): spec location, test imports, coverage thresholds and run commands are there.
+2. List the unit's public methods and their branches: the happy path, each error path, edge inputs.
+3. Build the fakes for the stack (below) and a typed data factory.
+4. Write one `it` per behaviour, following the shared rules.
+5. Run the spec alone, then the suite. Check that a new test fails when the code it covers is broken.
 
 ## Shared rules
 
@@ -16,12 +24,9 @@ One unit, every collaborator faked at its boundary. Same rules on both stacks; o
 - **Assert outcomes:** the return value, thrown error, state, rendered DOM, HTTP response, or the call at the outer boundary. Use `toEqual` for exact values, `toMatchObject` / `expect.objectContaining` for partial shapes, `rejects.toThrow(Type)` for errors, and `not.toHaveBeenCalled()` to prove nothing was written after a failure. No snapshots, no private internals.
 - **Every branch:** the happy path, each error path, and edge inputs (empty, null, boundary values).
 - **Failure reporting:** report the command, the pass/fail counts and the first failing assertion verbatim. Never weaken an assertion, add `.skip`/`.only`, or edit source code to go green. If the code is wrong, say so.
-- Prettier style (double quotes, semicolons, width 100); no code comments.
 
-## Backend — Jest (`cd backend`)
+## Backend — Jest
 
-- Spec in the sibling `tests/` folder: `src/apps/catalog-service/pizzas/…` → `src/apps/catalog-service/tests/pizzas.service.spec.ts`.
-- `import { describe, it, expect, jest, beforeEach } from "@jest/globals";` — globals aren't injected under ESM. Relative imports end in `.ts`.
 - Build the unit with `new XService(repo, events, …)`. Use `Test.createTestingModule` only when DI wiring is what you're testing.
 - **Mock:** repositories through their `I*Repository` interface, `ClientProxy` (`send`/`emit`), `IFileStorage`, `JwtService`, `ConfigService`, and `RmqContext`. **Keep real:** Zod schemas, `libs/price-calculation`, constants, and pure helpers.
 
@@ -51,12 +56,10 @@ it("throws PIZZA_NOT_FOUND and emits nothing when the pizza does not exist", asy
 - **RPC/event controllers:** the payload is unwrapped and passed to the service, the reply shape is correct, and `channel.ack` is called on success or `nack(msg, false, false)` on failure.
 - **Gateway clients:** `send` is called with the `RPC.*` constant and payload (stub it as `of(value)`); an RPC error maps to the right HTTP exception.
 - **Guards:** use `createHttpExecutionContext` from `libs/mocks`.
-- Commands: `npm test -- --testPathPattern="pizzas.service"` and `npm run test:cov` (90 stmts/lines, 85 funcs, 73 branches). Always run through the npm scripts, never `jest` directly.
 
-## Frontend — Vitest (`cd frontend`)
+## Frontend — Vitest
 
-- Spec under `tests/unit/` mirroring `src/`: `src/utils/format.ts` → `tests/unit/utils/format.spec.ts`. Never place specs in `src/`.
-- Import `describe/it/expect/vi/beforeEach/afterEach` from `vitest` (no globals); import source via `@/`.
+- Never place specs in `src/`. Import `describe/it/expect/vi/beforeEach/afterEach` from `vitest` (no globals).
 - **Mock:** the API modules `@/services/api/<domain>` with `vi.mock` + `vi.mocked(fn).mockResolvedValue(...)`, and `primevue/usetoast`. **Keep real:** Pinia, Vuelidate, utils and constants. Never mock axios or `fetch`.
 - **API modules** (`src/services/api/*`): `vi.spyOn(apiClient, "get")`, assert the URL and params, and that the response is unwrapped. `vi.restoreAllMocks()` in `afterEach`.
 - **Pinia stores** (`tests/unit/stores/<id>.spec.ts`): `setActivePinia(createPinia())` in `beforeEach`; act only through actions; assert state and getters. Cover:
@@ -64,10 +67,9 @@ it("throws PIZZA_NOT_FOUND and emits nothing when the pizza does not exist", asy
   - mutation errors re-thrown with state unchanged (or rolled back for optimistic updates);
   - out-of-order responses: a `deferred()` promise per request, resolved in reverse order — only the latest wins;
   - `resetAllStores()` clears the store, and a response arriving after `$reset()` is dropped.
-  Keep every promise a test starts: settle it and `await` it before the test ends (no `void`).
-- **i18n:** `tests/unit/setup.ts` installs the real English messages globally, so assert the English text users see. For a German check, mount with `createAppI18n("de")` in `global.plugins` (one smoke spec per area is enough). A store or composable that changes the locale gets `localStorage.clear()` in `beforeEach`.
-- **Timers and polling:** `vi.useFakeTimers()` + `await vi.advanceTimersByTimeAsync(MS)`, `vi.useRealTimers()` in `afterEach`. For `usePolling`, also cover a hidden tab (`document.hidden`) and stopping on unmount. A store that schedules timers (e.g. `cart.placeOrder`) must be reset in `afterEach` (`resetAllStores()`) so the timer does not leak into the next test.
+  A store that schedules timers (e.g. `cart.placeOrder`) is reset in `afterEach` (`resetAllStores()`); one that changes the locale gets `localStorage.clear()` in `beforeEach`.
+- **i18n:** `tests/unit/setup.ts` installs the real English messages globally, so assert the English text users see. For a German check, mount with `createAppI18n("de")` in `global.plugins` (one smoke spec per area is enough).
+- **Timers and polling:** `vi.useFakeTimers()` + `await vi.advanceTimersByTimeAsync(MS)`, `vi.useRealTimers()` in `afterEach`. For `usePolling`, also cover a hidden tab (`document.hidden`) and stopping on unmount.
 - **Dumb components:** `mount(Comp, { props, global: { plugins: [PrimeVue] } })`. Assert rendered text and `wrapper.emitted("event")`. Query by role, text, `aria-*` or `data-test` — never by `.p-*` classes.
-- Commands: `npx vitest run tests/unit/utils/format.spec.ts` (one file), `npm test`, `npm run type-check`.
 
-**Done when:** the new tests fail against broken code and pass against correct code, and the type-check (`npx tsc --noEmit` / `npm run type-check`) and the full `npm test` pass for the touched app. The post-edit hook already runs lint and related tests — it skips JSON and deleted files, so the full suite still matters; add `npm run lint` after shell edits, moves or deletions.
+**Done when:** the new tests fail against broken code and pass against correct code, and the type-check (`npx tsc --noEmit` / `npm run type-check`) and the full `npm test` pass for the touched app.

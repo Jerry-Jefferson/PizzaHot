@@ -57,7 +57,7 @@ Nine apps in `src/apps/*` (each with its own `main.ts`, built into one `dist/`, 
 - Native ESM (`"type": "module"`, `rewriteRelativeImportExtensions`): relative imports **must** include the `.ts` extension (`import { X } from "./x.ts"`). No path aliases — imports are relative.
 - Unit tests live in a `tests/` subfolder next to the code (`src/apps/<app>/tests/*.spec.ts`, `src/libs/<lib>/tests/*.spec.ts`), import from `@jest/globals`, and mock repositories/clients with typed `jest.fn<...>()`. See the `unit-testing` and `integration-testing` skills.
 - Coverage excludes `main.ts`, `*.module.ts`, `*.entity.ts`, `*.repository.ts`, `*.types.ts`, `*.constant.ts`, `*.api-docs.ts`, `dto/**` (except `*-response.dto.ts`) — see `jest.collectCoverageFrom` in `package.json`.
-- Adding a feature end-to-end: pattern constant in `contracts` → handler in the owning service → method on the gateway `*.client.ts` → gateway controller + `*.api-docs.ts` → tests.
+- Adding a feature end-to-end: follow the `rpc-endpoint` skill.
 
 ## Skills
 
